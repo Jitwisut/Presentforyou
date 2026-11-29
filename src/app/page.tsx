@@ -1,0 +1,165 @@
+import Link from "next/link";
+import Header from "@/components/Header";
+import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Sparkle } from "@/components/Doodles";
+
+const PRODUCTS = [
+  { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้ 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
+  { href: "#", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์", Doodle: CakeDoodle, bg: "bg-butter", ready: false },
+  { href: "#", title: "ตุ๊กตาถัก", desc: "วาดตุ๊กตาเอง แล้วกลายเป็นงานถักไหมพรมน่ารัก", Doodle: BearDoodle, bg: "bg-peach", ready: false },
+  { href: "/photobooth", title: "โฟโต้บูธ", desc: "เข้าตู้ 3D ถ่ายแถบรูป ใส่ฟิล์ม สติกเกอร์ ตรายาง ชวนเพื่อนที่อยู่คนละที่มาถ่ายลงแถบเดียวกัน", Doodle: BoothDoodle, bg: "bg-sky", ready: true },
+  { href: "#", title: "บอกรัก", desc: "ตั้งคำถามให้เขาตอบ ปุ่ม \"ไม่\" กดยังไงก็ไม่โดน", Doodle: LetterDoodle, bg: "bg-lilac", ready: false },
+];
+
+const PERKS = [
+  { t: "ผู้รับตอบกลับได้", d: "กดหัวใจหรือเขียนขอบคุณกลับมา และคุณจะรู้ทันทีที่เขาเปิดดู", c: "bg-pink" },
+  { t: "ตั้งเวลาส่งได้", d: "ให้ของขวัญเปิดได้ตอนเที่ยงคืนวันเกิดพอดี ก่อนเวลาจะเห็นนับถอยหลัง", c: "bg-butter" },
+  { t: "ชวนเพื่อนช่วยกันทำ", d: "ส่งลิงก์ให้แก๊ง แต่ละคนใส่ดอกไม้หนึ่งดอกพร้อมข้อความของตัวเอง", c: "bg-mint" },
+  { t: "เซฟเป็นรูป/วิดีโอ", d: "บันทึกช่อดอกไม้เป็นรูปหรือคลิปหมุน 360° ลง IG Story ได้เลย", c: "bg-lilac" },
+  { t: "ลิงก์ฟรีอยู่ได้ 24 ชั่วโมง", d: "ไม่ใช่แค่ชั่วโมงเดียว ผู้รับเปิดดูได้ทั้งวันแบบไม่ต้องรีบ", c: "bg-sky" },
+  { t: "เปิดได้ใน LINE", d: "ไม่ต้องโหลดแอป ไม่ต้องสมัคร เปิดลิงก์หรือสแกน QR ก็เห็นเลย", c: "bg-peach" },
+];
+
+const FAQ = [
+  ["ต้องสมัครสมาชิกไหม", "ไม่ต้อง ทั้งคนส่งและคนรับ ระบบจะจำของขวัญของคุณไว้ในเครื่องนี้ให้อัตโนมัติ ดูได้ที่หน้า \"ของขวัญของฉัน\""],
+  ["ลิงก์เปิดได้นานแค่ไหน", "ลิงก์ฟรีเปิดได้ 24 ชั่วโมง นับจากเวลาที่ของขวัญเริ่มเปิดได้ (ถ้าตั้งเวลาส่ง จะนับจากเวลานั้น) แพ็กเกจลิงก์ยาว 30 วันและ 1 ปีจะเปิดให้บริการเร็ว ๆ นี้"],
+  ["ส่งไปแล้วแก้ได้ไหม", "แก้ได้ที่ลิงก์เดิมจนกว่าผู้รับจะเปิดดู"],
+  ["ช่วยกันทำหลายคนยังไง", "ตอนจัดช่อ เปิดโหมด \"ชวนเพื่อนช่วยกัน\" แล้วส่งลิงก์ชวนให้เพื่อน แต่ละคนเลือกดอกไม้และเขียนข้อความของตัวเองได้ ผู้รับจะเห็นว่าดอกไหนมาจากใคร"],
+  ["ตั้งเวลาส่งทำงานยังไง", "เลือกวันเวลาที่ต้องการ ถ้าผู้รับเปิดลิงก์ก่อนเวลา จะเห็นนับถอยหลังแทน ของขวัญจะเปิดได้เมื่อถึงเวลาตามนาฬิกาของเซิร์ฟเวอร์"],
+];
+
+export default function Home() {
+  return (
+    <>
+      <Header />
+      <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
+        {/* hero */}
+        <section className="grid items-center gap-8 py-8 md:grid-cols-[1.2fr_1fr] md:py-14">
+          <div>
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
+              <Sparkle className="h-4 w-4" /> ของขวัญออนไลน์ที่ทำเองกับมือ
+            </p>
+            <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl">
+              ส่งความรู้สึก<br />
+              <span className="relative inline-block">
+                <span className="relative z-10">ผ่านลิงก์เดียว</span>
+                <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
+              </span>
+            </h1>
+            <p className="mt-5 max-w-md text-lg text-ink-soft">
+              จัดช่อดอกไม้ 3D ด้วยตัวเอง ใส่การ์ด รูป และเสียงของคุณ แล้วส่งเป็นลิงก์หรือ QR ผู้รับเปิดได้ทันที และตอบกลับหาคุณได้ด้วย
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/bouquet" className="btn btn-primary text-lg">เริ่มจัดช่อดอกไม้ — ฟรี</Link>
+              <Link href="/bouquet?group=1" className="btn btn-ghost">ชวนเพื่อนช่วยกันทำ</Link>
+            </div>
+          </div>
+          <div className="relative mx-auto w-64 sm:w-80">
+            <div className="absolute inset-4 -z-0 rounded-full bg-lilac" />
+            <BouquetDoodle className="wiggle relative w-full" />
+            <Sparkle className="absolute -left-2 top-6 h-8 w-8" />
+            <Sparkle className="absolute right-0 top-24 h-6 w-6" />
+          </div>
+        </section>
+
+        {/* products */}
+        <section className="py-6">
+          <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">เลือกของขวัญที่อยากทำ</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {PRODUCTS.map(({ href, title, desc, Doodle, bg, ready }, i) => {
+              const inner = (
+                <>
+                  <div className="flex items-start justify-between">
+                    <h3 className="font-display text-xl font-bold">{title}</h3>
+                    {!ready && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 text-xs font-bold">เร็ว ๆ นี้</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-ink-soft">{desc}</p>
+                  <Doodle className="mx-auto mt-3 h-28 w-28" />
+                  {ready && <span className="btn btn-ghost mt-3 w-full">เริ่มทำ →</span>}
+                </>
+              );
+              const cls = `sticker ${bg} flex flex-col p-5 ${i === 0 ? "lg:row-span-2 lg:justify-between" : ""} ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
+              return ready ? (
+                <Link key={title} href={href} className={cls}>{inner}</Link>
+              ) : (
+                <div key={title} className={cls}>{inner}</div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* perks */}
+        <section className="py-12">
+          <h2 className="font-display mb-2 text-2xl font-bold sm:text-3xl">มีอะไรพิเศษกว่า</h2>
+          <p className="mb-6 text-ink-soft">ของขวัญไม่ควรจบแค่การส่ง มันควรเป็นบทสนทนา</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PERKS.map((p) => (
+              <div key={p.t} className="sticker-sm flex gap-3 bg-white p-4">
+                <span className={`mt-1 h-4 w-4 shrink-0 rounded-full border-2 border-ink ${p.c}`} />
+                <div>
+                  <h3 className="font-bold">{p.t}</h3>
+                  <p className="text-sm text-ink-soft">{p.d}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* how */}
+        <section className="py-6">
+          <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ทำยังไง</h2>
+          <ol className="grid gap-4 sm:grid-cols-3">
+            {[
+              ["จัดช่อ", "เลือกกระดาษห่อ ดอกไม้ และสี ลากแต่ละดอกไปวางตรงไหนก็ได้"],
+              ["ใส่ความรู้สึก", "เขียนการ์ด แนบรูป อัดเสียง หรือชวนเพื่อนมาใส่ดอกไม้ด้วยกัน"],
+              ["ส่ง", "ส่งลิงก์ หรือ QR ส่งทันทีหรือตั้งเวลาไว้ แล้วรอดูเขาตอบกลับ"],
+            ].map(([t, d], i) => (
+              <li key={t} className="sticker-sm bg-white p-5">
+                <span className="font-display grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-butter text-lg font-bold">{i + 1}</span>
+                <h3 className="mt-3 font-bold">{t}</h3>
+                <p className="text-sm text-ink-soft">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* pricing */}
+        <section className="py-12">
+          <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sticker bg-mint p-5">
+              <h3 className="font-display text-xl font-bold">ฟรี</h3>
+              <p className="mt-1 text-sm">ลิงก์เปิดได้ 24 ชั่วโมง ทุกฟีเจอร์ใช้ได้ครบ</p>
+            </div>
+            <div className="sticker bg-white p-5 opacity-80">
+              <h3 className="font-display text-xl font-bold">ลิงก์ 30 วัน</h3>
+              <p className="mt-1 text-sm">เร็ว ๆ นี้</p>
+            </div>
+            <div className="sticker bg-white p-5 opacity-80">
+              <h3 className="font-display text-xl font-bold">ลิงก์ 1 ปี</h3>
+              <p className="mt-1 text-sm">เร็ว ๆ นี้ เก็บไว้เปิดดูซ้ำได้ทั้งปี</p>
+            </div>
+          </div>
+        </section>
+
+        {/* faq */}
+        <section className="py-6">
+          <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">คำถามที่พบบ่อย</h2>
+          <div className="space-y-3">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="sticker-sm group bg-white px-5 py-4">
+                <summary className="cursor-pointer list-none font-bold">
+                  <span className="mr-2 inline-block transition group-open:rotate-45">+</span>
+                  {q}
+                </summary>
+                <p className="mt-2 text-ink-soft">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer className="border-t-2 border-dashed border-ink/30 py-6 text-center text-sm text-ink-soft">
+        presentforyou · ทำด้วยใจ ส่งด้วยลิงก์
+      </footer>
+    </>
+  );
+}

@@ -1,0 +1,252 @@
+"use client";
+
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useRef, useState } from "react";
+import LazyScene from "./bouquet/LazyScene";
+import type { SceneHandle } from "./bouquet/BouquetScene";
+import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
+import ReplyPanel, { useFloaters } from "./ReplyPanel";
+import { MusicPlayer } from "./MediaFields";
+import { supabase } from "@/lib/supabase";
+import { contributionStems, type Contribution } from "@/lib/gifts";
+import { FLOWER_BY_KIND, emptyBouquet, type BouquetPayload } from "@/lib/bouquet";
+import type { StripDoc } from "@/lib/strip";
+import { composeStory, shareOrDownload } from "@/lib/media";
+import type { GiftPeek } from "@/lib/supabase-server";
+
+const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
+
+export interface Opened<P = unknown> {
+  type: string;
+  payload: P;
+  sender_name: string | null;
+  recipient_name: string | null;
+  expires_at: string;
+  /** bouquet: {kind,color} flowers · photobooth: {slot, photo} shots */
+  contributions: { name: string; message?: string; flower: Record<string, unknown> }[];
+  locked?: boolean;
+  expired?: boolean;
+  unlock_at?: string;
+  server_now?: string;
+}
+
+type Stage = "envelope" | "card" | "gift";
+
+export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek | null }) {
+  const [stage, setStage] = useState<Stage>("envelope");
+  const [gift, setGift] = useState<Opened | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState<{ at: number; skew: number } | null>(() =>
+    peek?.locked ? { at: new Date(peek.unlock_at).getTime(), skew: new Date(peek.server_now).getTime() - Date.now() } : null,
+  );
+  const [expired, setExpired] = useState(!!peek?.expired);
+
+  if (!peek) return <Shell><Notice title="ไม่พบของขวัญนี้" body="ลิงก์อาจพิมพ์ผิด หรือผู้ส่งลบไปแล้ว" /></Shell>;
+  if (expired) return <Shell><Notice title="ลิงก์นี้หมดอายุแล้ว" body={`ลองบอก${peek.sender_name ? ` ${peek.sender_name} ` : "ผู้ส่ง"}ให้ส่งมาใหม่นะ`} /></Shell>;
+
+  const open = async () => {
+    setOpening(true);
+    const { data } = await supabase().rpc("open_gift", { p_slug: slug });
+    setOpening(false);
+    const g = data as Opened | null;
+    if (!g) return;
+    if (g.locked && g.unlock_at && g.server_now) {
+      setLockedUntil({ at: new Date(g.unlock_at).getTime(), skew: new Date(g.server_now).getTime() - Date.now() });
+      return;
+    }
+    if (g.expired) return setExpired(true);
+    if (g.type === "bouquet") g.payload = { ...emptyBouquet(), ...(g.payload as BouquetPayload) };
+    setGift(g);
+    const card = (g.payload as { card?: { text?: string } })?.card;
+    // the photobooth shows its letter on the back of the strip instead
+    setStage(card?.text && g.type === "bouquet" ? "card" : "gift");
+  };
+
+  if (stage === "envelope" || !gift) {
+    return (
+      <Shell>
+        <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} />
+      </Shell>
+    );
+  }
+  if (gift.type === "photobooth") return <BoothReveal slug={slug} gift={gift as Opened<StripDoc>} />;
+  const bouquet = gift as Opened<BouquetPayload>;
+  if (stage === "card") return <Shell><Card payload={bouquet.payload} onNext={() => setStage("gift")} /></Shell>;
+  return <BouquetReveal slug={slug} gift={bouquet} onCard={() => setStage("card")} />;
+}
+
+export function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10">
+      {children}
+      <Link href="/" className="flex items-center gap-1.5 text-xs text-ink-soft">
+        <LogoMark size={18} /> presentforyou
+      </Link>
+    </main>
+  );
+}
+
+function Notice({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="sticker max-w-sm bg-white p-6 text-center">
+      <h1 className="font-display text-2xl font-bold">{title}</h1>
+      <p className="mt-2 text-ink-soft">{body}</p>
+      <Link href="/" className="btn btn-primary mt-5">ทำของขวัญของคุณเอง</Link>
+    </div>
+  );
+}
+
+function useCountdown(target: number | null, skew: number) {
+  const [now, setNow] = useState(() => Date.now() + skew);
+  useEffect(() => {
+    if (!target) return;
+    const t = setInterval(() => setNow(Date.now() + skew), 1000);
+    return () => clearInterval(t);
+  }, [target, skew]);
+  return target ? Math.max(0, target - now) : 0;
+}
+
+function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening }: {
+  peek: GiftPeek; lockedUntil: { at: number; skew: number } | null; onUnlocked: () => void; onOpen: () => void; opening: boolean;
+}) {
+  const left = useCountdown(lockedUntil?.at ?? null, lockedUntil?.skew ?? 0);
+  useEffect(() => {
+    if (lockedUntil && left === 0) onUnlocked();
+  }, [left, lockedUntil, onUnlocked]);
+
+  const what = peek.type === "photobooth" ? "แถบรูป" : "ของขวัญ";
+  const d = Math.floor(left / 86_400_000), h = Math.floor(left / 3_600_000) % 24, m = Math.floor(left / 60_000) % 60, s = Math.floor(left / 1000) % 60;
+  return (
+    <div className="pop-in flex max-w-sm flex-col items-center text-center">
+      <p className="text-ink-soft">{peek.recipient_name ? `ถึง ${peek.recipient_name}` : "มีคนส่งของขวัญมาให้คุณ"}</p>
+      <h1 className="font-display mt-1 text-3xl font-bold">
+        {peek.sender_name ? `${peek.sender_name} ส่ง${what}มาให้` : `มี${what}มาถึงคุณ`}
+      </h1>
+      <div className="relative my-6">
+        <LetterDoodle className={`h-52 w-52 ${lockedUntil ? "" : "wiggle"}`} />
+        <Sparkle className="absolute -right-2 top-4 h-8 w-8" />
+        <Sparkle className="absolute -left-3 bottom-8 h-6 w-6" />
+      </div>
+      {lockedUntil ? (
+        <div className="sticker bg-white px-6 py-4">
+          <p className="text-sm text-ink-soft">ของขวัญจะเปิดได้ในอีก</p>
+          <div className="font-display mt-1 flex gap-3 text-3xl font-bold tabular-nums">
+            {d > 0 && <span>{d}<small className="text-sm"> วัน</small></span>}
+            <span>{String(h).padStart(2, "0")}</span>:<span>{String(m).padStart(2, "0")}</span>:<span>{String(s).padStart(2, "0")}</span>
+          </div>
+          <p className="mt-2 text-xs text-ink-soft">{new Date(lockedUntil.at).toLocaleString("th-TH", { dateStyle: "long", timeStyle: "short" })}</p>
+        </div>
+      ) : (
+        <button className="btn btn-primary px-8 py-3 text-lg" onClick={onOpen} disabled={opening}>
+          {opening ? "กำลังแกะ…" : "แตะเพื่อเปิด"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Card({ payload, onNext }: { payload: BouquetPayload; onNext: () => void }) {
+  const { card } = payload;
+  return (
+    <div className="pop-in w-full max-w-md">
+      <div className="sticker relative bg-white p-6 sm:p-8" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
+        {card.to && <p className="font-display text-lg font-bold">ถึง {card.to}</p>}
+        <p className="font-display mt-3 whitespace-pre-wrap text-lg leading-8">{card.text}</p>
+        {card.from && <p className="font-display mt-4 text-right text-lg font-bold">— {card.from}</p>}
+      </div>
+      <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={onNext}>ดูช่อดอกไม้ 💐</button>
+    </div>
+  );
+}
+
+function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<BouquetPayload>; onCard: () => void }) {
+  const scene = useRef<SceneHandle | null>(null);
+  const floaters = useFloaters();
+  const [busy, setBusy] = useState<string | null>(null);
+  const p = gift.payload;
+  const contributions = gift.contributions as unknown as Contribution[];
+
+  const bouquet = useMemo<BouquetPayload>(
+    () => ({ ...p, stems: [...p.stems, ...contributionStems(contributions ?? [], p.stems.length)] }),
+    [p, contributions],
+  );
+
+  const saveImage = async () => {
+    setBusy("image");
+    try {
+      const png = await scene.current?.snapshot();
+      if (png) await shareOrDownload(await composeStory(png, p.background, p.floating || (gift.sender_name ? `จาก ${gift.sender_name}` : "")), "my-bouquet.png");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const saveVideo = async () => {
+    setBusy("video");
+    try {
+      const v = await scene.current?.recordSpin(4);
+      if (v) await shareOrDownload(v.blob, `my-bouquet.${v.ext}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <main className="min-h-dvh" style={{ background: p.background }}>
+      <section className="relative h-[68dvh] min-h-[380px]">
+        <LazyScene handle={scene} bouquet={bouquet} autoRotate bloomIn className="h-full w-full" />
+        {p.floating && (
+          <p className="font-display pop-in pointer-events-none absolute inset-x-0 top-6 px-4 text-center text-3xl font-bold drop-shadow-[0_2px_0_white]">{p.floating}</p>
+        )}
+        {floaters.layer}
+      </section>
+
+      <div className="mx-auto max-w-lg space-y-5 px-4 pb-16">
+        <ReplyPanel slug={slug} senderName={gift.sender_name} onFloat={floaters.add} />
+
+        {p.card.text && <button className="btn btn-ghost w-full" onClick={onCard}>อ่านการ์ดอีกครั้ง</button>}
+        {p.media.music && <MusicPlayer id={p.media.music} from={gift.sender_name} />}
+        {p.media.voice && (
+          <div className="sticker-sm bg-white p-3">
+            <p className="mb-2 text-sm font-bold">ข้อความเสียง</p>
+            <audio src={p.media.voice} controls className="w-full" />
+          </div>
+        )}
+
+        {p.media.photos.length > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            {p.media.photos.map((u, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={u} src={u} alt={`รูปที่ ${i + 1}`} className="aspect-square w-full rounded-2xl border-2 border-ink object-cover" style={{ rotate: `${(i - 1) * 3}deg` }} />
+            ))}
+          </div>
+        )}
+
+        {contributions?.length > 0 && (
+          <div className="space-y-2">
+            <h2 className="font-display text-xl font-bold">ดอกไม้จากเพื่อน ๆ</h2>
+            {contributions.map((c, i) => (
+              <div key={i} className="sticker-sm flex gap-3 bg-white p-3">
+                <span className="mt-1 h-5 w-5 shrink-0 rounded-full border-2 border-ink" style={{ background: c.flower?.color }} />
+                <div>
+                  <b>{c.name}</b> <span className="text-xs text-ink-soft">· {FLOWER_BY_KIND[c.flower?.kind]?.th ?? "ดอกไม้"}</span>
+                  {c.message && <p className="whitespace-pre-wrap text-sm">{c.message}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn btn-ghost" onClick={saveImage} disabled={!!busy}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
+          <button className="btn btn-ghost" onClick={saveVideo} disabled={!!busy}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
+        </div>
+
+        <Link href="/bouquet" className="btn btn-primary w-full">จัดช่อตอบแทนกลับไป 💐</Link>
+        <p className="text-center text-xs text-ink-soft">
+          เปิดดูได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}
+        </p>
+      </div>
+    </main>
+  );
+}

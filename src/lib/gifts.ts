@@ -1,0 +1,97 @@
+"use client";
+
+import { ensureUser, supabase } from "./supabase";
+import { FLOWER_BY_KIND, makeStem, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
+
+export type GiftType = "bouquet" | "cake" | "crochet" | "photobooth" | "ask";
+
+export interface GiftRow<P = BouquetPayload> {
+  id: string;
+  slug: string;
+  group_token: string;
+  type: GiftType;
+  payload: P;
+  sender_name: string | null;
+  recipient_name: string | null;
+  group_mode: boolean;
+  tier: "free" | "month" | "year";
+  status: "draft" | "sent";
+  unlock_at: string | null;
+  sent_at: string | null;
+  expires_at: string | null;
+  opened_at: string | null;
+  created_at: string;
+}
+
+export interface Contribution {
+  id?: string;
+  name: string;
+  message?: string;
+  flower: { kind: FlowerKind; color: string };
+}
+
+export const giftUrl = (slug: string) => `${location.origin}/g/${slug}`;
+export const joinUrl = (token: string) => `${location.origin}/join/${token}`;
+
+/** Create or update the sender's gift row (draft or still-unopened sent gift). */
+export async function saveGift<P = BouquetPayload>(
+  id: string | null,
+  type: GiftType,
+  payload: P,
+  extra: { sender_name: string; recipient_name: string; group_mode: boolean },
+): Promise<GiftRow<P>> {
+  const user = await ensureUser();
+  const sb = supabase();
+  if (id) {
+    const { data, error } = await sb.from("gifts").update({ payload, ...extra }).eq("id", id).select().single();
+    if (error) throw error;
+    return data as GiftRow<P>;
+  }
+  const { data, error } = await sb
+    .from("gifts")
+    .insert({ owner_id: user.id, type, payload, ...extra })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as GiftRow<P>;
+}
+
+export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | null): Promise<GiftRow<P>> {
+  const { data, error } = await supabase().rpc("send_gift", { p_id: id, p_unlock_at: unlockAt?.toISOString() ?? null });
+  if (error) throw error;
+  return data as GiftRow<P>;
+}
+
+export async function ownerContributions(giftId: string): Promise<Contribution[]> {
+  const { data } = await supabase()
+    .from("contributions")
+    .select("id,name,message,flower")
+    .eq("gift_id", giftId)
+    .order("created_at");
+  return (data as Contribution[]) ?? [];
+}
+
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+/** Turn friends' contributions into stems, slotted between the sender's flowers. */
+export function contributionStems(list: Contribution[], startIndex: number): Stem[] {
+  return list
+    .filter((c) => c.flower?.kind && FLOWER_BY_KIND[c.flower.kind])
+    .map((c, i) => {
+      const s = makeStem(c.flower.kind, c.flower.color, c.name);
+      const k = startIndex + i;
+      s.id = c.id ?? `c${i}`;
+      s.theta = k * GOLDEN + 0.9;
+      s.r = Math.min(0.9, 0.35 + ((k * 0.17) % 0.55));
+      s.scale = 1;
+      return s;
+    });
+}
+
+export function giftStatus(g: GiftRow<unknown>, now = Date.now()) {
+  if (g.status === "draft") return { label: "ร่าง", tone: "bg-white" };
+  if (g.expires_at && new Date(g.expires_at).getTime() < now) return { label: "หมดอายุ", tone: "bg-white opacity-70" };
+  if (g.opened_at) return { label: "เปิดดูแล้ว", tone: "bg-mint" };
+  if (g.unlock_at && new Date(g.unlock_at).getTime() > now) return { label: "รอถึงเวลาเปิด", tone: "bg-butter" };
+  return { label: "ส่งแล้ว ยังไม่เปิด", tone: "bg-sky" };
+}

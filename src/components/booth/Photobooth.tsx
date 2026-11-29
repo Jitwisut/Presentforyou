@@ -1,0 +1,813 @@
+"use client";
+
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
+import Header from "../Header";
+import { MusicPicker, VoiceRecorder } from "../MediaFields";
+import StripEditor, { type Tool } from "./StripEditor";
+import {
+  BOOTHS, BOOTH_BY_ID, EDGES, FILTERS, FONTS, INK_COLORS, LAYOUTS, LAYOUT_BY_ID, PAPER_COLORS, PATTERNS, STAMP_SHAPES, STAMP_WORDS,
+  applyBooth, applyLayout, itemId, mergeShots, newStrip, type BoothId, type StripDoc,
+} from "@/lib/strip";
+import { STICKERS, STICKER_PACKS, stickerDataUrl } from "@/lib/stickers";
+import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
+import { giftUrl, joinUrl, saveGift, sendGift, type GiftRow } from "@/lib/gifts";
+import { useBoothRoom } from "@/lib/boothRoom";
+import { supabase, uploadMedia } from "@/lib/supabase";
+import { resizeImage, shareOrDownload } from "@/lib/media";
+
+const BoothScene = dynamic(() => import("./BoothScene"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังจัดตู้…</div> });
+const Camera = dynamic(() => import("./Camera"), { ssr: false });
+
+const DRAFT_KEY = "pfy:booth-draft";
+const STEPS = ["เลือกตู้", "แต่ง", "ข้อความ", "ส่ง"] as const;
+type Tab = "layout" | "photo" | "film" | "sticker" | "stamp" | "paper" | "text";
+const TABS: [Tab, string, string][] = [
+  ["layout", "แบบ", "▦"], ["photo", "รูป", "📷"], ["film", "ฟิล์ม", "🎞"], ["sticker", "สติกเกอร์", "★"],
+  ["stamp", "ตรายาง", "✿"], ["paper", "กระดาษ", "▤"], ["text", "ข้อความ", "Aa"],
+];
+
+/** Drop session-only blob: URLs before saving a draft (they don't survive a reload). */
+const persistable = (d: StripDoc): StripDoc => ({ ...d, slots: d.slots.map((s) => (s.photo?.startsWith("blob:") ? { ...s, photo: null } : s)) });
+
+export default function Photobooth({ editId }: { editId?: string | null }) {
+  const [step, setStep] = useState(0);
+  const [doc, setDocState] = useState<StripDoc>(() => newStrip("candy"));
+  const docRef = useRef(doc);
+  const past = useRef<StripDoc[]>([]);
+  const future = useRef<StripDoc[]>([]);
+  const [hist, setHist] = useState({ p: 0, f: 0 });
+  const syncHist = () => setHist({ p: past.current.length, f: future.current.length });
+  const [tab, setTab] = useState<Tab>("photo");
+  const [slot, setSlot] = useState<number | null>(0);
+  const [item, setItem] = useState<string | null>(null);
+  const [tool, setTool] = useState<Tool>({ kind: "select" });
+  const [camera, setCamera] = useState(false);
+  const [gift, setGift] = useState<GiftRow<StripDoc> | null>(null);
+  const [ready, setReady] = useState(false);
+
+  /* ---------- history */
+  const setLive = (d: StripDoc) => {
+    docRef.current = d;
+    setDocState(d);
+  };
+  const commit = useCallback((d: StripDoc) => {
+    past.current.push(docRef.current);
+    if (past.current.length > 60) past.current.shift();
+    future.current = [];
+    docRef.current = d;
+    setDocState(d);
+    setHist({ p: past.current.length, f: 0 });
+  }, []);
+  const checkpoint = (before: StripDoc) => {
+    past.current.push(before);
+    future.current = [];
+    syncHist();
+  };
+  const undo = () => {
+    const prev = past.current.pop();
+    if (!prev) return;
+    future.current.push(docRef.current);
+    setLive(prev);
+    syncHist();
+  };
+  const redo = () => {
+    const next = future.current.pop();
+    if (!next) return;
+    past.current.push(docRef.current);
+    setLive(next);
+    syncHist();
+  };
+  const update = (fn: (d: StripDoc) => StripDoc) => commit(fn(docRef.current));
+
+  /* ---------- load + autosave */
+  useEffect(() => {
+    (async () => {
+      if (editId) {
+        const { data } = await supabase().from("gifts").select("*").eq("id", editId).maybeSingle();
+        if (data) {
+          const g = data as GiftRow<StripDoc>;
+          setLive(g.payload);
+          setGift(g);
+          setStep(g.status === "sent" ? 3 : 1);
+        }
+      } else {
+        try {
+          const raw = localStorage.getItem(DRAFT_KEY);
+          if (raw) {
+            const d = JSON.parse(raw) as { doc: StripDoc; giftId: string | null; step: number };
+            setLive(d.doc);
+            setStep(Math.min(d.step, 2));
+            if (d.giftId) {
+              const { data } = await supabase().from("gifts").select("*").eq("id", d.giftId).maybeSingle();
+              if (data) setGift(data as GiftRow<StripDoc>);
+            }
+          }
+        } catch { /* fresh start */ }
+      }
+      setReady(true);
+    })();
+  }, [editId]);
+
+  useEffect(() => {
+    if (!ready || editId) return;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ doc: persistable(doc), giftId: gift?.id ?? null, step }));
+  }, [doc, gift, step, ready, editId]);
+
+  /* ---------- keyboard undo/redo */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest("input,textarea")) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  /* ---------- photos: show instantly from a blob URL, upload in the background */
+  const placePhoto = useCallback(async (blob: Blob, at: number) => {
+    const local = URL.createObjectURL(blob);
+    commit({ ...docRef.current, slots: docRef.current.slots.map((s, i) => (i === at ? { photo: local, zoom: 1, panX: 0, panY: 0 } : s)) });
+    try {
+      const url = await uploadMedia(blob, "jpg");
+      const swap = (d: StripDoc) => ({ ...d, slots: d.slots.map((s) => (s.photo === local ? { ...s, photo: url } : s)) });
+      past.current = past.current.map(swap);
+      future.current = future.current.map(swap);
+      setLive(swap(docRef.current));
+    } catch { /* stays local; retried on send */ }
+  }, [commit]);
+
+  /** every photo must live in storage (not a local blob) before the gift row is saved */
+  const uploadPending = async () => {
+    let d = docRef.current;
+    for (const s of d.slots) {
+      if (s.photo?.startsWith("blob:")) {
+        const blob = await (await fetch(s.photo)).blob();
+        const url = await uploadMedia(blob, "jpg");
+        d = { ...d, slots: d.slots.map((x) => (x.photo === s.photo ? { ...x, photo: url } : x)) };
+      }
+    }
+    if (d !== docRef.current) commit(d);
+    return d;
+  };
+  const persist = async (groupMode?: boolean) => {
+    const d = await uploadPending();
+    const row = await saveGift<StripDoc>(gift?.id ?? null, "photobooth", d, {
+      sender_name: d.card.from.trim().slice(0, 60),
+      recipient_name: d.card.to.trim().slice(0, 60),
+      group_mode: groupMode ?? gift?.group_mode ?? false,
+    });
+    setGift(row);
+    return row;
+  };
+  /** pull friends' shots into the strip (they stay attributed via `by`) */
+  const pullFriends = async () => {
+    if (!gift?.id) return 0;
+    const { data } = await supabase().from("contributions").select("name,flower").eq("gift_id", gift.id).order("created_at");
+    const shots = (data ?? []) as { name: string; flower: Record<string, unknown> }[];
+    const merged = mergeShots(docRef.current, shots);
+    if (merged !== docRef.current && JSON.stringify(merged.slots) !== JSON.stringify(docRef.current.slots)) commit(merged);
+    return shots.length;
+  };
+
+  const nextEmpty = (from = 0) => {
+    const n = docRef.current.slots.length;
+    for (let k = 0; k < n; k++) {
+      const i = (from + k) % n;
+      if (!docRef.current.slots[i].photo) return i;
+    }
+    return null;
+  };
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files) return;
+    let at = slot ?? 0;
+    for (const f of Array.from(files)) {
+      const target = docRef.current.slots[at]?.photo ? nextEmpty(at) : at;
+      if (target === null) break;
+      await placePhoto(await resizeImage(f, 1400), target);
+      at = target + 1;
+    }
+  };
+
+  const L = LAYOUT_BY_ID[doc.layout];
+  const filled = doc.slots.filter((s) => s.photo).length;
+  const firstEmpty = doc.slots.findIndex((s) => !s.photo);
+  const activeSlot = slot ?? (firstEmpty >= 0 ? firstEmpty : 0);
+  const shotsLeft = doc.slots.filter((s) => !s.photo).length;
+  const camAspect = L.slots[activeSlot] ? L.slots[activeSlot].w / L.slots[activeSlot].h : 1;
+
+  const stepNav = (
+    <nav className="grid grid-cols-4 gap-2">
+      {STEPS.map((label, i) => (
+        <button key={label} onClick={() => setStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
+          <span className="block text-[10px] opacity-70">ขั้น {i + 1}</span>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  /* =========================================================== step 0: booth */
+  if (step === 0) {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <Header compact />
+        <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_420px]">
+          <section className="relative h-[56dvh] min-h-[360px] lg:h-auto" style={{ background: `radial-gradient(circle at 50% 40%, ${BOOTH_BY_ID[doc.booth].curtain}55, #FFF9F4 70%)` }}>
+            <BoothScene booth={doc.booth} className="h-full w-full" />
+          </section>
+          <aside className="min-w-0 space-y-4 border-t-2 border-ink p-4 lg:border-l-2 lg:border-t-0">
+            {stepNav}
+            <div>
+              <h1 className="font-display text-2xl font-bold">เลือกตู้ถ่ายรูป</h1>
+              <p className="text-sm text-ink-soft">แต่ละตู้มีแบบ ฟิล์ม และกระดาษเป็นของตัวเอง เปลี่ยนทีหลังได้ รูปไม่หาย</p>
+            </div>
+            <ul className="space-y-2">
+              {BOOTHS.map((b) => (
+                <li key={b.id}>
+                  <button
+                    className={`sticker-sm flex w-full items-center gap-3 p-3 text-left ${doc.booth === b.id ? "bg-pink" : "bg-white"}`}
+                    onClick={() => commit(applyBooth(docRef.current, b.id as BoothId))}
+                  >
+                    <span className="h-8 w-8 shrink-0 rounded-full border-2 border-ink" style={{ background: `linear-gradient(135deg, ${b.body} 50%, ${b.curtain} 50%)` }} />
+                    <span>
+                      <b>{b.th}</b>
+                      <span className="block text-xs text-ink-soft">{b.tagline}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button className="btn btn-primary w-full py-3 text-lg" onClick={() => setStep(1)}>เข้าตู้{BOOTH_BY_ID[doc.booth].th.replace("ตู้", "")} →</button>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  /* =========================================================== steps 1–3 */
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Header compact />
+      <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
+        <section className="relative flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle,#ffffff,transparent_70%)] p-4 lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]">
+          <div className="flex w-full max-w-md items-center justify-between text-sm">
+            <div className="flex gap-1">
+              <button className="chip text-xs" onClick={undo} disabled={!hist.p} aria-label="ย้อน">ย้อน</button>
+              <button className="chip text-xs" onClick={redo} disabled={!hist.f} aria-label="ทำซ้ำ">ทำซ้ำ</button>
+            </div>
+            <button
+              className="chip text-xs"
+              onClick={() => {
+                if (confirm("ล้างรูป สติกเกอร์ และข้อความทั้งหมด?")) commit(newStrip(docRef.current.booth));
+              }}
+            >
+              ล้าง
+            </button>
+          </div>
+          {camera && step === 1 ? (
+            <div className="w-full max-w-md">
+              <Camera
+                filter={doc.filter}
+                aspect={camAspect}
+                shots={Math.max(1, shotsLeft || 1)}
+                label={`ช่อง ${activeSlot + 1} / ${doc.slots.length}`}
+                onShot={async (blob) => {
+                  const target = docRef.current.slots[activeSlot]?.photo && shotsLeft ? nextEmpty(activeSlot) ?? activeSlot : (nextEmpty(activeSlot) ?? activeSlot);
+                  setSlot(target);
+                  await placePhoto(blob, target);
+                }}
+                onClose={() => setCamera(false)}
+              />
+            </div>
+          ) : (
+            <StripEditor
+              doc={doc}
+              onLive={setLive}
+              onCheckpoint={checkpoint}
+              onCommit={commit}
+              selectedSlot={step === 1 && tab === "photo" ? slot : null}
+              onSelectSlot={(i) => {
+                setSlot(i);
+                if (i !== null) setTab("photo");
+              }}
+              selectedItem={item}
+              onSelectItem={setItem}
+              tool={step === 1 ? tool : { kind: "select" }}
+            />
+          )}
+          <p className="text-center text-xs text-ink-soft">
+            {tool.kind === "stamp" ? "แตะบนกระดาษเพื่อประทับตรา" : tool.kind === "erase" ? "แตะสติกเกอร์/ตรายางเพื่อลบ" : "แตะช่องเพื่อเลือก · ลากรูปเพื่อเลื่อน · แตะสติกเกอร์เพื่อย้าย/หมุน"}
+            {" · "}รูปแล้ว {filled}/{doc.slots.length}
+          </p>
+        </section>
+
+        <aside className="min-w-0 border-t-2 border-ink lg:border-l-2 lg:border-t-0">
+          <div className="sticky top-0 z-10 space-y-3 border-b-2 border-dashed border-ink/20 bg-paper p-3">
+            {stepNav}
+            {step === 1 && (
+              <div className="flex gap-1 overflow-x-auto">
+                {TABS.map(([id, label, icon]) => (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setTab(id);
+                      if (id !== "stamp") setTool({ kind: "select" });
+                    }}
+                    className={`flex min-w-14 flex-col items-center rounded-xl px-2 py-1 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}
+                  >
+                    <span className="text-base leading-5">{icon}</span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-5 p-4">
+            {step === 1 && tab === "layout" && (
+              <>
+                <Title t="เลือกแบบ" d="เปลี่ยนแบบได้ รูปที่ถ่ายไว้จะย้ายไปช่องใหม่ตามลำดับ" />
+                <div className="grid grid-cols-4 gap-2">
+                  {LAYOUTS.map((l) => (
+                    <button key={l.id} className={`sticker-sm flex flex-col items-center gap-1 p-2 text-[11px] font-bold ${doc.layout === l.id ? "bg-pink" : "bg-white"}`} onClick={() => update((d) => applyLayout(d, l.id))}>
+                      <LayoutThumb id={l.id} />
+                      {l.th}
+                      <span className="font-normal text-ink-soft">{l.slots.length} รูป</span>
+                    </button>
+                  ))}
+                </div>
+                <Title t="ตู้" d="เปลี่ยนธีมทั้งชุด รูปยังอยู่" />
+                <div className="flex flex-wrap gap-2">
+                  {BOOTHS.map((b) => (
+                    <button key={b.id} className="chip text-sm" aria-pressed={doc.booth === b.id} onClick={() => commit(applyBooth(docRef.current, b.id))}>{b.th}</button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {step === 1 && tab === "photo" && (
+              <>
+                <Title t="รูป" d="แตะช่องบนแถบเพื่อเลือก กล้องจะนับ 3-2-1 แล้วถ่ายต่อจนครบทุกช่อง" />
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {doc.slots.map((s, i) => (
+                    <button key={i} onClick={() => setSlot(i)} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${i === activeSlot ? "border-pink-deep ring-2 ring-pink-deep" : "border-ink"} bg-white`}>
+                      {s.photo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.photo} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="text-lg font-bold text-ink-soft">{i + 1}</span>
+                      )}
+                      {s.photo?.startsWith("blob:") && <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-[9px]">กำลังอัป</span>}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button className="btn btn-primary" onClick={() => setCamera(true)}>📷 เปิดกล้อง</button>
+                  <label className="btn btn-ghost cursor-pointer">
+                    🖼 เลือกรูป
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+                  </label>
+                </div>
+                {doc.slots[activeSlot]?.photo && (
+                  <div className="sticker-sm space-y-3 bg-white p-3">
+                    <label className="block text-sm font-semibold">
+                      ซูมช่อง {activeSlot + 1}
+                      <input
+                        type="range" min={1} max={3} step={0.05} className="mt-1 w-full accent-[#F48FB1]"
+                        value={doc.slots[activeSlot].zoom}
+                        onPointerDown={() => checkpoint(docRef.current)}
+                        onChange={(e) => setLive({ ...docRef.current, slots: docRef.current.slots.map((s, i) => (i === activeSlot ? { ...s, zoom: Number(e.target.value) } : s)) })}
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2 text-sm">
+                      <button className="chip" disabled={activeSlot === 0} onClick={() => update((d) => swapSlots(d, activeSlot, activeSlot - 1))}>← สลับ</button>
+                      <button className="chip" disabled={activeSlot >= doc.slots.length - 1} onClick={() => update((d) => swapSlots(d, activeSlot, activeSlot + 1))}>สลับ →</button>
+                      <button className="chip" onClick={() => update((d) => ({ ...d, slots: d.slots.map((s, i) => (i === activeSlot ? { ...s, zoom: 1, panX: 0, panY: 0 } : s)) }))}>รีเซ็ตกรอบ</button>
+                      <button className="chip bg-pink" onClick={() => update((d) => ({ ...d, slots: d.slots.map((s, i) => (i === activeSlot ? { photo: null, zoom: 1, panX: 0, panY: 0 } : s)) }))}>เอารูปออก</button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {step === 1 && tab === "photo" && (
+              <CoShoot
+                gift={gift}
+                persist={persist}
+                pullFriends={pullFriends}
+                hostName={doc.card.from}
+                activeSlot={activeSlot}
+                filter={doc.filter}
+                aspect={camAspect}
+                onShot={(blob) => placePhoto(blob, activeSlot)}
+              />
+            )}
+
+            {step === 1 && tab === "film" && (
+              <>
+                <Title t="ฟิล์ม" d="ใช้กับทุกรูป และเห็นผลบนกล้องทันที เปลี่ยนทีหลังได้" />
+                <div className="grid grid-cols-4 gap-2">
+                  {FILTERS.map((f) => (
+                    <button key={f.id} className={`sticker-sm p-2 text-xs font-bold ${doc.filter === f.id ? "bg-ink text-white" : "bg-white"}`} onClick={() => update((d) => ({ ...d, filter: f.id }))}>
+                      <span className="mx-auto mb-1 block h-8 w-8 rounded-full border-2 border-ink" style={{ background: FILTER_SWATCH[f.id] }} />
+                      {f.th}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {step === 1 && tab === "sticker" && (
+              <>
+                <Title t="สติกเกอร์" d={`แตะเพื่อติด (${doc.items.filter((i) => i.kind === "sticker").length}/20) · แตะสติกเกอร์บนกระดาษเพื่อย้าย หมุน ย่อขยาย`} />
+                {STICKER_PACKS.map((pack) => (
+                  <div key={pack.id}>
+                    <p className="mb-1 text-xs font-bold text-ink-soft">{pack.th}</p>
+                    <div className="grid grid-cols-6 gap-2">
+                      {Object.entries(STICKERS).filter(([, s]) => s.pack === pack.id).map(([key, s]) => (
+                        <button
+                          key={key}
+                          aria-label={s.th}
+                          className="rounded-xl bg-white p-1 transition hover:scale-110"
+                          disabled={doc.items.filter((i) => i.kind === "sticker").length >= 20}
+                          onClick={() => {
+                            const id = itemId();
+                            update((d) => ({ ...d, items: [...d.items, { id, kind: "sticker", key, x: 0.3 + Math.random() * 0.4, y: 0.2 + Math.random() * 0.6, rot: (Math.random() - 0.5) * 0.5, scale: 1.1 }] }));
+                            setItem(id);
+                          }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={stickerDataUrl(key)} alt="" className="h-full w-full" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {step === 1 && tab === "stamp" && (
+              <StampPanel tool={tool} setTool={setTool} />
+            )}
+
+            {step === 1 && tab === "paper" && (
+              <>
+                <Title t="กระดาษ" />
+                <Field label="สีกระดาษ"><Swatches colors={PAPER_COLORS} value={doc.paper.color} onChange={(color) => update((d) => ({ ...d, paper: { ...d.paper, color } }))} /></Field>
+                <Field label="ลาย">
+                  <div className="flex flex-wrap gap-2">
+                    {PATTERNS.map((p) => (
+                      <button key={p.id} className="chip text-sm" aria-pressed={doc.paper.pattern === p.id} onClick={() => update((d) => ({ ...d, paper: { ...d.paper, pattern: p.id } }))}>{p.th}</button>
+                    ))}
+                  </div>
+                </Field>
+                {doc.paper.pattern !== "none" && (
+                  <Field label="สีลาย"><Swatches colors={["#FFFFFF", ...INK_COLORS.slice(0, 7)]} value={doc.paper.patternColor} onChange={(patternColor) => update((d) => ({ ...d, paper: { ...d.paper, patternColor } }))} /></Field>
+                )}
+                <Field label="ขอบกระดาษ">
+                  <div className="flex flex-wrap gap-2">
+                    {EDGES.map((e) => (
+                      <button key={e.id} className="chip text-sm" aria-pressed={doc.paper.edge === e.id} onClick={() => update((d) => ({ ...d, paper: { ...d.paper, edge: e.id } }))}>{e.th}</button>
+                    ))}
+                  </div>
+                </Field>
+              </>
+            )}
+
+            {step === 1 && tab === "text" && (
+              <>
+                <Title t="ข้อความบนแถบ" />
+                <input className="field" maxLength={40} placeholder="เช่น ครบรอบ 1 ปี 💗" value={doc.caption.text}
+                  onFocus={() => checkpoint(docRef.current)}
+                  onChange={(e) => setLive({ ...docRef.current, caption: { ...docRef.current.caption, text: e.target.value } })} />
+                <Field label="ฟอนต์">
+                  <div className="grid grid-cols-4 gap-2">
+                    {FONTS.map((f) => (
+                      <button key={f.id} className={`sticker-sm px-1 py-2 text-sm ${doc.caption.font === f.id ? "bg-ink text-white" : "bg-white"}`} style={{ fontFamily: `var(${f.cssVar})` }} onClick={() => update((d) => ({ ...d, caption: { ...d.caption, font: f.id } }))}>
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+                <Field label="สี"><Swatches colors={INK_COLORS} value={doc.caption.color} onChange={(color) => update((d) => ({ ...d, caption: { ...d.caption, color } }))} /></Field>
+                <label className="flex items-center gap-2 text-sm font-semibold">
+                  <input type="checkbox" className="h-5 w-5 accent-[#FF8A1F]" checked={doc.caption.date} onChange={(e) => update((d) => ({ ...d, caption: { ...d.caption, date: e.target.checked } }))} />
+                  ประทับวันที่สีส้มแบบกล้องฟิล์ม
+                </label>
+                <button
+                  className="btn btn-ghost w-full"
+                  onClick={() => {
+                    const t = prompt("ข้อความที่จะวางบนแถบ (ลากย้ายได้)");
+                    if (!t?.trim()) return;
+                    const id = itemId();
+                    update((d) => ({ ...d, items: [...d.items, { id, kind: "text", key: t.slice(0, 40), x: 0.5, y: 0.5, rot: -0.05, scale: 1, color: d.caption.color, font: d.caption.font }] }));
+                    setItem(id);
+                  }}
+                >
+                  + เพิ่มข้อความอิสระ
+                </button>
+              </>
+            )}
+
+            {step === 2 && <MessageStep doc={doc} update={update} />}
+            {step === 3 && <SendStep doc={doc} gift={gift} setGift={setGift} persist={persist} reset={() => {
+              localStorage.removeItem(DRAFT_KEY);
+              past.current = [];
+              future.current = [];
+              setLive(newStrip("candy"));
+              syncHist();
+              setGift(null);
+              setStep(0);
+            }} />}
+
+            <div className="flex justify-between gap-3 pt-2">
+              <button className="btn btn-ghost" onClick={() => setStep((s) => s - 1)}>← ย้อน</button>
+              {step < 3 && <button className="btn btn-primary" onClick={() => { setCamera(false); setTool({ kind: "select" }); setStep((s) => s + 1); }}>{step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"} →</button>}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================== panels */
+function StampPanel({ tool, setTool }: { tool: Tool; setTool: (t: Tool) => void }) {
+  const [color, setColor] = useState(INK_COLORS[0]);
+  const active = tool.kind === "stamp" ? tool.key : null;
+  const pick = (key: string) => setTool(active === key ? { kind: "select" } : { kind: "stamp", key, color });
+  return (
+    <>
+      <Title t="ตรายาง" d="เลือกตรา แล้วแตะบนกระดาษเพื่อประทับ (แตะซ้ำได้หลายที่)" />
+      <div className="flex flex-wrap gap-2">
+        {STAMP_SHAPES.map((k) => (
+          <button key={k} className="chip" aria-pressed={active === k} onClick={() => pick(k)}>{SHAPE_ICON[k]}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {STAMP_WORDS.map((w) => (
+          <button key={w} className="chip text-sm" style={{ fontFamily: "var(--font-chonburi)" }} aria-pressed={active === w} onClick={() => pick(w)}>{w}</button>
+        ))}
+      </div>
+      <Field label="สีหมึก">
+        <Swatches colors={INK_COLORS} value={color} onChange={(c) => { setColor(c); if (tool.kind === "stamp") setTool({ ...tool, color: c }); }} />
+      </Field>
+      <button className="chip" aria-pressed={tool.kind === "erase"} onClick={() => setTool(tool.kind === "erase" ? { kind: "select" } : { kind: "erase" })}>🧽 ยางลบ</button>
+    </>
+  );
+}
+
+function MessageStep({ doc, update }: { doc: StripDoc; update: (fn: (d: StripDoc) => StripDoc) => void }) {
+  const setCard = (patch: Partial<StripDoc["card"]>) => update((d) => ({ ...d, card: { ...d.card, ...patch } }));
+  return (
+    <>
+      <Title t="เขียนข้อความ" d="จดหมายจะอยู่ด้านหลังแถบรูป ผู้รับพลิกอ่านได้ ทุกช่องไม่บังคับ" />
+      <div className="sticker space-y-3 bg-white p-4">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-sm font-semibold">ถึง<input className="field mt-1" maxLength={60} value={doc.card.to} onChange={(e) => setCard({ to: e.target.value })} placeholder="ชื่อผู้รับ" /></label>
+          <label className="text-sm font-semibold">จาก<input className="field mt-1" maxLength={60} value={doc.card.from} onChange={(e) => setCard({ from: e.target.value })} placeholder="ชื่อคุณ" /></label>
+        </div>
+        <label className="block text-sm font-semibold">จดหมาย
+          <textarea className="field mt-1 min-h-28 font-display" maxLength={500} value={doc.card.text} onChange={(e) => setCard({ text: e.target.value })} placeholder="รูปพวกนี้ให้เธอนะ…" />
+        </label>
+        <p className="text-right text-xs text-ink-soft">{doc.card.text.length}/500</p>
+      </div>
+      <MusicPicker value={doc.media.music} onChange={(music) => update((d) => ({ ...d, media: { ...d.media, music } }))} />
+      <VoiceRecorder value={doc.media.voice} onChange={(voice) => update((d) => ({ ...d, media: { ...d.media, voice } }))} />
+    </>
+  );
+}
+
+function SendStep({ doc, gift, setGift, persist, reset }: {
+  doc: StripDoc; gift: GiftRow<StripDoc> | null; setGift: (g: GiftRow<StripDoc>) => void;
+  persist: () => Promise<GiftRow<StripDoc>>; reset: () => void;
+}) {
+  const [when, setWhen] = useState<"now" | "later">("now");
+  const [at, setAt] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [minLocal] = useState(() => {
+    const d = new Date(Date.now() + 5 * 60_000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  });
+  const sent = gift?.status === "sent";
+  const link = sent && gift ? giftUrl(gift.slug) : null;
+  const hasPhoto = doc.slots.some((s) => s.photo);
+
+  useEffect(() => {
+    if (link) QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#3B2F4A", light: "#FFFFFF" } }).then(setQr);
+  }, [link]);
+
+  const run = async (label: string, fn: () => Promise<void>) => {
+    setBusy(label);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const send = () => run("send", async () => {
+    const row = await persist();
+    setGift(await sendGift<StripDoc>(row.id, when === "later" && at ? new Date(at) : null));
+  });
+
+  const exp = (kind: "png" | "story" | "video" | "wall") => run(kind, async () => {
+    const d = mergeShots(doc, []);
+    if (kind === "png") await shareOrDownload(await exportPNG(d), "photostrip.png");
+    if (kind === "story") await shareOrDownload(await exportStory(d), "photostrip-story.png");
+    if (kind === "wall") await shareOrDownload(await exportWallpaper(d), "photostrip-wallpaper.png");
+    if (kind === "video") {
+      const v = await exportVideo(d);
+      if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้");
+      await shareOrDownload(v.blob, `photostrip.${v.ext}`);
+    }
+  });
+
+  const lineShare = link ? `https://line.me/R/msg/text/?${encodeURIComponent(`ถ่ายรูปไว้ให้นะ 📸 ${link}`)}` : "#";
+
+  return (
+    <>
+      <Title t={sent ? "ส่งแล้ว!" : "พร้อมส่ง"} d={sent ? undefined : "ส่งเป็นลิงก์ให้ผู้รับเห็นแถบรูปค่อย ๆ ออกมาจากตู้"} />
+
+      {!sent && (
+        <>
+          <Field label="ส่งเมื่อไหร่">
+            <div className="flex gap-2">
+              <button className="chip" aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
+              <button className="chip" aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
+            </div>
+            {when === "later" && <input type="datetime-local" className="field mt-2" min={minLocal} value={at} onChange={(e) => setAt(e.target.value)} />}
+          </Field>
+          <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy || (when === "later" && !at)} onClick={send}>
+            {busy === "send" ? "กำลังส่ง…" : !hasPhoto ? "ถ่ายหรือใส่รูปก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ"}
+          </button>
+        </>
+      )}
+
+      {sent && link && gift && (
+        <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {qr && <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />}
+          <div className="flex gap-2">
+            <input readOnly className="field text-sm" value={link} />
+            <button className="btn btn-primary shrink-0" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <a className="btn bg-[#06C755] text-white" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <button className="btn btn-ghost" onClick={() => navigator.share?.({ url: link, text: "ถ่ายรูปไว้ให้นะ 📸" }).catch(() => {})}>แชร์…</button>
+          </div>
+          {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
+          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
+          <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
+          {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
+          <Link href={`/g/${gift.slug}`} target="_blank" className="block text-sm underline">ดูแบบที่ผู้รับจะเห็น</Link>
+          <button className="text-sm underline" onClick={reset}>ถ่ายแถบใหม่</button>
+        </div>
+      )}
+
+      <Field label="เซฟเก็บไว้ / ลงโซเชียล">
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("png")}>{busy === "png" ? "…" : "ไฟล์แถบรูป PNG"}</button>
+          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("story")}>{busy === "story" ? "…" : "ภาพลง IG Story"}</button>
+          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
+          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์มือถือ"}</button>
+        </div>
+      </Field>
+      {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
+      <div className="sticker-sm bg-butter p-3 text-sm"><b>ลิงก์ยาวขึ้น 30 วัน / 1 ปี</b> — เร็ว ๆ นี้</div>
+    </>
+  );
+}
+
+/* =========================================================== co-shoot (host side) */
+function CoShoot({ gift, persist, pullFriends, hostName, activeSlot, filter, aspect, onShot }: {
+  gift: GiftRow<StripDoc> | null; persist: (groupMode?: boolean) => Promise<GiftRow<StripDoc>>; pullFriends: () => Promise<number>;
+  hostName: string; activeSlot: number; filter: StripDoc["filter"]; aspect: number; onShot: (b: Blob) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState("");
+  const token = gift?.group_mode ? gift.group_token : null;
+  const room = useBoothRoom(token, { name: hostName || "เจ้าของตู้", slot: activeSlot, host: true }, live && !!token);
+
+  const invite = async () => {
+    setBusy(true);
+    try {
+      await persist(true);
+    } catch {
+      setNote("สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const go = async () => {
+    await room.startCountdown();
+    // friends upload right after the flash; collect their shots a moment later
+    setTimeout(async () => setNote(`ได้รูปจากเพื่อน ${await pullFriends()} รูป`), 9000);
+  };
+
+  return (
+    <div className="sticker-sm space-y-3 bg-mint p-3">
+      <div>
+        <b>ถ่ายกับเพื่อนที่อยู่คนละที่</b>
+        <p className="text-xs text-ink-soft">ส่งลิงก์ให้เพื่อนเลือกช่องแล้วถ่ายลงแถบเดียวกัน จะถ่ายตอนไหนก็ได้ หรือเปิดห้องนับ 3-2-1 พร้อมกัน</p>
+      </div>
+      {!token ? (
+        <button className="btn btn-ghost w-full" disabled={busy} onClick={invite}>{busy ? "กำลังสร้าง…" : "สร้างลิงก์ชวนเพื่อน"}</button>
+      ) : (
+        <>
+          <div className="flex gap-2">
+            <input readOnly className="field text-xs" value={joinUrl(token)} />
+            <button className="btn btn-ghost shrink-0 text-sm" onClick={async () => { await navigator.clipboard.writeText(joinUrl(token)); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="chip text-sm" onClick={async () => setNote(`ได้รูปจากเพื่อน ${await pullFriends()} รูป`)}>ดึงรูปจากเพื่อน</button>
+            <button className="chip text-sm" aria-pressed={live} onClick={() => setLive((v) => !v)}>{live ? "ปิดห้องถ่ายพร้อมกัน" : "เปิดห้องถ่ายพร้อมกัน"}</button>
+          </div>
+          {live && (
+            <div className="space-y-2 rounded-2xl bg-white p-3 text-sm">
+              <p>
+                {room.connected ? <>ในห้อง <b>{room.members.length}</b> คน: {room.members.map((m) => `${m.name}${m.slot !== null ? ` (ช่อง ${m.slot + 1})` : ""}`).join(", ")}</> : "กำลังเปิดห้อง…"}
+              </p>
+              <p className="text-xs text-ink-soft">คุณจะถ่ายลงช่อง {activeSlot + 1} · เพื่อนเลือกช่องของตัวเองในลิงก์</p>
+              <Camera filter={filter} aspect={aspect} shots={1} syncedStartAt={room.startAt} label={`ช่อง ${activeSlot + 1}`} onShot={async (b) => { await onShot(b); room.clearStart(); }} onClose={() => setLive(false)} />
+              <button className="btn btn-primary w-full" disabled={!room.connected || !!room.startAt} onClick={go}>เริ่มนับ 3-2-1 พร้อมกัน</button>
+            </div>
+          )}
+        </>
+      )}
+      {note && <p className="text-sm">{note}</p>}
+    </div>
+  );
+}
+
+/* =========================================================== bits */
+const FILTER_SWATCH: Record<string, string> = {
+  none: "linear-gradient(135deg,#FFD9E2,#DCEBFF)", mono: "linear-gradient(135deg,#222,#ddd)", warm: "linear-gradient(135deg,#FFB86B,#FFE0B0)",
+  faded: "linear-gradient(135deg,#C9C2D6,#F1EDE6)", rosy: "linear-gradient(135deg,#5C2C60,#FFD6E2)", cool: "linear-gradient(135deg,#6FA8F5,#DDF3E8)",
+  vintage: "linear-gradient(135deg,#7A5A3A,#E9D3A8)", dreamy: "linear-gradient(135deg,#E7DEFF,#FFF2F8)",
+};
+const SHAPE_ICON: Record<string, string> = { "s:heart": "♥", "s:star": "★", "s:flower": "✿", "s:sparkle": "✦", "s:smile": "☺", "s:paw": "🐾" };
+
+function swapSlots(d: StripDoc, a: number, b: number): StripDoc {
+  const slots = d.slots.slice();
+  [slots[a], slots[b]] = [slots[b], slots[a]];
+  return { ...d, slots };
+}
+
+function LayoutThumb({ id }: { id: StripDoc["layout"] }) {
+  const L = LAYOUT_BY_ID[id];
+  const s = 56 / Math.max(L.W, L.H);
+  return (
+    <svg width={L.W * s} height={L.H * s} className="rounded border border-ink/40 bg-paper">
+      {L.slots.map((sl, i) => (
+        <rect key={i} x={sl.x * s} y={sl.y * s} width={sl.w * s} height={sl.h * s} rx={sl.shape && sl.shape !== "rect" ? 3 : 0} fill="#F48FB1" opacity={0.7} transform={`rotate(${sl.rot ?? 0} ${(sl.x + sl.w / 2) * s} ${(sl.y + sl.h / 2) * s})`} />
+      ))}
+    </svg>
+  );
+}
+
+function Title({ t, d }: { t: string; d?: string }) {
+  return (
+    <div>
+      <h2 className="font-display text-2xl font-bold">{t}</h2>
+      {d && <p className="text-sm text-ink-soft">{d}</p>}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-bold">{label}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Swatches({ colors, value, onChange }: { colors: string[]; value: string; onChange: (c: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2.5">
+      {colors.map((c) => (
+        <button key={c} aria-label={`สี ${c}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
+      ))}
+    </div>
+  );
+}

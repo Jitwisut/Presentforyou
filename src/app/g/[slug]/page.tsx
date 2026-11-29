@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { peekGift } from "@/lib/supabase-server";
+import GiftView from "@/components/GiftView";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: PageProps<"/g/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const peek = await peekGift(slug);
+  const from = peek?.sender_name ? `จาก ${peek.sender_name}` : "";
+  const to = peek?.recipient_name ? `ถึง ${peek.recipient_name} ` : "";
+  return {
+    title: `มีของขวัญมาให้ 💐 ${to}${from}`.trim(),
+    description: "แตะเพื่อเปิดของขวัญ — presentforyou",
+    robots: { index: false },
+  };
+}
+
+export default async function GiftPage({ params }: PageProps<"/g/[slug]">) {
+  const { slug } = await params;
+  // peek only: does not mark the gift as opened (LINE/Facebook link previews hit this route too)
+  const peek = await peekGift(slug);
+  return <GiftView slug={slug} peek={peek} />;
+}

@@ -1,0 +1,124 @@
+"use client";
+
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
+import ReplyPanel, { useFloaters } from "../ReplyPanel";
+import { MusicPlayer } from "../MediaFields";
+import type { Opened } from "../GiftView";
+import { BOOTH_BY_ID, mergeShots, type StripDoc } from "@/lib/strip";
+import { readyDoc, renderStrip } from "@/lib/stripRender";
+import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
+import { shareOrDownload } from "@/lib/media";
+
+const BoothScene = dynamic(() => import("./BoothScene"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-ink-soft">กำลังเปิดตู้…</div> });
+
+type Stage = "booth" | "printing" | "strip";
+
+export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened<StripDoc> }) {
+  const doc = useMemo(() => mergeShots(gift.payload, gift.contributions), [gift]);
+  const booth = BOOTH_BY_ID[doc.booth] ?? BOOTH_BY_ID.candy;
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [stage, setStage] = useState<Stage>("booth");
+  const [flipped, setFlipped] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const floaters = useFloaters();
+  const friends = [...new Set(doc.slots.map((s) => s.by).filter(Boolean))] as string[];
+
+  useEffect(() => {
+    let alive = true;
+    readyDoc(doc).then(() => {
+      if (!alive) return;
+      const c = document.createElement("canvas");
+      renderStrip(c, doc, { scale: 1 });
+      setCanvas(c);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [doc]);
+
+  const save = async (kind: "png" | "story" | "video" | "wall") => {
+    setBusy(kind);
+    try {
+      if (kind === "png") await shareOrDownload(await exportPNG(doc), "photostrip.png");
+      if (kind === "story") await shareOrDownload(await exportStory(doc), "photostrip-story.png");
+      if (kind === "wall") await shareOrDownload(await exportWallpaper(doc), "photostrip-wallpaper.png");
+      if (kind === "video") {
+        const v = await exportVideo(doc);
+        if (v) await shareOrDownload(v.blob, `photostrip.${v.ext}`);
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <main className="min-h-dvh" style={{ background: `linear-gradient(${booth.curtain}33, #FFF9F4 60%)` }}>
+      {stage !== "strip" ? (
+        <section className="relative h-[78dvh] min-h-[420px]">
+          <BoothScene
+            booth={doc.booth}
+            stripCanvas={canvas}
+            printing={stage === "printing"}
+            onTap={() => canvas && stage === "booth" && setStage("printing")}
+            onPrinted={() => setTimeout(() => setStage("strip"), 600)}
+            className="h-full w-full"
+          />
+          <div className="pointer-events-none absolute inset-x-0 top-6 text-center">
+            <p className="text-sm text-ink-soft">{gift.sender_name ? `${gift.sender_name} ถ่ายรูปไว้ให้คุณ` : "มีคนถ่ายรูปไว้ให้คุณ"}</p>
+            <h1 className="font-display text-2xl font-bold">{booth.th}</h1>
+          </div>
+          {stage === "booth" && (
+            <button className="btn btn-primary absolute bottom-8 left-1/2 -translate-x-1/2 px-8 py-3 text-lg" disabled={!canvas} onClick={() => setStage("printing")}>
+              {canvas ? "กดพิมพ์รูป 📸" : "กำลังเตรียมรูป…"}
+            </button>
+          )}
+          {stage === "printing" && <p className="absolute bottom-10 w-full text-center font-bold">กำลังพิมพ์… ✨</p>}
+        </section>
+      ) : (
+        <section className="relative flex flex-col items-center px-4 pb-6 pt-8">
+          <div className="pop-in relative w-full max-w-sm cursor-pointer [perspective:1200px]" onClick={() => setFlipped((f) => !f)}>
+            <div className={`relative transition-transform duration-700 [transform-style:preserve-3d] ${flipped ? "[transform:rotateY(180deg)]" : ""}`}>
+              {canvas && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={canvas.toDataURL("image/png")} alt="แถบรูป" className="mx-auto max-h-[78dvh] w-auto drop-shadow-[0_18px_24px_rgba(59,47,74,0.3)] [backface-visibility:hidden]" />
+              )}
+              <div className="absolute inset-0 flex flex-col justify-center rounded-2xl border-2 border-ink bg-white p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
+                {doc.card.to && <p className="font-display text-lg font-bold">ถึง {doc.card.to}</p>}
+                <p className="font-display mt-2 whitespace-pre-wrap text-lg leading-8">{doc.card.text || "ด้านหลังว่างไว้… แต่ใจเต็ม 💗"}</p>
+                {doc.card.from && <p className="font-display mt-3 text-right font-bold">— {doc.card.from}</p>}
+              </div>
+            </div>
+            {floaters.layer}
+          </div>
+          <button className="btn btn-ghost mt-4" onClick={() => setFlipped((f) => !f)}>{flipped ? "ดูด้านหน้า" : doc.card.text ? "พลิกอ่านจดหมายด้านหลัง ✉️" : "พลิกดูด้านหลัง"}</button>
+        </section>
+      )}
+
+      {stage === "strip" && (
+        <div className="mx-auto max-w-lg space-y-5 px-4 pb-16">
+          {friends.length > 0 && <p className="text-center text-sm">ถ่ายร่วมกับ <b>{friends.join(", ")}</b></p>}
+          <ReplyPanel slug={slug} senderName={gift.sender_name} onFloat={floaters.add} />
+          {doc.media.music && <MusicPlayer id={doc.media.music} from={gift.sender_name} />}
+          {doc.media.voice && (
+            <div className="sticker-sm bg-white p-3">
+              <p className="mb-2 text-sm font-bold">ข้อความเสียง</p>
+              <audio src={doc.media.voice} controls className="w-full" />
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("png")}>{busy === "png" ? "…" : "เซฟแถบรูป"}</button>
+            <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("story")}>{busy === "story" ? "…" : "ลง IG Story"}</button>
+            <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
+            <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์"}</button>
+          </div>
+          <Link href="/photobooth" className="btn btn-primary w-full">ถ่ายแถบรูปตอบกลับ 📸</Link>
+          <p className="text-center text-xs text-ink-soft">
+            เปิดดูได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}
+          </p>
+        </div>
+      )}
+    </main>
+  );
+}

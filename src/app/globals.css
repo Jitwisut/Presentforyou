@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/* presentforyou — cute pastel, hand-drawn sticker style.
+   Ink outlines + offset "sticker" shadows + soft pastel fills. */
+:root {
+  --ink: #3b2f4a;
+  --ink-soft: #6f6280;
+  --paper: #fff9f4;
+  --pink: #ffd9e2;
+  --pink-deep: #f48fb1;
+  --lilac: #e7deff;
+  --lilac-deep: #9f86e8;
+  --mint: #ddf3e8;
+  --mint-deep: #7fc8a9;
+  --butter: #fff2c6;
+  --butter-deep: #ffc93c;
+  --sky: #dcebff;
+  --peach: #ffe4d1;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-pink: var(--pink);
+  --color-pink-deep: var(--pink-deep);
+  --color-lilac: var(--lilac);
+  --color-lilac-deep: var(--lilac-deep);
+  --color-mint: var(--mint);
+  --color-mint-deep: var(--mint-deep);
+  --color-butter: var(--butter);
+  --color-butter-deep: var(--butter-deep);
+  --color-sky: var(--sky);
+  --color-peach: var(--peach);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  /* faint paper grain */
+  background-image: radial-gradient(rgba(59, 47, 74, 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+}
+
+/* hand-drawn sticker card */
+.sticker {
+  border: 2px solid var(--ink);
+  border-radius: 22px 26px 20px 28px / 26px 20px 28px 22px;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.sticker-sm {
+  border: 2px solid var(--ink);
+  border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px;
+  box-shadow: 2px 3px 0 var(--ink);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  box-shadow: 2px 3px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 4px 0 var(--ink);
+}
+.btn:active {
+  transform: translate(2px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 2px 3px 0 var(--ink);
+}
+.btn-primary {
+  background: var(--pink-deep);
+  color: white;
+}
+.btn-ghost {
+  background: white;
+}
+
+.chip {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-weight: 600;
+  background: white;
+  transition: background 0.15s;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+
+.field {
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 0.65rem 0.9rem;
+  background: white;
+  outline: none;
+}
+.field:focus {
+  box-shadow: 0 0 0 4px var(--lilac);
+}
+
+.swatch {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  transition: transform 0.12s;
+}
+.swatch[aria-pressed="true"] {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 3px white, 0 0 0 5px var(--ink);
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.wiggle { animation: wiggle 2.4s ease-in-out infinite; }
+
+@keyframes float-up {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-140px) scale(1.1); opacity: 0; }
+}
+.float-up { animation: float-up 1.6s ease-out forwards; }
+
+@keyframes pop-in {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop-in { animation: pop-in 0.45s cubic-bezier(.2,.9,.3,1.2) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wiggle, .float-up, .pop-in { animation: none; }
+}
