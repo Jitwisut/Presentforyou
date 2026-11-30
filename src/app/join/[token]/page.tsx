@@ -7,10 +7,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/join/[token]">): Promise<Metadata> {
   const { token } = await params;
   const { data } = await serverSupabase().rpc("get_group", { p_token: token });
-  const booth = (data as { type?: string } | null)?.type === "photobooth";
+  const type = (data as { type?: string } | null)?.type;
+  const copy =
+    type === "photobooth" ? ["มาถ่ายรูปลงแถบเดียวกันนะ 📸", "เลือกช่องว่างบนแถบรูป แล้วถ่ายรูปของคุณลงไป"]
+    : type === "cake" ? ["มาปักเทียนบนเค้กวันเกิดด้วยกัน 🎂", "ปักเทียนของคุณ 1 เล่ม พร้อมคำอวยพร เขาจะได้อ่านตอนเป่าเทียน"]
+    : ["มาช่วยกันใส่ดอกไม้ในช่อนี้ 💐", "เลือกดอกไม้ของคุณหนึ่งดอก พร้อมเขียนข้อความถึงเขา"];
   return {
-    title: booth ? "มาถ่ายรูปลงแถบเดียวกันนะ 📸 — presentforyou" : "มาช่วยกันใส่ดอกไม้ในช่อนี้ 💐 — presentforyou",
-    description: booth ? "เลือกช่องว่างบนแถบรูป แล้วถ่ายรูปของคุณลงไป" : "เลือกดอกไม้ของคุณหนึ่งดอก พร้อมเขียนข้อความถึงเขา",
+    title: `${copy[0]} — presentforyou`,
+    description: copy[1],
     robots: { index: false },
   };
 }

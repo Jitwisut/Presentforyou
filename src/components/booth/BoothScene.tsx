@@ -125,7 +125,7 @@ function Booth({ booth, bob }: { booth: BoothId; bob: boolean }) {
       {/* cabinet */}
       <RoundedBox args={[BW, BH, BD]} radius={0.12} smoothness={3}>
         <Toon color="#ffffff" map={body} />
-        <Outlines thickness={0.02} color={INK} />
+        <Outlines thickness={3} color={INK} />
       </RoundedBox>
       {/* doorway frame + curtain */}
       <mesh position={[-0.3, 0.1, BD / 2 + 0.005]}>
@@ -140,7 +140,7 @@ function Booth({ booth, bob }: { booth: BoothId; bob: boolean }) {
       {/* side panel: screen, buttons, slot */}
       <RoundedBox args={[0.5, 1.6, 0.06]} radius={0.04} position={[0.52, 0.05, BD / 2 + 0.03]}>
         <Toon color={b.trim} />
-        <Outlines thickness={0.012} color={INK} />
+        <Outlines thickness={2} color={INK} />
       </RoundedBox>
       <RoundedBox args={[0.36, 0.3, 0.04]} radius={0.03} position={[0.52, 0.55, BD / 2 + 0.07]}>
         <meshBasicMaterial color={b.accent} toneMapped={false} />
@@ -149,7 +149,7 @@ function Booth({ booth, bob }: { booth: BoothId; bob: boolean }) {
         <mesh key={x} position={[x, 0.2, BD / 2 + 0.08]}>
           <sphereGeometry args={[0.04, 10, 8]} />
           <Toon color={["#F48FB1", "#FFC93C", "#7FC8A9"][i]} />
-          <Outlines thickness={0.008} color={INK} />
+          <Outlines thickness={1.4} color={INK} />
         </mesh>
       ))}
       <mesh position={[SLOT.x, SLOT.y, SLOT.z + 0.04]}>
@@ -159,7 +159,7 @@ function Booth({ booth, bob }: { booth: BoothId; bob: boolean }) {
       {/* sign + bulbs */}
       <RoundedBox args={[BW * 0.92, 0.42, 0.18]} radius={0.06} position={[0, BH / 2 + 0.26, 0.2]}>
         <Toon color={b.sign} />
-        <Outlines thickness={0.015} color={INK} />
+        <Outlines thickness={2.4} color={INK} />
       </RoundedBox>
       <mesh position={[0, BH / 2 + 0.26, 0.3]}>
         <planeGeometry args={[BW * 0.85, 0.34]} />

@@ -161,3 +161,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .wiggle, .float-up, .pop-in { animation: none; }
 }
+
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(720deg); opacity: 0.9; }
+}
+.confetti-bit { position: absolute; top: 0; width: 9px; height: 14px; border-radius: 2px; animation: confetti-fall var(--dur, 2.6s) cubic-bezier(.25,.6,.45,1) var(--delay, 0s) both; }

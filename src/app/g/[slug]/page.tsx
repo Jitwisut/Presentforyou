@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/g/[slug]">): Prom
   const from = peek?.sender_name ? `จาก ${peek.sender_name}` : "";
   const to = peek?.recipient_name ? `ถึง ${peek.recipient_name} ` : "";
   return {
-    title: `มีของขวัญมาให้ 💐 ${to}${from}`.trim(),
+    title: `${peek?.type === "cake" ? "มีเค้กมาส่ง 🎂" : peek?.type === "photobooth" ? "มีแถบรูปมาให้ 📸" : "มีของขวัญมาให้ 💐"} ${to}${from}`.trim(),
     description: "แตะเพื่อเปิดของขวัญ — presentforyou",
     robots: { index: false },
   };

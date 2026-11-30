@@ -4,7 +4,7 @@ import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Spark
 
 const PRODUCTS = [
   { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้ 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
-  { href: "#", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์", Doodle: CakeDoodle, bg: "bg-butter", ready: false },
+  { href: "/cake", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
   { href: "#", title: "ตุ๊กตาถัก", desc: "วาดตุ๊กตาเอง แล้วกลายเป็นงานถักไหมพรมน่ารัก", Doodle: BearDoodle, bg: "bg-peach", ready: false },
   { href: "/photobooth", title: "โฟโต้บูธ", desc: "เข้าตู้ 3D ถ่ายแถบรูป ใส่ฟิล์ม สติกเกอร์ ตรายาง ชวนเพื่อนที่อยู่คนละที่มาถ่ายลงแถบเดียวกัน", Doodle: BoothDoodle, bg: "bg-sky", ready: true },
   { href: "#", title: "บอกรัก", desc: "ตั้งคำถามให้เขาตอบ ปุ่ม \"ไม่\" กดยังไงก็ไม่โดน", Doodle: LetterDoodle, bg: "bg-lilac", ready: false },

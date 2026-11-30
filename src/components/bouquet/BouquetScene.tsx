@@ -91,7 +91,7 @@ const Flower = memo(function Flower({
         {parts.map((p, i) => (
           <mesh key={i} geometry={p.geo}>
             <Toon color={p.role === "petal" ? stem.color : p.color ?? stem.color} />
-            {p.role === "petal" && <Outlines thickness={selected ? 0.022 : 0.012} color={selected ? "#FF5C8A" : INK} />}
+            {p.role === "petal" && <Outlines thickness={selected ? 3.4 : 2} color={selected ? "#FF5C8A" : INK} />}
           </mesh>
         ))}
       </group>
@@ -124,7 +124,7 @@ function Wrap({ wrap }: { wrap: BouquetPayload["wrap"] }) {
     <group>
       <mesh geometry={outer}>
         <Toon color="#ffffff" map={tex} side={THREE.DoubleSide} />
-        <Outlines thickness={0.015} color={INK} />
+        <Outlines thickness={2.4} color={INK} />
       </mesh>
       <mesh geometry={inner}>
         <Toon color="#FFFDF8" side={THREE.DoubleSide} />
@@ -139,13 +139,13 @@ function Wrap({ wrap }: { wrap: BouquetPayload["wrap"] }) {
           <mesh key={side} position={[side * 0.13, 0.02, 0]} rotation={[0, 0, side * 0.35]} scale={[1.25, 0.75, 0.5]}>
             <torusGeometry args={[0.09, 0.035, 6, 14]} />
             <Toon color={wrap.ribbon} />
-            <Outlines thickness={0.01} color={INK} />
+            <Outlines thickness={1.6} color={INK} />
           </mesh>
         ))}
         <mesh>
           <sphereGeometry args={[0.055, 8, 6]} />
           <Toon color={wrap.ribbon} />
-          <Outlines thickness={0.01} color={INK} />
+          <Outlines thickness={1.6} color={INK} />
         </mesh>
         {[-1, 1].map((side) => (
           <mesh key={"t" + side} position={[side * 0.07, -0.17, 0.01]} rotation={[0, 0, side * 0.25]}>

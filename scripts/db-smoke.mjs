@@ -99,6 +99,46 @@ ok(!up1, "upload into own folder", up1?.message);
 const { error: up2 } = await owner.storage.from("gift-media").upload(`someone-else/t.png`, png, { contentType: "image/png" });
 ok(!!up2, "cannot upload into another user's folder");
 
-await owner.from("gifts").delete().in("id", [g.id, g2.id, b.id]);
+// ---------- cake: friends' candles, melt clock, public showcase
+const cake = { v: 1, shape: "heart", writing: { text: "HBD มายด์" }, cookie: { text: "25" }, photo: "http://x/p.jpg", card: { to: "มายด์", text: "secret", from: "ต้น" }, media: { photos: ["a"], voice: "v", music: "m" }, floating: "hi", toppers: [] };
+const { data: ck, error: eCake } = await owner.from("gifts").insert({ owner_id: uid, type: "cake", payload: cake, group_mode: true, sender_name: "ต้น", recipient_name: "มายด์" }).select().single();
+ok(!eCake && ck?.type === "cake", "insert cake gift", eCake?.message);
+ok((await friend.rpc("add_contribution", { p_token: ck.group_token, p_name: "Ploy", p_message: "ขอให้มีความสุข", p_flower: { kind: "candle", color: "#FFB3C7", style: "stick" } })).data === true, "friend plants a candle with a wish");
+await owner.rpc("send_gift", { p_id: ck.id, p_unlock_at: null });
+const { data: ckOpen } = await rec.rpc("open_gift", { p_slug: ck.slug });
+ok(ckOpen?.unlock_at && ckOpen?.server_now && ckOpen.contributions?.[0]?.message === "ขอให้มีความสุข", "open_gift returns unlock_at + server_now + wishes");
+ok((await friend.rpc("add_contribution", { p_token: ck.group_token, p_name: "Late", p_message: "", p_flower: { kind: "candle", color: "#fff", style: "stick" } })).data === false, "no more candles after delivery");
+
+const thumbPath = `${uid}/${crypto.randomUUID()}.png`;
+await owner.storage.from("gift-media").upload(thumbPath, png, { contentType: "image/png" });
+const liker = client();
+const { data: likerSession } = await liker.auth.signInAnonymously();
+const likerPath = `${likerSession.user.id}/${crypto.randomUUID()}.png`;
+await liker.storage.from("gift-media").upload(likerPath, png, { contentType: "image/png" });
+const { error: eStranger } = await liker.rpc("showcase_publish", { p_gift: ck.id, p_title: "x", p_thumb: likerPath });
+ok(!!eStranger && /not_found/.test(eStranger.message), "signed-in stranger can't publish someone else's cake", eStranger?.message);
+const tryThumb = async (t) => (await owner.rpc("showcase_publish", { p_gift: ck.id, p_title: "เค้กหัวใจ", p_thumb: t })).error;
+ok(!!(await tryThumb(`https://evil.example/x?/storage/v1/object/public/gift-media/${thumbPath}`)), "thumbnail URL on another host rejected");
+ok(!!(await tryThumb(likerPath)), "thumbnail from another user's folder rejected");
+ok(!!(await tryThumb(`${uid}/${crypto.randomUUID()}.png`)), "thumbnail that was never uploaded rejected");
+const { data: entryId, error: ePub } = await owner.rpc("showcase_publish", { p_gift: ck.id, p_title: "เค้กหัวใจ", p_thumb: thumbPath });
+ok(!ePub && !!entryId, "owner publishes to the showcase", ePub?.message);
+const { data: pub } = await rec.rpc("showcase_get", { p_id: entryId });
+const dsg = pub?.design ?? {};
+ok(pub && dsg.shape === "heart" && dsg.writing?.text === "" && dsg.cookie?.text === "" && dsg.photo === null && dsg.card?.text === "" && dsg.media?.photos?.length === 0 && dsg.floating === "" && !JSON.stringify(pub).includes("มายด์"),
+  "showcase strips words, photo, card, media and names");
+const l1 = (await liker.rpc("showcase_like", { p_id: entryId, p_on: true })).data;
+const l2 = (await liker.rpc("showcase_like", { p_id: entryId, p_on: true })).data;
+ok(l1?.likes === 1 && l2?.likes === 1, "one like per account (second like is a no-op)");
+const { data: listed } = await rec.rpc("showcase_list", { p_sort: "top", p_limit: 10, p_offset: 0 });
+ok(listed?.some((e) => e.id === entryId && e.likes === 1 && !("design" in e)), "showcase_list shows the entry (no design payload)");
+const reporters = [liker, client(), client()];
+for (const r of reporters.slice(1)) await r.auth.signInAnonymously();
+for (const r of reporters) await r.rpc("showcase_report", { p_id: entryId });
+const { data: afterReports } = await rec.rpc("showcase_get", { p_id: entryId });
+ok(afterReports === null, "three reports hide an entry");
+ok((await owner.rpc("showcase_unpublish", { p_gift: ck.id })).data === true, "owner removes their entry");
+
+await owner.from("gifts").delete().in("id", [g.id, g2.id, b.id, ck.id]);
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

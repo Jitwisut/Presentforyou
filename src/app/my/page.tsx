@@ -67,13 +67,15 @@ export default function MyGifts() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
-                      {g.type === "photobooth" ? "แถบรูป" : "ช่อดอกไม้"}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
+                      {g.type === "photobooth" ? "แถบรูป" : g.type === "cake" ? "เค้ก" : "ช่อดอกไม้"}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-white">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
                       {g.type === "photobooth"
                         ? `${(g.payload as unknown as { slots?: { photo: string | null }[] }).slots?.filter((s) => s.photo).length ?? 0} รูป${g.contributions.length ? ` + เพื่อน ${g.contributions.length} รูป` : ""}`
-                        : `${n} ก้าน${g.contributions.length ? ` + เพื่อน ${g.contributions.length} ดอก` : ""}`}{" "}
+                        : g.type === "cake"
+                          ? `เค้ก ${(g.payload as unknown as { tiers?: number }).tiers ?? 1} ชั้น${g.contributions.length ? ` + เทียนจากเพื่อน ${g.contributions.length} เล่ม` : ""}`
+                          : `${n} ก้าน${g.contributions.length ? ` + เพื่อน ${g.contributions.length} ดอก` : ""}`}{" "}
                       · สร้างเมื่อ {formatThaiDate(g.created_at)}
                     </p>
                   </div>
@@ -104,12 +106,12 @@ export default function MyGifts() {
 
                 {g.contributions.length > 0 && (
                   <details className="mt-3 text-sm">
-                    <summary className="cursor-pointer font-bold">{g.type === "photobooth" ? "รูปจากเพื่อน" : "ดอกไม้จากเพื่อน"} ({g.contributions.length})</summary>
+                    <summary className="cursor-pointer font-bold">{g.type === "photobooth" ? "รูปจากเพื่อน" : g.type === "cake" ? "เทียนจากเพื่อน" : "ดอกไม้จากเพื่อน"} ({g.contributions.length})</summary>
                     <ul className="mt-2 space-y-1">
                       {g.contributions.map((c, i) => (
                         <li key={i}>
                           <span className="mr-1 inline-block h-3 w-3 rounded-full border border-ink" style={{ background: c.flower?.color }} />
-                          <b>{c.name}</b> · {g.type === "photobooth" ? `ช่อง ${Number((c.flower as unknown as { slot: number }).slot) + 1}` : FLOWER_BY_KIND[c.flower?.kind]?.th} {c.message && `— ${c.message}`}
+                          <b>{c.name}</b> · {g.type === "photobooth" ? `ช่อง ${Number((c.flower as unknown as { slot: number }).slot) + 1}` : g.type === "cake" ? "เทียน 1 เล่ม" : FLOWER_BY_KIND[c.flower?.kind]?.th} {c.message && `— ${c.message}`}
                         </li>
                       ))}
                     </ul>
@@ -130,7 +132,7 @@ export default function MyGifts() {
                     </button>
                   )}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>ดูแบบผู้รับ</Link>}
-                  {!g.opened_at && <Link className="chip text-sm" href={g.type === "photobooth" ? `/photobooth?edit=${g.id}` : `/bouquet?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
+                  {!g.opened_at && <Link className="chip text-sm" href={`/${g.type === "photobooth" ? "photobooth" : g.type === "cake" ? "cake" : "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
                   <button className="chip text-sm" onClick={() => remove(g.id)}>ลบ</button>
                 </div>
               </li>

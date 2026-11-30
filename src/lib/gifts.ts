@@ -27,6 +27,7 @@ export interface Contribution {
   id?: string;
   name: string;
   message?: string;
+  /** bouquet: a flower · cake: a candle {kind:"candle", color, style} · photobooth: {slot, photo} */
   flower: { kind: FlowerKind; color: string };
 }
 
