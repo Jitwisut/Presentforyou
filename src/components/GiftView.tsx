@@ -13,11 +13,14 @@ import { contributionStems, type Contribution } from "@/lib/gifts";
 import { FLOWER_BY_KIND, emptyBouquet, type BouquetPayload } from "@/lib/bouquet";
 import type { StripDoc } from "@/lib/strip";
 import { normalizeCake, type CakeDoc, type CandleGift } from "@/lib/cake";
+import { normalizeDoll, type DollDoc } from "@/lib/doll";
+import { friendDolls } from "./doll/friends";
 import { composeStory, shareOrDownload } from "@/lib/media";
 import type { GiftPeek } from "@/lib/supabase-server";
 
 const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
 const CakeReveal = dynamic(() => import("./cake/CakeReveal"), { ssr: false });
+const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
 
 export interface Opened<P = unknown> {
   type: string;
@@ -84,6 +87,17 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         expiresAt={gift.expires_at}
         unlockAt={gift.unlock_at}
         serverNow={gift.server_now}
+      />
+    );
+  }
+  if (gift.type === "crochet") {
+    return (
+      <DollReveal
+        doc={normalizeDoll(gift.payload as Partial<DollDoc>)}
+        senderName={gift.sender_name}
+        friends={friendDolls(gift.contributions)}
+        slug={slug}
+        expiresAt={gift.expires_at}
       />
     );
   }

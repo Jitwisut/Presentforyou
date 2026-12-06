@@ -84,7 +84,7 @@ export default function CakeSelfie({ doc, friends, lit, onClose }: {
     <div className="fixed inset-0 z-50 flex flex-col bg-ink">
       <div className="flex items-center justify-between px-4 py-2 text-white">
         <b>ถ่ายรูปกับเค้ก</b>
-        <button className="btn btn-ghost bg-white" onClick={onClose}>✕ ปิด</button>
+        <button className="btn btn-ghost bg-white text-ink" onClick={onClose}>✕ ปิด</button>
       </div>
       <div className="relative mx-auto aspect-[3/4] w-full max-w-md flex-1 overflow-hidden rounded-2xl" style={{ background: doc.background }}>
         {cam === "on" && <video ref={video} playsInline muted className="absolute inset-0 h-full w-full -scale-x-100 object-cover" />}
@@ -110,7 +110,7 @@ export default function CakeSelfie({ doc, friends, lit, onClose }: {
       <div className="flex justify-center gap-2 p-4">
         {shot ? (
           <>
-            <button className="btn btn-ghost bg-white" onClick={() => setShot(null)}>ถ่ายใหม่</button>
+            <button className="btn btn-ghost bg-white text-ink" onClick={() => setShot(null)}>ถ่ายใหม่</button>
             <button className="btn btn-primary" onClick={() => shareOrDownload(shot.blob, "photo-with-cake.jpg")}>เซฟ / แชร์</button>
           </>
         ) : (
