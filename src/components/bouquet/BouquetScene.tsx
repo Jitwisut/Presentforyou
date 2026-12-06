@@ -1,16 +1,21 @@
 "use client";
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, Outlines } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { FLOWER_BY_KIND, type BouquetPayload, type Stem } from "@/lib/bouquet";
-import { flowerParts, paperTexture, toonRamp } from "./geometry";
+import { Mat, PostFX, SELECT_GLOW, SoftShadow, StudioLights, canvasGl, noRaycast, useLowPower } from "../three/look";
+import { RIM_Y, bowGeometry, flowerParts, paperTexture, wrapGeometry } from "./geometry";
 
-export const INK = "#3B2F4A";
 const RADIUS = { s: 0.5, m: 0.65, l: 0.82 } as const;
-const DOME_H = 0.74;
+/** top of the flower dome above the paper rim, per wrap style */
+const DOME_ABOVE_RIM = 0.46;
+/** flower heads render a bit larger than their stored scale */
+const HEAD = 1.18;
 const TIE = new THREE.Vector3(0, -0.95, 0);
+/** lowest point of each wrap style (group is lifted by 0.05) */
+const WRAP_BOTTOM = { cone: -1.6, round: -1.3, bag: -1.15 } as const;
 
 export interface SceneHandle {
   /** PNG snapshot of the current frame */
@@ -34,17 +39,18 @@ interface Props {
   handle?: React.RefObject<SceneHandle | null>;
 }
 
-function Toon({ color, map, side }: { color: string; map?: THREE.Texture; side?: THREE.Side }) {
-  return <meshToonMaterial color={color} gradientMap={toonRamp()} map={map ?? null} side={side ?? THREE.FrontSide} />;
-}
+/** blooms stay a little inside the rim so big heads at the edge don't poke through the paper */
+const reachOf = (kind: Stem["kind"]) => (FLOWER_BY_KIND[kind]?.green ? 1 : 0.88);
 
-function stemTransform(s: Stem, radius: number) {
+function stemTransform(s: Stem, radius: number, rimY: number) {
   const green = FLOWER_BY_KIND[s.kind]?.green;
+  const dome = rimY + DOME_ABOVE_RIM;
   const r = Math.min(1, Math.max(0, s.r));
-  const x = Math.cos(s.theta) * r * radius;
-  const z = Math.sin(s.theta) * r * radius;
-  // heads sit on a dome that rises well above the paper rim (rim ≈ 0.4); greens peek out at the edge
-  const y = green ? 0.38 + s.lift : DOME_H - r * r * 0.32 + s.lift;
+  const reach = reachOf(s.kind);
+  const x = Math.cos(s.theta) * r * radius * reach;
+  const z = Math.sin(s.theta) * r * radius * reach;
+  // heads sit on a dome that rises well above the paper rim (rim ≈ 0.45–0.55); greens fan out at the edge
+  const y = green ? rimY + 0.06 + s.lift : dome - r * r * 0.27 + s.lift;
   const pos = new THREE.Vector3(x, y, z);
   const normal = new THREE.Vector3(x * (green ? 2.0 : 1.3), 1, z * (green ? 2.0 : 1.3)).normalize();
   const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
@@ -52,19 +58,19 @@ function stemTransform(s: Stem, radius: number) {
 }
 
 const Flower = memo(function Flower({
-  stem, radius, selected, editable, onDown, appearDelay,
+  stem, radius, rimY, selected, editable, onDown, appearDelay,
 }: {
-  stem: Stem; radius: number; selected: boolean; editable: boolean;
+  stem: Stem; radius: number; rimY: number; selected: boolean; editable: boolean;
   onDown?: (e: ThreeEvent<PointerEvent>, id: string) => void; appearDelay: number;
 }) {
   const group = useRef<THREE.Group>(null);
   const t0 = useRef<number | null>(null);
-  const { pos, quat, green } = useMemo(() => stemTransform(stem, radius), [stem, radius]);
+  const { pos, quat, green } = useMemo(() => stemTransform(stem, radius, rimY), [stem, radius, rimY]);
   const parts = flowerParts(stem.kind);
 
   const stemGeo = useMemo(() => {
     const curve = new THREE.QuadraticBezierCurve3(pos.clone(), pos.clone().lerp(TIE, 0.5).add(new THREE.Vector3(0, 0, 0)), TIE);
-    return new THREE.TubeGeometry(curve, 6, 0.012, 4, false);
+    return new THREE.TubeGeometry(curve, 20, 0.014, 7, false);
   }, [pos]);
 
   useFrame((state) => {
@@ -73,13 +79,13 @@ const Flower = memo(function Flower({
     const t = Math.min(1, Math.max(0, (state.clock.elapsedTime - t0.current - appearDelay) / 0.6));
     const ease = 1 - Math.pow(1 - t, 3);
     const pop = selected ? 1.12 + Math.sin(state.clock.elapsedTime * 6) * 0.02 : 1;
-    group.current.scale.setScalar(stem.scale * ease * pop);
+    group.current.scale.setScalar(stem.scale * HEAD * ease * pop);
   });
 
   return (
     <>
       <mesh geometry={stemGeo}>
-        <Toon color={green ? "#7DB58A" : "#86C08F"} />
+        <Mat color={green ? "#76AE83" : "#7DB98A"} finish="leaf" />
       </mesh>
       <group
         ref={group}
@@ -90,8 +96,13 @@ const Flower = memo(function Flower({
       >
         {parts.map((p, i) => (
           <mesh key={i} geometry={p.geo}>
-            <Toon color={p.role === "petal" ? stem.color : p.color ?? stem.color} />
-            {p.role === "petal" && <Outlines thickness={selected ? 3.4 : 2} color={selected ? "#FF5C8A" : INK} />}
+            <Mat
+              color={p.role === "petal" ? stem.color : p.color ?? stem.color}
+              vertexColors
+              finish={p.finish ?? (green ? "leaf" : "petal")}
+              emissive={selected && p.role === "petal" ? SELECT_GLOW : undefined}
+              emissiveIntensity={0.3}
+            />
           </mesh>
         ))}
       </group>
@@ -101,59 +112,33 @@ const Flower = memo(function Flower({
 
 function Wrap({ wrap }: { wrap: BouquetPayload["wrap"] }) {
   const radius = RADIUS[wrap.size];
-  const { outer, inner, bandY, bandR } = useMemo(() => {
-    let prof: [number, number][];
-    if (wrap.style === "round") prof = [[0.12, -1.35], [0.22, -1.0], [radius * 0.8, -0.35], [radius + 0.28, 0.0], [radius + 0.38, 0.22]];
-    else if (wrap.style === "bag") prof = [[0.001, -1.2], [radius * 0.75, -1.2], [radius * 0.8, -0.6], [radius + 0.1, -0.05], [radius + 0.14, 0.12]];
-    else prof = [[0.04, -1.65], [0.16, -1.05], [radius * 0.85, -0.2], [radius + 0.3, 0.18], [radius + 0.42, 0.42]];
-    const pts = prof.map(([r, y]) => new THREE.Vector2(r, y));
-    const outer = new THREE.LatheGeometry(pts, 9);
-    const inner = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x * 0.96, p.y + 0.06)), 9, Math.PI / 9);
-    const bandY = wrap.style === "bag" ? -0.55 : -0.92;
-    // radius of the profile at bandY (linear interpolate)
-    let bandR = 0.2;
-    for (let i = 0; i < prof.length - 1; i++) {
-      const [r1, y1] = prof[i], [r2, y2] = prof[i + 1];
-      if (bandY >= y1 && bandY <= y2) bandR = r1 + ((bandY - y1) / (y2 - y1)) * (r2 - r1);
-    }
-    return { outer, inner, bandY, bandR };
-  }, [wrap.style, radius]);
+  const { outer, liner, bed, bandY, bandR } = useMemo(() => wrapGeometry(wrap.style, radius), [wrap.style, radius]);
   const tex = useMemo(() => paperTexture(wrap.paper, wrap.pattern), [wrap.paper, wrap.pattern]);
+  const linerColor = useMemo(() => "#" + new THREE.Color(wrap.paper).lerp(new THREE.Color("#FFFFFF"), 0.6).getHexString(), [wrap.paper]);
+  // a flat satin band hugging the paper just above and below bandY
+  const band = useMemo(() => {
+    const h = 0.075;
+    return { top: bandR(bandY + h / 2) + 0.024, bottom: bandR(bandY - h / 2) + 0.024, h };
+  }, [bandR, bandY]);
 
   return (
     <group>
       <mesh geometry={outer}>
-        <Toon color="#ffffff" map={tex} side={THREE.DoubleSide} />
-        <Outlines thickness={2.4} color={INK} />
+        <Mat color="#ffffff" map={tex} finish="paper" />
       </mesh>
-      <mesh geometry={inner}>
-        <Toon color="#FFFDF8" side={THREE.DoubleSide} />
+      <mesh geometry={liner}>
+        <Mat color={linerColor} finish="paper" />
       </mesh>
-      {/* ribbon band + bow */}
-      <mesh position={[0, bandY, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[bandR + 0.02, 0.03, 6, 24]} />
-        <Toon color={wrap.ribbon} />
+      <mesh geometry={bed} raycast={noRaycast}>
+        <Mat color={linerColor} vertexColors finish="paper" />
       </mesh>
-      <group position={[0, bandY, bandR + 0.05]}>
-        {[-1, 1].map((side) => (
-          <mesh key={side} position={[side * 0.13, 0.02, 0]} rotation={[0, 0, side * 0.35]} scale={[1.25, 0.75, 0.5]}>
-            <torusGeometry args={[0.09, 0.035, 6, 14]} />
-            <Toon color={wrap.ribbon} />
-            <Outlines thickness={1.6} color={INK} />
-          </mesh>
-        ))}
-        <mesh>
-          <sphereGeometry args={[0.055, 8, 6]} />
-          <Toon color={wrap.ribbon} />
-          <Outlines thickness={1.6} color={INK} />
-        </mesh>
-        {[-1, 1].map((side) => (
-          <mesh key={"t" + side} position={[side * 0.07, -0.17, 0.01]} rotation={[0, 0, side * 0.25]}>
-            <boxGeometry args={[0.06, 0.3, 0.012]} />
-            <Toon color={wrap.ribbon} />
-          </mesh>
-        ))}
-      </group>
+      <mesh position={[0, bandY, 0]}>
+        <cylinderGeometry args={[band.top, band.bottom, band.h, 72, 1, true]} />
+        <Mat color={wrap.ribbon} finish="satin" side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={bowGeometry()} position={[0, bandY + 0.01, (band.top + band.bottom) / 2 + 0.02]}>
+        <Mat color={wrap.ribbon} finish="satin" side={THREE.DoubleSide} />
+      </mesh>
     </group>
   );
 }
@@ -171,13 +156,15 @@ function FitCamera({ base }: { base: number }) {
   return null;
 }
 
-function DragPlane({ radius, onDrag, active, parent }: {
-  radius: number; onDrag: (theta: number, r: number) => void; active: boolean; parent: React.RefObject<THREE.Group | null>;
+function DragPlane({ radius, y, onDrag, active, parent }: {
+  /** radius the pointer maps to r = 1 (the bouquet radius × the dragged stem's reach) */
+  radius: number; y: number; onDrag: (theta: number, r: number) => void; active: boolean; parent: React.RefObject<THREE.Group | null>;
 }) {
   if (!active) return null;
   return (
     <mesh
-      position={[0, DOME_H * 0.6, 0]}
+      visible={false}
+      position={[0, y, 0]}
       rotation={[-Math.PI / 2, 0, 0]}
       onPointerMove={(e) => {
         const local = parent.current ? parent.current.worldToLocal(e.point.clone()) : e.point;
@@ -191,8 +178,9 @@ function DragPlane({ radius, onDrag, active, parent }: {
   );
 }
 
-function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRotate, bloomIn }: Props & {
+function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRotate, bloomIn, low }: Props & {
   spin: React.RefObject<{ active: boolean; angle: number }>;
+  low: boolean;
 }) {
   const radius = RADIUS[bouquet.wrap.size];
   const group = useRef<THREE.Group>(null);
@@ -222,6 +210,7 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
             key={s.id}
             stem={s}
             radius={radius}
+            rimY={RIM_Y[bouquet.wrap.style]}
             selected={s.id === selectedId}
             editable={!!editable}
             appearDelay={bloomIn ? 0.4 + i * 0.07 : 0}
@@ -233,12 +222,15 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
           />
         ))}
         <DragPlane
-          radius={radius}
+          radius={radius * reachOf(bouquet.stems.find((s) => s.id === dragging)?.kind ?? "rose")}
+          y={RIM_Y[bouquet.wrap.style] + DOME_ABOVE_RIM * 0.6}
           parent={group}
           active={!!dragging}
           onDrag={(theta, r) => dragging && onMove?.(dragging, theta, r)}
         />
       </group>
+      {/* the bouquet floats: a wide, very soft shadow rather than a sharp contact one */}
+      <SoftShadow y={WRAP_BOTTOM[bouquet.wrap.style] - 0.12} scale={3.2} far={1.2} blur={8} opacity={0.5} low={low} />
     </group>
   );
 }
@@ -247,6 +239,7 @@ export default function BouquetScene(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spin = useRef({ active: false, angle: 0 });
   const [orbitEnabled, setOrbitEnabled] = useState(true);
+  const low = useLowPower();
 
   useImperativeHandle(props.handle, () => ({
     canvas: () => canvasRef.current,
@@ -281,21 +274,21 @@ export default function BouquetScene(props: Props) {
   return (
     <Canvas
       className={props.className}
-      dpr={[1, 2]}
+      dpr={low ? [1, 1.5] : [1, 2]}
+      flat
       camera={{ position: [0, 0.9, 5.2], fov: 38 }}
-      gl={{ preserveDrawingBuffer: true, antialias: true }}
+      gl={canvasGl({ fx: true })}
       onCreated={({ gl }) => {
         canvasRef.current = gl.domElement;
       }}
     >
       <color attach="background" args={[props.bouquet.background]} />
       <FitCamera base={4.8} />
-      <ambientLight intensity={0.75} />
-      <directionalLight position={[2, 4, 3]} intensity={1.9} />
-      <directionalLight position={[-3, 1, -2]} intensity={0.35} />
+      <StudioLights />
       <Bouquet
         {...props}
         spin={spin}
+        low={low}
         onSelect={(id) => {
           setOrbitEnabled(!id);
           props.onSelect?.(id);
@@ -310,6 +303,7 @@ export default function BouquetScene(props: Props) {
         maxPolarAngle={1.75}
         target={[0, -0.2, 0]}
       />
+      <PostFX low={low} />
     </Canvas>
   );
 }

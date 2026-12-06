@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/immutability -- imperative three.js: per-frame animation, clip planes, orbit controls toggled during gestures */
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, RoundedBox } from "@react-three/drei";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
@@ -10,8 +10,9 @@ import {
   LIMITS, autoCandleSpots, clampTop, insideTop, outlineCache, q, tierLayout, uid,
   type CakeDoc, type CandleGift, type Piping, type SprinkleKind, type SprinkleSpray, type TipKind, type TopperKind,
 } from "@/lib/cake";
-import { paperTexture } from "../bouquet/geometry";
-import CakeModel, { ClipCtx, CutFaces, INK, Toon, shadowTexture, type Clip } from "./CakeModel";
+import { bowGeometry, paperTexture } from "../bouquet/geometry";
+import { ClipCtx, Mat, PostFX, SoftShadow, StudioLights, canvasGl, useLowPower, type Clip } from "../three/look";
+import CakeModel, { CutFaces } from "./CakeModel";
 import { TIP_SPACING, crossSectionTexture } from "./parts";
 
 export type Tool =
@@ -69,9 +70,10 @@ function FitCamera({ doc, box, cut }: { doc: CakeDoc; box: boolean; cut: boolean
     // fit the cake (seen from ~30° above) both vertically and horizontally
     const vFit = ((H * 0.85 + R) * 0.58) / tan;
     const hFit = (R * 1.28) / (tan * aspect);
-    const d = Math.min(14, Math.max(vFit, hFit) + 0.25);
+    // the closed gift box is bigger than the cake and shares the frame with a title + button on top: back off more
+    const d = Math.min(14, (Math.max(vFit, hFit) + 0.25) * (box ? 1.24 : 1));
     // aim a little low so the cake sits above the overlaid controls
-    const target = new THREE.Vector3(0, H * 0.3 - 0.12, 0);
+    const target = new THREE.Vector3(0, H * (box ? 0.58 : 0.3) - 0.12, 0);
     camera.position.copy(target.clone().add(new THREE.Vector3(0, 0.6, 1).normalize().multiplyScalar(d)));
     camera.lookAt(target);
     const c = controls as unknown as OrbitImpl | null;
@@ -79,7 +81,7 @@ function FitCamera({ doc, box, cut }: { doc: CakeDoc; box: boolean; cut: boolean
       c.target.copy(target);
       c.update();
     }
-  }, [camera, size.width, size.height, H, R, controls, cut]);
+  }, [camera, size.width, size.height, H, R, controls, cut, box]);
   return null;
 }
 
@@ -136,13 +138,12 @@ function GiftBox({ doc, stage, onTap }: { doc: CakeDoc; stage: BoxStage; onTap?:
     return (
       <group key={i} rotation={[0, rotY, 0]}>
         <group position={[0, -0.05, W / 2]} ref={(g) => { if (g) walls.current[i] = g; }}>
-          <mesh position={[0, H / 2, 0]}>
-            <boxGeometry args={[W, H, 0.03]} />
-            <Toon map={paper} />
-          </mesh>
+          <RoundedBox args={[W, H, 0.03]} radius={0.012} smoothness={3} position={[0, H / 2, 0]}>
+            <Mat map={paper} finish="paper" side={THREE.FrontSide} />
+          </RoundedBox>
           <mesh position={[0, H / 2, 0.018]}>
             <boxGeometry args={[0.12, H, 0.006]} />
-            <Toon color={ribbon} />
+            <Mat color={ribbon} finish="satin" />
           </mesh>
         </group>
       </group>
@@ -152,30 +153,22 @@ function GiftBox({ doc, stage, onTap }: { doc: CakeDoc; stage: BoxStage; onTap?:
     <group ref={root} onPointerDown={(e) => { e.stopPropagation(); onTap?.(); }}>
       {[0, 1, 2, 3].map(wall)}
       <group ref={lid} position={[0, H, 0]}>
-        <mesh position={[0, 0.06, 0]}>
-          <boxGeometry args={[W + 0.08, 0.16, W + 0.08]} />
-          <Toon map={paper} />
-        </mesh>
+        <RoundedBox args={[W + 0.08, 0.16, W + 0.08]} radius={0.03} smoothness={4} position={[0, 0.06, 0]}>
+          <Mat map={paper} finish="paper" side={THREE.FrontSide} />
+        </RoundedBox>
         <group ref={ribbons}>
           <mesh position={[0, 0.06, 0]}>
             <boxGeometry args={[0.13, 0.17, W + 0.1]} />
-            <Toon color={ribbon} />
+            <Mat color={ribbon} finish="satin" />
           </mesh>
           <mesh position={[0, 0.06, 0]}>
             <boxGeometry args={[W + 0.1, 0.17, 0.13]} />
-            <Toon color={ribbon} />
+            <Mat color={ribbon} finish="satin" />
           </mesh>
         </group>
         <group ref={bow} position={[0, 0.16, 0]}>
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[0.16 * s, 0.08, 0]} rotation={[Math.PI / 2, 0, 0.5 * s]} scale={[1.5, 1, 0.7]}>
-              <torusGeometry args={[0.11, 0.04, 8, 20]} />
-              <Toon color={ribbon} />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.06, 0]}>
-            <sphereGeometry args={[0.06, 12, 10]} />
-            <Toon color="#EC7FA4" />
+          <mesh geometry={bowGeometry()} rotation={[-Math.PI / 2 + 0.5, 0, 0]} scale={1.5} position={[0, 0.04, 0.02]}>
+            <Mat color={ribbon} finish="satin" side={THREE.DoubleSide} />
           </mesh>
         </group>
       </group>
@@ -262,8 +255,8 @@ function CutCake({ doc, friends, melt }: { doc: CakeDoc; friends?: Props["friend
       </group>
       <group ref={plate} scale={0}>
         <mesh position={[0, 0, 0]}>
-          <cylinderGeometry args={[tiers[0].r * 0.75, tiers[0].r * 0.6, 0.04, 40]} />
-          <Toon color="#FFFFFF" />
+          <cylinderGeometry args={[tiers[0].r * 0.75, tiers[0].r * 0.6, 0.04, 72]} />
+          <Mat color="#FFFFFF" finish="gloss" />
         </mesh>
       </group>
     </>
@@ -281,7 +274,7 @@ interface Draw {
   topperId?: string;
 }
 
-function Cake({ props, spin }: { props: Props; spin: React.RefObject<{ active: boolean; angle: number }> }) {
+function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ active: boolean; angle: number }>; low: boolean }) {
   const { doc, tool = { type: "orbit" }, onCommit, onSelectTopper, autoRotate, box, cut = "none" } = props;
   const group = useRef<THREE.Group>(null);
   const { controls } = useThree();
@@ -446,10 +439,6 @@ function Cake({ props, spin }: { props: Props; spin: React.RefObject<{ active: b
   const editing = tool.type !== "orbit" && !!onCommit;
   return (
     <group ref={group}>
-      <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
-        <planeGeometry args={[tiers[0].r * 3.6, tiers[0].r * 3.6]} />
-        <meshBasicMaterial map={shadowTexture()} transparent depthWrite={false} />
-      </mesh>
       {cut === "served" ? (
         <CutCake doc={doc} friends={props.friends} melt={props.melt} />
       ) : (
@@ -469,6 +458,8 @@ function Cake({ props, spin }: { props: Props; spin: React.RefObject<{ active: b
       )}
       {cut === "marked" && <CutMarker doc={doc} />}
       {box && box !== "gone" && <GiftBox doc={doc} stage={box} onTap={props.onBoxTap} />}
+      {/* the plane must stay well wider than the footprint (box walls fall open flat) or its square edge shows */}
+      <SoftShadow y={-0.07} scale={(box && box !== "gone" ? (tiers[0].r + 0.4) * 5 : tiers[0].r * 4.4) + (cut !== "none" ? 1.2 : 0)} far={0.8} blur={4.5} opacity={0.6} low={low} />
     </group>
   );
 }
@@ -508,12 +499,16 @@ export default function CakeScene(props: Props) {
   }));
 
   const box = props.box && props.box !== "gone";
+  const low = useLowPower();
+  // post-processing would flatten the alpha channel, so the see-through "photo with the cake" canvas skips it
+  const fx = !props.transparent;
   return (
     <Canvas
       className={props.className}
-      dpr={[1, 2]}
+      dpr={low ? [1, 1.5] : [1, 2]}
+      flat
       camera={{ position: [0, 2.4, 4.6], fov: 36 }}
-      gl={{ preserveDrawingBuffer: true, antialias: true, alpha: !!props.transparent }}
+      gl={canvasGl({ fx, alpha: !!props.transparent })}
       onCreated={({ gl }) => {
         canvasRef.current = gl.domElement;
         gl.localClippingEnabled = true;
@@ -521,14 +516,11 @@ export default function CakeScene(props: Props) {
       style={{ touchAction: "none" }}
     >
       {!props.transparent && <color attach="background" args={[props.doc.background]} />}
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[2.5, 5, 3]} intensity={1.8} />
-      <directionalLight position={[-3, 2, -2]} intensity={0.35} />
-      <Cake props={props} spin={spin} />
+      <StudioLights />
+      <Cake props={props} spin={spin} low={low} />
       <OrbitControls makeDefault enablePan={false} minDistance={2} maxDistance={14} minPolarAngle={0.2} maxPolarAngle={1.45} />
       <FitCamera doc={props.doc} box={!!box} cut={props.cut === "served"} />
+      {fx && <PostFX low={low} />}
     </Canvas>
   );
 }
-
-export { INK };

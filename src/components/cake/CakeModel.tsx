@@ -1,54 +1,22 @@
 "use client";
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { Outlines } from "@react-three/drei";
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   SPRINKLES, autoCandleSpots, outlineCache, radiusAt, tierLayout, TOPPER_BY_ID,
   type CakeDoc, type CandleGift, type Piping, type Topper,
 } from "@/lib/cake";
 import { loadImage } from "@/lib/stripRender";
-import { toonRamp } from "../bouquet/geometry";
+import { ClipCtx, Glow, Mat, SELECT_GLOW, type Clip, type Finish } from "../three/look";
 import {
   CANDLE_H, TIP_SPACING, boardGeometry, candleStripes, cookieTexture, digitGeometry, digitTop, dollop, dripGeometry,
   flameGeometry, glowTexture, paintTier, perimeter, photoTexture, placeMatrix, spiralCandle, sprinkleGeometry, stickCandle,
   surface, tierGeometry, topperParts, writingTexture, type TierInfo,
 } from "./parts";
 
-export const INK = "#3B2F4A";
-
-/* ------------------------------------------------------------------ clipping (cutting the cake) */
-
-export interface Clip { planes: THREE.Plane[]; intersection: boolean }
-export const ClipCtx = createContext<Clip | null>(null);
-
-/** Toon material that honours the current clip and the shared hand-drawn ramp. */
-export function Toon({ color = "#ffffff", map, vertexColors, side, transparent }: {
-  color?: string; map?: THREE.Texture | null; vertexColors?: boolean; side?: THREE.Side; transparent?: boolean;
-}) {
-  const clip = useContext(ClipCtx);
-  return (
-    <meshToonMaterial
-      color={color}
-      gradientMap={toonRamp()}
-      map={map ?? null}
-      vertexColors={!!vertexColors}
-      side={side ?? THREE.FrontSide}
-      transparent={!!transparent}
-      alphaTest={transparent ? 0.4 : 0}
-      clippingPlanes={clip?.planes ?? null}
-      clipIntersection={clip?.intersection ?? false}
-    />
-  );
-}
-
-/** Outlines don't respect clipping planes, so they drop out while the cake is being cut. */
-function Line({ thickness = 1.6 }: { thickness?: number }) {
-  const clip = useContext(ClipCtx);
-  if (clip) return null;
-  return <Outlines thickness={thickness} color={INK} />;
-}
+export { ClipCtx, type Clip };
 
 /* ------------------------------------------------------------------ candles */
 
@@ -112,10 +80,10 @@ function Flame({ lit, blow, seed }: { lit: boolean; blow?: React.RefObject<numbe
     <>
       <group ref={g}>
         <mesh geometry={flameGeometry()}>
-          <meshBasicMaterial color="#FFB347" toneMapped={false} />
+          <Glow color="#FFA43A" glow={3} />
         </mesh>
         <mesh geometry={flameGeometry()} scale={[0.55, 0.6, 0.55]} position={[0, 0.004, 0]}>
-          <meshBasicMaterial color="#FFF6C8" toneMapped={false} />
+          <Glow color="#FFF3C4" glow={4} />
         </mesh>
         <sprite scale={[0.16, 0.2, 1]} position={[0, 0.035, 0]}>
           <spriteMaterial map={glowTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
@@ -145,7 +113,7 @@ function Smoke() {
     <group ref={g}>
       {[0, 1, 2, 3].map((i) => (
         <mesh key={i}>
-          <sphereGeometry args={[0.018, 8, 6]} />
+          <sphereGeometry args={[0.018, 12, 8]} />
           <meshBasicMaterial color="#B9B3C4" transparent opacity={0} depthWrite={false} />
         </mesh>
       ))}
@@ -163,12 +131,11 @@ const Candle = memo(function Candle({ spec, tier, shape, lit, melt, blow }: {
     return (
       <group position={pos}>
         <mesh geometry={digitGeometry(spec.ch ?? "0")}>
-          <Toon color={spec.color} />
-          <Line thickness={1.6} />
+          <Mat color={spec.color} vertexColors finish="wax" />
         </mesh>
         <mesh position={[wx, wy + 0.012, 0]}>
-          <cylinderGeometry args={[0.003, 0.003, 0.03, 4]} />
-          <meshBasicMaterial color="#3B2F4A" />
+          <cylinderGeometry args={[0.003, 0.0035, 0.03, 8]} />
+          <Mat color="#5A4A44" />
         </mesh>
         <group position={[wx, wy + 0.026, 0]}>
           <Flame lit={lit} blow={blow} seed={seed} />
@@ -180,18 +147,17 @@ const Candle = memo(function Candle({ spec, tier, shape, lit, melt, blow }: {
   return (
     <group position={pos}>
       <mesh geometry={spec.type === "spiral" ? spiralCandle() : stickCandle()} scale={[1, h, 1]}>
-        {spec.type === "spiral" ? <Toon color={spec.color} /> : <Toon map={candleStripes(spec.color)} />}
-        <Line thickness={1.4} />
+        {spec.type === "spiral" ? <Mat color={spec.color} finish="wax" /> : <Mat map={candleStripes(spec.color)} finish="wax" />}
       </mesh>
       {melt < 0.98 && (
         <mesh position={[0, h, 0]} scale={[1, 0.35, 1]}>
-          <sphereGeometry args={[0.024, 10, 6]} />
-          <Toon color={spec.color} />
+          <sphereGeometry args={[0.024, 16, 10]} />
+          <Mat color={spec.color} finish="wax" />
         </mesh>
       )}
       <mesh position={[0, h + 0.012, 0]}>
-        <cylinderGeometry args={[0.003, 0.003, 0.026, 4]} />
-        <meshBasicMaterial color="#3B2F4A" />
+        <cylinderGeometry args={[0.003, 0.0035, 0.026, 8]} />
+        <Mat color="#5A4A44" />
       </mesh>
       <group position={[0, h + 0.024, 0]}>
         <Flame lit={lit} blow={blow} seed={seed} />
@@ -204,7 +170,7 @@ const Candle = memo(function Candle({ spec, tier, shape, lit, melt, blow }: {
 
 interface Inst { m: THREE.Matrix4; color: string }
 
-function Instances({ geo, items, outline }: { geo: THREE.BufferGeometry; items: Inst[]; outline?: boolean }) {
+function Instances({ geo, items, finish = "frosting" }: { geo: THREE.BufferGeometry; items: Inst[]; finish?: Finish }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const im = ref.current;
@@ -221,8 +187,7 @@ function Instances({ geo, items, outline }: { geo: THREE.BufferGeometry; items: 
   if (!items.length) return null;
   return (
     <instancedMesh key={items.length} ref={ref} args={[geo, undefined, items.length]} frustumCulled={false}>
-      <Toon />
-      {outline && <Line thickness={1.4} />}
+      <Mat finish={finish} vertexColors={!!geo.attributes.color} />
     </instancedMesh>
   );
 }
@@ -247,7 +212,7 @@ function pipingInstances(doc: CakeDoc, tiers: TierInfo[], list: Piping[]) {
     }
     if (p.tip === "round" && pts.length > 1) {
       const lifted = pts.map((v, i) => v.clone().add(normals[i].clone().multiplyScalar(0.012)));
-      tubes.push({ geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lifted), Math.min(400, lifted.length * 3), 0.021, 8, false), color: p.color });
+      tubes.push({ geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lifted), Math.min(500, lifted.length * 4), 0.021, 12, false), color: p.color });
       continue;
     }
     pts.forEach((pos, i) => {
@@ -332,17 +297,17 @@ let _sideHeart: THREE.BufferGeometry | null = null;
 function sideHeart() {
   if (!_sideHeart) {
     const s = new THREE.Shape();
-    for (let i = 0; i < 40; i++) {
-      const t = (i / 40) * Math.PI * 2;
+    for (let i = 0; i < 64; i++) {
+      const t = (i / 64) * Math.PI * 2;
       const x = (16 * Math.pow(Math.sin(t), 3)) / 17 * 0.045, y = ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17) * 0.045;
       if (i) s.lineTo(x, y);
       else s.moveTo(x, y);
     }
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 2 });
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 4 });
     // stand it on the surface: face points along +Y (the "normal" axis in placeMatrix)
     g.rotateX(-Math.PI / 2);
     g.rotateY(Math.PI);
-    _sideHeart = g;
+    _sideHeart = toCreasedNormals(g, 0.7);
   }
   return _sideHeart;
 }
@@ -363,8 +328,13 @@ const TopperMesh = memo(function TopperMesh({ t, tier, shape, selected, onDown }
     <group ref={g} position={pos} rotation={[0, -t.rot, 0]} onPointerDown={onDown ? (e) => onDown(e, t.id) : undefined}>
       {parts.map((p, i) => (
         <mesh key={i} geometry={p.geo}>
-          <Toon color={p.color === "main" ? main : p.color} />
-          {p.outline && <Line thickness={selected ? 3.2 : 1.6} />}
+          <Mat
+            color={p.color === "main" ? main : p.color}
+            vertexColors={!!p.geo.attributes.color}
+            finish={p.finish ?? "matte"}
+            emissive={selected ? SELECT_GLOW : undefined}
+            emissiveIntensity={0.3}
+          />
         </mesh>
       ))}
     </group>
@@ -386,7 +356,7 @@ function Writing({ doc, tier }: { doc: CakeDoc; tier: TierInfo }) {
   return (
     <mesh position={[pos.x, pos.y + 0.006, pos.z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
       <planeGeometry args={[h * tex.aspect, h]} />
-      <Toon map={tex.tex} transparent />
+      <Mat map={tex.tex} transparent finish="frosting" />
     </mesh>
   );
 }
@@ -408,16 +378,16 @@ function Cookie({ doc, tier }: { doc: CakeDoc; tier: TierInfo }) {
     <group position={[0, y, back]} rotation={[-0.12, 0, 0]}>
       <mesh>
         <planeGeometry args={[w, h]} />
-        <Toon map={tex.front.tex} transparent />
+        <Mat map={tex.front.tex} transparent alphaTest={0.5} finish="cookie" />
       </mesh>
       <mesh rotation={[0, Math.PI, 0]} position={[0, 0, -0.004]}>
         <planeGeometry args={[w, h]} />
-        <Toon map={tex.back.tex} transparent />
+        <Mat map={tex.back.tex} transparent alphaTest={0.5} finish="cookie" />
       </mesh>
       {[-w * 0.25, w * 0.25].map((x) => (
         <mesh key={x} position={[x, -h / 2 - 0.04, -0.006]}>
-          <cylinderGeometry args={[0.006, 0.006, 0.22, 5]} />
-          <Toon color="#F5EBDD" />
+          <cylinderGeometry args={[0.006, 0.006, 0.22, 10]} />
+          <Mat color="#F5EBDD" />
         </mesh>
       ))}
     </group>
@@ -444,7 +414,7 @@ function Photo({ url, doc, tier }: { url: string; doc: CakeDoc; tier: TierInfo }
   return (
     <mesh position={[0, tier.y + tier.h + 0.004, -0.02 * tier.r]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
       <planeGeometry args={[s, s]} />
-      <Toon map={tex} transparent />
+      <Mat map={tex} transparent finish="frosting" />
     </mesh>
   );
 }
@@ -478,17 +448,19 @@ export default function CakeModel({
   );
   const dripGeos = useMemo(() => (doc.drip ? tiers.map((t, i) => dripGeometry(doc.shape, t.r, t.h, 7 + i * 13)) : []), [tiers, doc.drip, doc.shape]);
   const board = useMemo(() => boardGeometry(doc.shape, tiers[0].r), [doc.shape, tiers]);
+  // with a drip the top is covered by a few mm of ganache: everything on top sits on it, not inside it
+  const deco = useMemo(() => (doc.drip ? tiers.map((t) => ({ ...t, y: t.y + 0.008 })) : tiers), [tiers, doc.drip]);
   useEffect(() => () => tierGeos.forEach((g) => g.dispose()), [tierGeos]);
 
-  const piping = useMemo(() => pipingInstances(doc, tiers, draftPiping ? [...doc.piping, draftPiping] : doc.piping), [doc, tiers, draftPiping]);
+  const piping = useMemo(() => pipingInstances(doc, deco, draftPiping ? [...doc.piping, draftPiping] : doc.piping), [doc, deco, draftPiping]);
   useEffect(() => () => piping.tubes.forEach((t) => t.geo.dispose()), [piping]);
-  const borders = useMemo(() => borderInstances(doc, tiers), [doc, tiers]);
-  const side = useMemo(() => sideInstances(doc, tiers), [doc, tiers]);
+  const borders = useMemo(() => borderInstances(doc, deco), [doc, deco]);
+  const side = useMemo(() => sideInstances(doc, deco), [doc, deco]);
   const sprinkles = useMemo(() => {
     const by = new Map<string, Inst[]>();
     const list = draftSprinkles ? [...doc.sprinkles, draftSprinkles] : doc.sprinkles;
     list.forEach((s, si) => {
-      const tier = tiers[s.tier];
+      const tier = deco[s.tier];
       if (!tier) return;
       const def = SPRINKLES.find((x) => x.id === s.kind) ?? SPRINKLES[0];
       const arr = by.get(s.kind) ?? [];
@@ -500,17 +472,16 @@ export default function CakeModel({
       by.set(s.kind, arr);
     });
     return by;
-  }, [doc.sprinkles, draftSprinkles, tiers]);
+  }, [doc.sprinkles, draftSprinkles, deco]);
 
   const candles = useMemo(() => (showCandles ? candleList(doc, friends) : []), [doc, friends, showCandles]);
-  const topTier = tiers[tiers.length - 1];
+  const topTier = deco[deco.length - 1];
 
   return (
     <group>
       {showBoard && (
         <mesh geometry={board}>
-          <Toon color={doc.board} />
-          <Line thickness={1.6} />
+          <Mat color={doc.board} finish="gloss" />
         </mesh>
       )}
       {tiers.map((t, i) => (
@@ -520,12 +491,11 @@ export default function CakeModel({
             onPointerDown={onSurface ? (e) => onSurface(e, i, "down") : undefined}
             onPointerMove={onSurface ? (e) => onSurface(e, i, "move") : undefined}
           >
-            <Toon vertexColors />
-            <Line thickness={2.2} />
+            <Mat vertexColors finish="frosting" />
           </mesh>
           {dripGeos[i] && (
             <mesh geometry={dripGeos[i]}>
-              <Toon color={doc.drip!} side={THREE.DoubleSide} />
+              <Mat color={doc.drip!} vertexColors finish="glaze" />
             </mesh>
           )}
         </group>
@@ -538,23 +508,23 @@ export default function CakeModel({
       {[...piping.byTip].map(([tip, items]) => <Instances key={`p-${tip}`} geo={dollop(tip as Piping["tip"])} items={items} />)}
       {piping.tubes.map((t, i) => (
         <mesh key={`t${i}`} geometry={t.geo}>
-          <Toon color={t.color} />
+          <Mat color={t.color} finish="frosting" />
         </mesh>
       ))}
-      {[...sprinkles].map(([kind, items]) => <Instances key={`s-${kind}`} geo={sprinkleGeometry(kind)} items={items} />)}
+      {[...sprinkles].map(([kind, items]) => <Instances key={`s-${kind}`} geo={sprinkleGeometry(kind)} items={items} finish="glaze" />)}
 
       {doc.photo && <Photo url={doc.photo} doc={doc} tier={topTier} />}
       <Writing doc={doc} tier={topTier} />
       <Cookie doc={doc} tier={topTier} />
 
       {doc.toppers.map((t) =>
-        tiers[t.tier] ? (
-          <TopperMesh key={t.id} t={t} tier={tiers[t.tier]} shape={doc.shape} selected={t.id === selectedTopper} onDown={onTopperDown} />
+        deco[t.tier] ? (
+          <TopperMesh key={t.id} t={t} tier={deco[t.tier]} shape={doc.shape} selected={t.id === selectedTopper} onDown={onTopperDown} />
         ) : null,
       )}
 
       {candles.map((c) => (
-        <Candle key={c.id} spec={c} tier={tiers[c.tier]} shape={doc.shape} lit={lit ? lit.has(c.id) : true} melt={melt} blow={blow} />
+        <Candle key={c.id} spec={c} tier={deco[c.tier]} shape={doc.shape} lit={lit ? lit.has(c.id) : true} melt={melt} blow={blow} />
       ))}
     </group>
   );
@@ -571,30 +541,13 @@ export function CutFaces({ doc, angles, tex }: { doc: CakeDoc; angles: number[];
           return (
             <mesh key={`${i}-${a}`} position={[Math.cos(a) * len * 0.5, t.y + t.h / 2, Math.sin(a) * len * 0.5]} rotation={[0, -a, 0]}>
               <planeGeometry args={[len, t.h - 0.004]} />
-              <meshToonMaterial map={tex} gradientMap={toonRamp()} side={THREE.DoubleSide} />
+              <Mat map={tex} finish="cookie" side={THREE.DoubleSide} />
             </mesh>
           );
         }),
       )}
     </group>
   );
-}
-
-/** A soft round shadow under the cake. */
-let _shadow: THREE.CanvasTexture | null = null;
-export function shadowTexture() {
-  if (!_shadow) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const ctx = c.getContext("2d")!;
-    const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 64);
-    g.addColorStop(0, "rgba(59,47,74,0.28)");
-    g.addColorStop(1, "rgba(59,47,74,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
-    _shadow = new THREE.CanvasTexture(c);
-  }
-  return _shadow;
 }
 
 export { outlineCache, TIP_SPACING };
