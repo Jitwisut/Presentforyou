@@ -38,7 +38,7 @@ export default function Home() {
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
               <Sparkle className="h-4 w-4" /> ของขวัญออนไลน์ที่ทำเองกับมือ
             </p>
-            <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl">
+            <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl md:text-5xl lg:text-6xl">
               ส่งความรู้สึก<br />
               <span className="relative inline-block">
                 <span className="relative z-10">ผ่านลิงก์เดียว</span>

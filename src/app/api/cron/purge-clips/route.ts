@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 // Deletes บอกรัก reaction clips once their gift link has expired (the clip lives only as long as the link).
 // Access already stops at expiry through the storage policy; this removes the files themselves.
-// Call it on a schedule (e.g. hourly) with `Authorization: Bearer $CRON_SECRET`.
+// Scheduled daily in vercel.json; Vercel Cron sends `Authorization: Bearer $CRON_SECRET` when that env var is set.
 
 export const dynamic = "force-dynamic";
 

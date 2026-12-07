@@ -25,7 +25,7 @@ SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY จาก supabase status>
 CRON_SECRET=<สุ่มยาว ๆ เอง>
 ```
 
-ลบคลิปที่หมดอายุ: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3020/api/cron/purge-clips` — ตอน deploy ต้องตั้ง cron ให้เรียกเส้นนี้ (เช่น ทุกชั่วโมง) ไม่งั้นไฟล์จะค้างใน Storage (แต่ผู้ส่งเปิดดูไม่ได้แล้วตั้งแต่ลิงก์หมดอายุ)
+ลบคลิปที่หมดอายุ: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3020/api/cron/purge-clips` — บน Vercel `vercel.json` ตั้ง cron ให้เรียกทุกวันตี 2 เวลาไทยแล้ว (Vercel ส่ง `CRON_SECRET` ให้เองถ้าตั้ง env ไว้; แผน Hobby รันได้วันละครั้ง) ผู้ส่งเปิดดูคลิปไม่ได้ตั้งแต่ลิงก์หมดอายุอยู่แล้ว cron แค่ลบไฟล์ทิ้ง
 
 แก้ schema แล้ว: `npx supabase migration up` (รันเฉพาะ migration ใหม่ ข้อมูลอยู่ครบ) หรือ `npx supabase db reset` (รันใหม่ทั้งหมด ข้อมูล local จะหาย)
 
@@ -70,7 +70,6 @@ CRON_SECRET=<สุ่มยาว ๆ เอง>
 
 ## ยังไม่ได้ทำ
 
-- ตั้ง cron เรียก `/api/cron/purge-clips` ตอน deploy (ดูหัวข้อรันบนเครื่อง)
 - ตู้โชว์ตุ๊กตาถักสาธารณะ (ตอนนี้มีแค่ของเค้ก)
 - หน้ารีวิวเค้กที่ถูกรายงานในตู้โชว์ (ตอนนี้ซ่อนอัตโนมัติเมื่อครบ 3 รายงาน ต้องเข้า DB เพื่อปลดซ่อน)
 - ระบบจ่ายเงินลิงก์ 30 วัน / 1 ปี (ตอนนี้เป็นปุ่ม "เร็ว ๆ นี้")
