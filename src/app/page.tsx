@@ -7,7 +7,7 @@ const PRODUCTS = [
   { href: "/cake", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
   { href: "/crochet", title: "ตุ๊กตาถัก", desc: "เลือกตัว สีไหมพรม หน้าตา เสื้อผ้า ให้เขาดูตุ๊กตาถูกถักขึ้นมาทีละแถว บีบแล้วพูดด้วยเสียงคุณ", Doodle: BearDoodle, bg: "bg-peach", ready: true },
   { href: "/photobooth", title: "โฟโต้บูธ", desc: "เข้าตู้ 3D ถ่ายแถบรูป ใส่ฟิล์ม สติกเกอร์ ตรายาง ชวนเพื่อนที่อยู่คนละที่มาถ่ายลงแถบเดียวกัน", Doodle: BoothDoodle, bg: "bg-sky", ready: true },
-  { href: "#", title: "บอกรัก", desc: "ตั้งคำถามให้เขาตอบ ปุ่ม \"ไม่\" กดยังไงก็ไม่โดน", Doodle: LetterDoodle, bg: "bg-lilac", ready: false },
+  { href: "/ask", title: "บอกรัก", desc: "เล่าเรื่องของเราเป็นหนังสือป๊อปอัพ 3D แล้วถามคำถามสำคัญ ปุ่ม \"ไม่\" กดยังไงก็ไม่โดน", Doodle: LetterDoodle, bg: "bg-lilac", ready: true },
 ];
 
 const PERKS = [

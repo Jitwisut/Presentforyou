@@ -139,6 +139,48 @@ const { data: afterReports } = await rec.rpc("showcase_get", { p_id: entryId });
 ok(afterReports === null, "three reports hide an entry");
 ok((await owner.rpc("showcase_unpublish", { p_gift: ck.id })).data === true, "owner removes their entry");
 
-await owner.from("gifts").delete().in("id", [g.id, g2.id, b.id, ck.id]);
+// ---------- บอกรัก (ask): answer stats + private reaction clip
+const { data: ak } = await owner.from("gifts").insert({ owner_id: uid, type: "ask", payload: { v: 1 }, sender_name: "ต้น", recipient_name: "มายด์" }).select().single();
+ok((await rec.rpc("answer_gift", { p_slug: ak.slug, p_no_attempts: 1, p_think_ms: 10, p_quiz: [] })).data === "not_found", "can't answer an unsent ask");
+await owner.rpc("send_gift", { p_id: ak.id, p_unlock_at: null });
+ok((await owner.rpc("answer_gift", { p_slug: ak.slug, p_no_attempts: 3, p_think_ms: 4000, p_quiz: [] })).data === "preview", "owner's own preview records no answer");
+ok(((await owner.from("answers").select("*").eq("gift_id", ak.id)).data ?? []).length === 0, "…and leaves no answer row");
+ok((await rec.rpc("answer_gift", { p_slug: ak.slug, p_no_attempts: 5000, p_think_ms: 12345, p_quiz: [1, 0] })).data === "ok", "recipient answers yes");
+ok((await rec.rpc("answer_gift", { p_slug: ak.slug, p_no_attempts: 1, p_think_ms: 1, p_quiz: [] })).data === "already", "first answer wins");
+const { data: ans } = await owner.from("answers").select("*").eq("gift_id", ak.id).single();
+ok(ans?.no_attempts === 999 && ans.think_ms === 12345 && JSON.stringify(ans.quiz) === "[1,0]" && ans.seen === false, "owner sees the answer (attempts clamped)", JSON.stringify(ans));
+ok(((await rec.from("answers").select("*")).data ?? []).length === 0, "strangers can't read answers");
+
+const { data: ak2 } = await owner.from("gifts").insert({ owner_id: uid, type: "ask", payload: { v: 1 } }).select().single();
+await owner.rpc("send_gift", { p_id: ak2.id, p_unlock_at: new Date(Date.now() + 3600e3).toISOString() });
+ok((await rec.rpc("answer_gift", { p_slug: ak2.slug, p_no_attempts: 0, p_think_ms: 1, p_quiz: [] })).data === "locked", "no answer before the gift unlocks");
+
+const webm = new Blob([new Uint8Array([26, 69, 223, 163])], { type: "video/webm" });
+const viewer = client();
+const { data: viewerSession } = await viewer.auth.signInAnonymously();
+const vid = viewerSession.user.id;
+const clipPath = `${vid}/${ak.slug}/${crypto.randomUUID()}.webm`;
+const { error: eUp } = await viewer.storage.from("ask-clips").upload(clipPath, webm, { contentType: "video/webm" });
+ok(!eUp, "recipient uploads a reaction clip for the answered gift", eUp?.message);
+const { error: eUp2 } = await viewer.storage.from("ask-clips").upload(`${vid}/${ak2.slug}/${crypto.randomUUID()}.webm`, webm, { contentType: "video/webm" });
+ok(!!eUp2, "no clip upload for a gift that isn't answered/open");
+ok((await viewer.rpc("attach_clip", { p_slug: ak.slug, p_path: `${vid}/${ak.slug}/${crypto.randomUUID()}.webm` })).data === false, "can't attach a clip that was never uploaded");
+ok((await viewer.rpc("attach_clip", { p_slug: ak.slug, p_path: clipPath })).data === true, "recipient attaches the clip");
+const { error: eUp3 } = await viewer.storage.from("ask-clips").upload(`${vid}/${ak.slug}/${crypto.randomUUID()}.webm`, webm, { contentType: "video/webm" });
+ok(!!eUp3, "only one clip per answer");
+const { error: eView } = await viewer.storage.from("ask-clips").download(clipPath);
+ok(!!eView, "the uploader can't read the clip back");
+const { error: eAnon } = await rec.storage.from("ask-clips").download(clipPath);
+ok(!!eAnon, "no session can't read the clip");
+const { error: eLiker } = await liker.storage.from("ask-clips").createSignedUrl(clipPath, 60);
+ok(!!eLiker, "another signed-in user can't get a link to the clip");
+const { data: signed, error: eSign } = await owner.storage.from("ask-clips").createSignedUrl(clipPath, 60);
+ok(!eSign && signed?.signedUrl && (await fetch(signed.signedUrl)).ok, "owner gets a signed link to the clip", eSign?.message);
+const { data: removed, error: eRm } = await owner.storage.from("ask-clips").remove([clipPath]);
+await owner.rpc("forget_clip", { p_gift: ak.id });
+const { data: ans2 } = await owner.from("answers").select("clip_path").eq("gift_id", ak.id).single();
+ok(!eRm && removed?.length === 1 && ans2.clip_path === null, "owner deletes the clip", eRm?.message);
+
+await owner.from("gifts").delete().in("id", [g.id, g2.id, b.id, ck.id, ak.id, ak2.id]);
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

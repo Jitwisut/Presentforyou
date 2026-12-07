@@ -13,8 +13,11 @@ export default function Header({ compact = false }: { compact?: boolean }) {
     (async () => {
       const uid = await currentUserId();
       if (!uid) return;
-      const { count } = await supabase().from("replies").select("id", { count: "exact", head: true }).eq("seen", false);
-      if (alive) setUnread(count ?? 0);
+      const [r, a] = await Promise.all([
+        supabase().from("replies").select("id", { count: "exact", head: true }).eq("seen", false),
+        supabase().from("answers").select("gift_id", { count: "exact", head: true }).eq("seen", false),
+      ]);
+      if (alive) setUnread((r.count ?? 0) + (a.count ?? 0));
     })().catch(() => {});
     return () => {
       alive = false;

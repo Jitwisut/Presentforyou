@@ -14,6 +14,7 @@ import { FLOWER_BY_KIND, emptyBouquet, type BouquetPayload } from "@/lib/bouquet
 import type { StripDoc } from "@/lib/strip";
 import { normalizeCake, type CakeDoc, type CandleGift } from "@/lib/cake";
 import { normalizeDoll, type DollDoc } from "@/lib/doll";
+import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { friendDolls } from "./doll/friends";
 import { composeStory, shareOrDownload } from "@/lib/media";
 import type { GiftPeek } from "@/lib/supabase-server";
@@ -21,6 +22,7 @@ import type { GiftPeek } from "@/lib/supabase-server";
 const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
 const CakeReveal = dynamic(() => import("./cake/CakeReveal"), { ssr: false });
 const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
+const AskReveal = dynamic(() => import("./ask/AskReveal"), { ssr: false });
 
 export interface Opened<P = unknown> {
   type: string;
@@ -101,6 +103,9 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
       />
     );
   }
+  if (gift.type === "ask") {
+    return <AskReveal doc={normalizeAsk(gift.payload as Partial<AskDoc>)} senderName={gift.sender_name} slug={slug} expiresAt={gift.expires_at} />;
+  }
   const bouquet = gift as Opened<BouquetPayload>;
   if (stage === "card") return <Shell><Card payload={bouquet.payload} onNext={() => setStage("gift")} /></Shell>;
   return <BouquetReveal slug={slug} gift={bouquet} onCard={() => setStage("card")} />;
@@ -145,7 +150,7 @@ function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening }: {
     if (lockedUntil && left === 0) onUnlocked();
   }, [left, lockedUntil, onUnlocked]);
 
-  const what = peek.type === "photobooth" ? "แถบรูป" : peek.type === "cake" ? "เค้ก" : "ของขวัญ";
+  const what = peek.type === "photobooth" ? "แถบรูป" : peek.type === "cake" ? "เค้ก" : peek.type === "ask" ? "หนังสือเล่มเล็ก" : "ของขวัญ";
   const d = Math.floor(left / 86_400_000), h = Math.floor(left / 3_600_000) % 24, m = Math.floor(left / 60_000) % 60, s = Math.floor(left / 1000) % 60;
   return (
     <div className="pop-in flex max-w-sm flex-col items-center text-center">
