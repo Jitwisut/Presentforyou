@@ -8,12 +8,18 @@ import { giftStatus, giftUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
+import { normalizeAsk, type AskDoc } from "@/lib/ask";
+import AskResult, { oneAnswer, type AnswerRow } from "@/components/ask/AskResult";
 
 interface Reply { id: string; emoji: string | null; message: string | null; seen: boolean; created_at: string }
 interface Row extends GiftRow {
   replies: Reply[];
   contributions: { name: string; message: string; flower: { kind: FlowerKind; color: string } }[];
+  answers: AnswerRow | AnswerRow[] | null;
 }
+
+const TYPE_TH: Record<string, string> = { photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
+const EDIT_PATH: Record<string, string> = { photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
 
 export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -23,12 +29,14 @@ export default function MyGifts() {
     if (!(await currentUserId())) return setRows([]);
     const { data } = await supabase()
       .from("gifts")
-      .select("*, replies(id,emoji,message,seen,created_at), contributions(name,message,flower)")
+      .select("*, replies(id,emoji,message,seen,created_at), contributions(name,message,flower), answers(no_attempts,think_ms,quiz,clip_path,seen,answered_at)")
       .order("created_at", { ascending: false });
     setRows((data as Row[]) ?? []);
     // mark replies as seen once they've been shown
     const unseen = (data as Row[] | null)?.flatMap((g) => g.replies.filter((r) => !r.seen).map((r) => r.id)) ?? [];
     if (unseen.length) await supabase().from("replies").update({ seen: true }).in("id", unseen);
+    const unseenAnswers = (data as Row[] | null)?.filter((g) => oneAnswer(g.answers)?.seen === false).map((g) => g.id) ?? [];
+    if (unseenAnswers.length) await supabase().from("answers").update({ seen: true }).in("gift_id", unseenAnswers);
   }, []);
 
   useEffect(() => {
@@ -39,6 +47,9 @@ export default function MyGifts() {
 
   const remove = async (id: string) => {
     if (!confirm("ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้")) return;
+    // a reaction clip lives in storage: remove the file first (the row goes with the gift)
+    const clip = oneAnswer(rows?.find((x) => x.id === id)?.answers)?.clip_path;
+    if (clip) await supabase().storage.from("ask-clips").remove([clip]);
     await supabase().from("gifts").delete().eq("id", id);
     setRows((r) => r?.filter((x) => x.id !== id) ?? null);
   };
@@ -62,17 +73,20 @@ export default function MyGifts() {
           {rows?.map((g) => {
             const st = giftStatus(g);
             const n = g.payload?.stems?.length ?? 0;
-            const newCount = g.replies.filter((r) => !r.seen).length;
+            const ans = oneAnswer(g.answers);
+            const newCount = g.replies.filter((r) => !r.seen).length + (ans && !ans.seen ? 1 : 0);
             return (
               <li key={g.id} className="sticker bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
-                      {g.type === "photobooth" ? "แถบรูป" : g.type === "cake" ? "เค้ก" : g.type === "crochet" ? "ตุ๊กตาถัก" : "ช่อดอกไม้"}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
+                      {TYPE_TH[g.type] ?? "ของขวัญ"}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-white">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
-                      {g.type === "photobooth"
+                      {g.type === "ask"
+                        ? `${normalizeAsk(g.payload as unknown as AskDoc).pages.length} หน้า · “${normalizeAsk(g.payload as unknown as AskDoc).question.text || "คำถาม"}”`
+                        : g.type === "photobooth"
                         ? `${(g.payload as unknown as { slots?: { photo: string | null }[] }).slots?.filter((s) => s.photo).length ?? 0} รูป${g.contributions.length ? ` + เพื่อน ${g.contributions.length} รูป` : ""}`
                         : g.type === "cake"
                           ? `เค้ก ${(g.payload as unknown as { tiers?: number }).tiers ?? 1} ชั้น${g.contributions.length ? ` + เทียนจากเพื่อน ${g.contributions.length} เล่ม` : ""}`
@@ -90,6 +104,11 @@ export default function MyGifts() {
                   {g.opened_at && <p>✓ ผู้รับเปิดเมื่อ {formatThaiDate(g.opened_at)}</p>}
                   {g.expires_at && <p>ลิงก์หมดอายุ {formatThaiDate(g.expires_at)}</p>}
                 </div>
+
+                {g.type === "ask" && g.status === "sent" && (
+                  <AskResult giftId={g.id} payload={g.payload} answer={ans} expiresAt={g.expires_at}
+                    onClipGone={() => setRows((rs) => rs?.map((x) => (x.id === g.id && ans ? { ...x, answers: { ...ans, clip_path: null } } : x)) ?? null)} />
+                )}
 
                 {g.replies.length > 0 && (
                   <div className="mt-3 space-y-2 rounded-2xl bg-pink/50 p-3">
@@ -135,7 +154,7 @@ export default function MyGifts() {
                     </button>
                   )}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>ดูแบบผู้รับ</Link>}
-                  {!g.opened_at && <Link className="chip text-sm" href={`/${g.type === "photobooth" ? "photobooth" : g.type === "cake" ? "cake" : g.type === "crochet" ? "crochet" : "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
+                  {!g.opened_at && <Link className="chip text-sm" href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
                   <button className="chip text-sm" onClick={() => remove(g.id)}>ลบ</button>
                 </div>
               </li>
