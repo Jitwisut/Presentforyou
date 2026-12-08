@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { youtubeId } from "@/lib/bouquet";
+import { holdMedia, stopOnSave } from "@/lib/mediaBusy";
 import { uploadMedia } from "@/lib/supabase";
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
@@ -47,43 +48,87 @@ export function MusicPicker({ value, onChange }: { value: string | null; onChang
   );
 }
 
-/** Record up to 60 s from the mic, upload, return the public URL. */
+/** AAC in MP4 plays everywhere (iPhone included); Opus in WebM is the fallback where MP4 can't be recorded. */
+const VOICE_TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+
+/**
+ * Record up to 60 s from the mic, upload, hand the public URL to `onChange`.
+ * Until that URL is in the builder the recording counts as pending media, so saving the gift waits for it
+ * (and stops a recording that is still running) instead of sending the gift without the voice.
+ */
 export function VoiceRecorder({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
   const [recording, setRecording] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const starting = useRef(false);
+  const alive = useRef(true);
+  const changed = useRef(onChange);
+  useEffect(() => {
+    changed.current = onChange;
+  });
+  // leaving the step while recording: stop and keep what was said (it still uploads into the gift)
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (rec.current?.state === "recording") rec.current.stop();
+    };
+  }, []);
 
   const toggle = async () => {
-    if (recording) return rec.current?.stop();
+    if (rec.current?.state === "recording") return rec.current.stop();
+    if (starting.current) return; // a second tap while the mic permission prompt is up
+    starting.current = true;
     setErr(null);
+    const release = holdMedia();
+    let stream: MediaStream | null = null;
+    let handedOff = false;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!alive.current) throw new Error("left the step while the mic prompt was up");
+      const mime = VOICE_TYPES.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
       const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       const chunks: Blob[] = [];
-      r.ondataavailable = (e) => chunks.push(e.data);
+      const tracks = stream.getTracks();
+      let unhook = () => {};
+      r.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
       r.onstop = async () => {
-        if (timer.current) clearTimeout(timer.current);
-        stream.getTracks().forEach((t) => t.stop());
+        clearTimeout(timer);
+        unhook();
+        tracks.forEach((t) => t.stop());
+        if (rec.current === r) rec.current = null;
         setRecording(false);
-        const type = (r.mimeType || "audio/webm").split(";")[0];
+        const type = (r.mimeType || mime || "audio/webm").split(";")[0];
+        const blob = new Blob(chunks, { type });
+        if (!blob.size) {
+          setErr("ไม่ได้เสียงเลย ลองอัดใหม่อีกครั้งนะ");
+          return release();
+        }
         setUploading(true);
         try {
-          onChange(await uploadMedia(new Blob(chunks, { type }), type === "audio/mp4" ? "m4a" : "webm"));
+          changed.current(await uploadMedia(blob, type === "audio/mp4" ? "m4a" : "webm"));
         } catch {
-          setErr("อัปโหลดเสียงไม่สำเร็จ");
+          setErr("อัปโหลดเสียงไม่สำเร็จ ลองอัดใหม่อีกครั้งนะ");
         } finally {
           setUploading(false);
+          release();
         }
       };
-      rec.current = r;
       r.start();
+      rec.current = r;
+      handedOff = true;
+      unhook = stopOnSave(() => r.state === "recording" && r.stop());
+      const timer = setTimeout(() => r.state === "recording" && r.stop(), 60_000);
       setRecording(true);
-      timer.current = setTimeout(() => r.state === "recording" && r.stop(), 60_000);
     } catch {
+      stream?.getTracks().forEach((t) => t.stop());
       setErr("เปิดไมโครโฟนไม่ได้ ลองอนุญาตการใช้ไมค์ในเบราว์เซอร์");
+    } finally {
+      starting.current = false;
+      if (!handedOff) release();
     }
   };
 

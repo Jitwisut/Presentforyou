@@ -13,9 +13,10 @@ import {
 } from "@/lib/strip";
 import { STICKERS, STICKER_PACKS, stickerDataUrl } from "@/lib/stickers";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
-import { giftUrl, joinUrl, saveGift, sendGift, type GiftRow } from "@/lib/gifts";
+import { giftUrl, joinUrl, saveErrorText, saveGift, sendGift, type GiftRow } from "@/lib/gifts";
 import { useBoothRoom } from "@/lib/boothRoom";
 import { supabase, uploadMedia } from "@/lib/supabase";
+import { settleMedia } from "@/lib/mediaBusy";
 import { resizeImage, shareOrDownload } from "@/lib/media";
 
 const BoothScene = dynamic(() => import("./BoothScene"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังจัดตู้…</div> });
@@ -157,6 +158,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
     return d;
   };
   const persist = async (groupMode?: boolean) => {
+    await settleMedia(); // a voice note still uploading must make it into the gift
     const d = await uploadPending();
     const row = await saveGift<StripDoc>(gift?.id ?? null, "photobooth", d, {
       sender_name: d.card.from.trim().slice(0, 60),
@@ -615,7 +617,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
       await fn();
     } catch (e) {
       console.error(e);
-      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+      setError(saveErrorText(e));
     } finally {
       setBusy(null);
     }

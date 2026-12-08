@@ -14,6 +14,7 @@ import {
 } from "@/lib/cake";
 import { saveGift, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMedia } from "@/lib/supabase";
+import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { resizeImage } from "@/lib/media";
 
 const CakeScene = dynamic(() => import("./CakeScene"), {
@@ -154,6 +155,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
   });
 
   const persist = async (groupMode?: boolean) => {
+    await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const d = docRef.current;
     const row = await saveGift<CakeDoc>(gift?.id ?? null, "cake", d, {
       sender_name: d.card.from.trim().slice(0, 60),
@@ -497,8 +499,10 @@ function PhotoStep({ doc, update }: { doc: CakeDoc; update: (fn: (d: CakeDoc) =>
     setBusy(true);
     setErr(null);
     try {
-      const url = await uploadMedia(await resizeImage(f, 1024), "jpg");
-      update((d) => ({ ...d, photo: url }));
+      await trackMedia(async () => {
+        const url = await uploadMedia(await resizeImage(f, 1024), "jpg");
+        update((d) => ({ ...d, photo: url }));
+      });
     } catch (e) {
       setErr("อัปโหลดรูปไม่สำเร็จ" + (e instanceof Error ? ` (${e.message})` : ""));
     } finally {
@@ -541,11 +545,14 @@ function CardStep({ doc, update, onFocusText, setLive, docRef }: {
   const addPhotos = async (files: FileList | null) => {
     if (!files) return;
     setBusy(true);
+    const list = Array.from(files).slice(0, 4 - docRef.current.media.photos.length);
     try {
-      for (const f of Array.from(files).slice(0, 4 - docRef.current.media.photos.length)) {
-        const url = await uploadMedia(await resizeImage(f, 1280), "jpg");
-        update((d) => ({ ...d, media: { ...d.media, photos: [...d.media.photos, url].slice(0, 4) } }));
-      }
+      await trackMedia(async () => {
+        for (const f of list) {
+          const url = await uploadMedia(await resizeImage(f, 1280), "jpg");
+          update((d) => ({ ...d, media: { ...d.media, photos: [...d.media.photos, url].slice(0, 4) } }));
+        }
+      });
     } finally {
       setBusy(false);
     }

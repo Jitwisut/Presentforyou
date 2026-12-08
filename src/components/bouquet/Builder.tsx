@@ -7,16 +7,17 @@ import QRCode from "qrcode";
 import LazyScene from "./LazyScene";
 import type { SceneHandle } from "./BouquetScene";
 import Header from "../Header";
-import { MusicPicker } from "../MediaFields";
+import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import {
   BG_COLORS, COMBOS, FLOWERS, FLOWER_BY_KIND, PAPER_COLORS, RIBBON_COLORS, SIZE_LABEL, SIZE_LIMIT,
   autoArrange, emptyBouquet, makeStem, randomBouquet, slotFor,
   type BouquetPayload, type BouquetSize, type FlowerKind, type Stem, type WrapStyle,
 } from "@/lib/bouquet";
 import {
-  contributionStems, giftUrl, joinUrl, ownerContributions, saveGift, sendGift,
+  contributionStems, giftUrl, joinUrl, ownerContributions, saveErrorText, saveGift, sendGift,
   type Contribution, type GiftRow,
 } from "@/lib/gifts";
+import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { supabase, uploadMedia } from "@/lib/supabase";
 import { composeStory, resizeImage, shareOrDownload } from "@/lib/media";
 
@@ -43,7 +44,13 @@ export default function Builder() {
   const editId = params.get("edit");
   const scene = useRef<SceneHandle | null>(null);
 
-  const [payload, setPayload] = useState<BouquetPayload>(emptyBouquet);
+  const [payload, setPayloadState] = useState<BouquetPayload>(emptyBouquet);
+  // the latest bouquet, readable right after an await (a save that waited for an upload must not use a stale copy)
+  const payloadRef = useRef(payload);
+  const setPayload = useCallback((p: BouquetPayload) => {
+    payloadRef.current = p;
+    setPayloadState(p);
+  }, []);
   const [giftId, setGiftId] = useState<string | null>(null);
   const [gift, setGift] = useState<GiftRow | null>(null);
   const [groupMode, setGroupMode] = useState(params.get("group") === "1");
@@ -103,7 +110,7 @@ export default function Builder() {
   }, [refreshContribs]);
 
   const limit = SIZE_LIMIT[payload.wrap.size];
-  const update = (fn: (p: BouquetPayload) => BouquetPayload) => setPayload((p) => fn(p));
+  const update = (fn: (p: BouquetPayload) => BouquetPayload) => setPayload(fn(payloadRef.current));
   const setWrap = (patch: Partial<BouquetPayload["wrap"]>) =>
     update((p) => {
       const wrap = { ...p.wrap, ...patch };
@@ -137,9 +144,11 @@ export default function Builder() {
 
   // ---- persistence to Supabase
   const persist = async () => {
-    const row = await saveGift(giftId, "bouquet", payload, {
-      sender_name: payload.card.from.trim().slice(0, 60),
-      recipient_name: payload.card.to.trim().slice(0, 60),
+    await settleMedia(); // a voice note / photo still uploading must make it into the gift
+    const p = payloadRef.current;
+    const row = await saveGift(giftId, "bouquet", p, {
+      sender_name: p.card.from.trim().slice(0, 60),
+      recipient_name: p.card.to.trim().slice(0, 60),
       group_mode: groupMode,
     });
     setGiftId(row.id);
@@ -154,7 +163,7 @@ export default function Builder() {
       await fn();
     } catch (e) {
       console.error(e);
-      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+      setError(saveErrorText(e));
     } finally {
       setBusy(null);
     }
@@ -428,64 +437,27 @@ function FlowerStep(props: {
 /* ========================================================== step 3: message */
 function MessageStep({ payload, update }: { payload: BouquetPayload; update: (fn: (p: BouquetPayload) => BouquetPayload) => void }) {
   const [uploading, setUploading] = useState(false);
-  const [recording, setRecording] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const rec = useRef<MediaRecorder | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const card = payload.card;
   const setCard = (patch: Partial<BouquetPayload["card"]>) => update((p) => ({ ...p, card: { ...p.card, ...patch } }));
   const setMedia = (patch: Partial<BouquetPayload["media"]>) => update((p) => ({ ...p, media: { ...p.media, ...patch } }));
 
   const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return;
+    const list = Array.from(files ?? []).slice(0, 3 - payload.media.photos.length);
+    if (!list.length) return;
     setUploading(true);
     setErr(null);
     try {
-      const room = 3 - payload.media.photos.length;
-      const urls: string[] = [];
-      for (const f of Array.from(files).slice(0, room)) urls.push(await uploadMedia(await resizeImage(f), "jpg"));
-      update((p) => ({ ...p, media: { ...p.media, photos: [...p.media.photos, ...urls] } }));
+      // pending until the URLs are in the bouquet, so sending meanwhile waits for them
+      await trackMedia(async () => {
+        const urls: string[] = [];
+        for (const f of list) urls.push(await uploadMedia(await resizeImage(f), "jpg"));
+        update((p) => ({ ...p, media: { ...p.media, photos: [...p.media.photos, ...urls].slice(0, 3) } }));
+      });
     } catch {
       setErr("อัปโหลดรูปไม่สำเร็จ");
     } finally {
       setUploading(false);
-    }
-  };
-
-  const toggleRecord = async () => {
-    if (recording) {
-      rec.current?.stop();
-      return;
-    }
-    setErr(null);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
-      const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      const chunks: Blob[] = [];
-      r.ondataavailable = (e) => chunks.push(e.data);
-      r.onstop = async () => {
-        if (timer.current) clearTimeout(timer.current);
-        stream.getTracks().forEach((t) => t.stop());
-        setRecording(false);
-        const type = (r.mimeType || "audio/webm").split(";")[0];
-        const blob = new Blob(chunks, { type });
-        setUploading(true);
-        try {
-          const url = await uploadMedia(blob, type === "audio/mp4" ? "m4a" : "webm");
-          setMedia({ voice: url });
-        } catch {
-          setErr("อัปโหลดเสียงไม่สำเร็จ");
-        } finally {
-          setUploading(false);
-        }
-      };
-      rec.current = r;
-      r.start();
-      setRecording(true);
-      timer.current = setTimeout(() => r.state === "recording" && r.stop(), 60_000);
-    } catch {
-      setErr("เปิดไมโครโฟนไม่ได้ ลองอนุญาตการใช้ไมค์ในเบราว์เซอร์");
     }
   };
 
@@ -526,7 +498,7 @@ function MessageStep({ payload, update }: { payload: BouquetPayload; update: (fn
           {payload.media.photos.length < 3 && (
             <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink bg-white text-2xl">
               +
-              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => addPhotos(e.target.files)} />
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
             </label>
           )}
         </div>
@@ -534,19 +506,7 @@ function MessageStep({ payload, update }: { payload: BouquetPayload; update: (fn
 
       <MusicPicker value={payload.media.music ?? null} onChange={(music) => setMedia({ music })} />
 
-      <Group title="ข้อความเสียง (สูงสุด 1 นาที)">
-        <div className="flex flex-wrap items-center gap-3">
-          <button className={`btn ${recording ? "bg-pink-deep text-white" : "btn-ghost"}`} onClick={toggleRecord} disabled={uploading}>
-            {recording ? "● หยุดอัด" : payload.media.voice ? "อัดใหม่" : "🎙 อัดเสียง"}
-          </button>
-          {payload.media.voice && !recording && (
-            <>
-              <audio src={payload.media.voice} controls className="h-10 max-w-full" />
-              <button className="text-sm underline" onClick={() => setMedia({ voice: null })}>ลบ</button>
-            </>
-          )}
-        </div>
-      </Group>
+      <VoiceRecorder value={payload.media.voice} onChange={(voice) => setMedia({ voice })} />
       {uploading && <p className="text-sm text-ink-soft">กำลังอัปโหลด…</p>}
       {err && <p className="text-sm text-pink-deep">{err}</p>}
     </>

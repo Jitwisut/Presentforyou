@@ -34,6 +34,13 @@ export interface Contribution {
 export const giftUrl = (slug: string) => `${location.origin}/g/${slug}`;
 export const joinUrl = (token: string) => `${location.origin}/join/${token}`;
 
+/** Saving edits after the recipient opened the gift: the message is meant for the sender as is. */
+export class GiftLockedError extends Error {}
+
+/** What a builder shows when a save / send fails. */
+export const saveErrorText = (e: unknown) =>
+  e instanceof GiftLockedError ? e.message : "มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : "");
+
 /** Create or update the sender's gift row (draft or still-unopened sent gift). */
 export async function saveGift<P = BouquetPayload>(
   id: string | null,
@@ -44,8 +51,14 @@ export async function saveGift<P = BouquetPayload>(
   const user = await ensureUser();
   const sb = supabase();
   if (id) {
-    const { data, error } = await sb.from("gifts").update({ payload, ...extra }).eq("id", id).select().single();
+    const { data, error } = await sb.from("gifts").update({ payload, ...extra }).eq("id", id).select().maybeSingle();
     if (error) throw error;
+    if (!data) {
+      // RLS lets the owner edit only until the recipient opens it
+      const { data: row } = await sb.from("gifts").select("opened_at").eq("id", id).maybeSingle();
+      if (row?.opened_at) throw new GiftLockedError("ผู้รับเปิดของขวัญชิ้นนี้ไปแล้ว เลยแก้ไขไม่ได้ — ทำชิ้นใหม่แล้วส่งลิงก์ใหม่แทนนะ");
+      throw new Error("ไม่พบของขวัญชิ้นนี้");
+    }
     return data as GiftRow<P>;
   }
   const { data, error } = await sb

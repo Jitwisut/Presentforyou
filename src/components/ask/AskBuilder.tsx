@@ -13,6 +13,7 @@ import {
 } from "@/lib/ask";
 import { saveGift, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMedia } from "@/lib/supabase";
+import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { resizeImage } from "@/lib/media";
 
 const BookScene = dynamic(() => import("./BookScene"), {
@@ -145,6 +146,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   }, [doc.pages.length, sel, view, nSpreads]);
 
   const persist = async () => {
+    await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const d = docRef.current;
     const row = await saveGift<AskDoc>(gift?.id ?? null, "ask", d, {
       sender_name: d.card.from.trim().slice(0, 60),
@@ -328,12 +330,12 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                       update((d) => ({ ...d, pages: d.pages.filter((_, k) => k !== sel) }));
                       pickPage(Math.max(0, sel - 1));
                     }}
-                    addPhotos={async (files) => {
+                    addPhotos={(files) => trackMedia(async () => {
                       const page = docRef.current.pages[sel];
                       const urls: string[] = [];
                       for (const f of files.slice(0, LIMITS.photos - page.photos.length)) urls.push(await uploadMedia(await resizeImage(f, 1280), "jpg"));
                       update((d) => ({ ...d, pages: d.pages.map((p) => (p.id === page.id ? { ...p, photos: [...p.photos, ...urls].slice(0, LIMITS.photos) } : p)) }));
-                    }}
+                    })}
                   />
                 )}
                 <Nav back={() => goStep(1)} next={() => goStep(3)} label="ต่อไป: คำถามสำคัญ →" />

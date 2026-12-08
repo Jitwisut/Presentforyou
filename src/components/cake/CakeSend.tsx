@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { CakeSceneHandle } from "./CakeScene";
 import { showcaseDesign, type CakeDoc, type CandleGift } from "@/lib/cake";
-import { giftUrl, joinUrl, ownerContributions, sendGift, type GiftRow } from "@/lib/gifts";
+import { giftUrl, joinUrl, ownerContributions, saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMediaPath } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
 
@@ -60,7 +60,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
       await fn();
     } catch (e) {
       console.error(e);
-      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+      setError(saveErrorText(e));
     } finally {
       setBusy(null);
     }

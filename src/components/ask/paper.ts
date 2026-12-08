@@ -592,9 +592,9 @@ export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxW: numb
   return lines;
 }
 
-/** Draw wrapped, centred text that shrinks to fit `maxLines`; returns the bottom y. */
+/** Draw wrapped, centred text that shrinks to fit `maxLines`; returns the bottom y. `dry` only measures. */
 function textBlock(ctx: CanvasRenderingContext2D, text: string, opt: {
-  x: number; y: number; w: number; size: number; min: number; maxLines: number; font: string; weight: number | string; color: string; lh?: number;
+  x: number; y: number; w: number; size: number; min: number; maxLines: number; font: string; weight: number | string; color: string; lh?: number; dry?: boolean;
 }) {
   if (!text.trim()) return opt.y;
   let size = opt.size, lines: string[] = [];
@@ -608,6 +608,7 @@ function textBlock(ctx: CanvasRenderingContext2D, text: string, opt: {
     lines[lines.length - 1] = lines[lines.length - 1].replace(/.{0,2}$/, "…");
   }
   const lh = size * (opt.lh ?? 1.55);
+  if (opt.dry) return opt.y + lh * lines.length;
   ctx.fillStyle = opt.color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -788,8 +789,16 @@ export function coverTexture(doc: AskDoc) {
   ctx.setLineDash([]);
   const { fam, weight } = fontFamily(doc.font);
   const body = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim() || "sans-serif";
-  const y = textBlock(ctx, doc.cover.title || "ถึงเธอ", { x: W / 2, y: 360, w: W - 420, size: 104, min: 56, maxLines: 2, font: fam, weight, color: INK, lh: 1.35 });
-  if (doc.card.to.trim()) textBlock(ctx, `ถึง ${doc.card.to.trim()}`, { x: W / 2, y: Math.max(y + 10, 560), w: W - 420, size: 52, min: 34, maxLines: 1, font: body, weight: 600, color: "rgba(59,47,74,0.75)" });
+  // title (+ "ถึง …") as one block, centred in the label (290..730) whatever the number of lines
+  const title = doc.cover.title || "ถึงเธอ";
+  const to = doc.card.to.trim() ? `ถึง ${doc.card.to.trim()}` : "";
+  const tOpt = { x: W / 2, y: 0, w: W - 420, size: 104, min: 56, maxLines: 2, font: fam, weight, color: INK, lh: 1.35 };
+  const sOpt = { x: W / 2, y: 0, w: W - 420, size: 52, min: 34, maxLines: 1, font: body, weight: 600, color: "rgba(59,47,74,0.75)" };
+  const gap = 14;
+  const th = textBlock(ctx, title, { ...tOpt, dry: true });
+  const sh = to ? gap + textBlock(ctx, to, { ...sOpt, dry: true }) : 0;
+  const y = textBlock(ctx, title, { ...tOpt, y: 510 - (th + sh) / 2 });
+  if (to) textBlock(ctx, to, { ...sOpt, y: y + gap });
   ctx.font = `600 34px ${body}`;
   ctx.fillStyle = cv.ink;
   ctx.globalAlpha = 0.75;

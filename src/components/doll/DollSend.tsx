@@ -7,7 +7,7 @@ import QRCode from "qrcode";
 import type { DollSceneHandle } from "./DollScene";
 import type { DollDoc } from "@/lib/doll";
 import { friendDolls, type FriendDoll } from "./friends";
-import { giftUrl, joinUrl, ownerContributions, sendGift, type GiftRow } from "@/lib/gifts";
+import { giftUrl, joinUrl, ownerContributions, saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
 import { composeStory, shareOrDownload } from "@/lib/media";
 
 const DollReveal = dynamic(() => import("./DollReveal"), { ssr: false });
@@ -56,7 +56,7 @@ export default function DollSend({ doc, gift, setGift, persist, reset, scene }: 
       await fn();
     } catch (e) {
       console.error(e);
-      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+      setError(saveErrorText(e));
     } finally {
       setBusy(null);
     }

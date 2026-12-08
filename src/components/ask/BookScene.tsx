@@ -502,7 +502,8 @@ function FitCamera({ open }: { open: boolean }) {
     const hFit = (PAGE_W * 0.64) / (tan * aspect);
     const vFit = (open ? PAGE_D * 0.92 : PAGE_D * 0.66) / tan;
     const d = Math.max(hFit, vFit) + 0.25;
-    const target = open ? new THREE.Vector3(0, PAGE_D * 0.34, PAGE_D * 0.4) : new THREE.Vector3(0, 0.05, PAGE_D * 0.5);
+    // open: aim between the standing page's top and the lying page's front edge so the spread sits mid-screen
+    const target = open ? new THREE.Vector3(0, PAGE_D * 0.4, PAGE_D * 0.4) : new THREE.Vector3(0, 0.05, PAGE_D * 0.5);
     const dir = (open ? new THREE.Vector3(0, 0.5, 1) : new THREE.Vector3(0, 1.25, 1)).normalize();
     const key = `${size.width}x${size.height}`;
     const c = controls as unknown as OrbitImpl | null;
