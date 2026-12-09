@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import LazyScene from "./LazyScene";
@@ -23,6 +23,7 @@ import { composeStory, resizeImage, shareOrDownload } from "@/lib/media";
 
 const DRAFT_KEY = "pfy:bouquet-draft";
 const STEPS = ["ทรงช่อ", "ดอกไม้", "ข้อความ", "ส่ง"] as const;
+const NO_CONTRIBUTIONS: Contribution[] = [];
 
 interface Draft {
   payload: BouquetPayload;
@@ -39,9 +40,31 @@ function loadDraft(): Draft | null {
   }
 }
 
+function storeDraft(draft: Draft) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // The editor and sending still work if browser storage is unavailable.
+  }
+}
+
+function removeSentDraft(id: string) {
+  try {
+    if (loadDraft()?.giftId === id) localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // The next visit can still check the saved gift's status on the server.
+  }
+}
+
 export default function Builder() {
   const params = useSearchParams();
   const editId = params.get("edit");
+  const startGroup = params.get("group") === "1";
+  return <BouquetBuilder key={`${editId ?? "new"}:${startGroup}`} editId={editId} startGroup={startGroup} />;
+}
+
+function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGroup: boolean }) {
+  const router = useRouter();
   const scene = useRef<SceneHandle | null>(null);
 
   const [payload, setPayloadState] = useState<BouquetPayload>(emptyBouquet);
@@ -53,60 +76,75 @@ export default function Builder() {
   }, []);
   const [giftId, setGiftId] = useState<string | null>(null);
   const [gift, setGift] = useState<GiftRow | null>(null);
-  const [groupMode, setGroupMode] = useState(params.get("group") === "1");
-  const [contribs, setContribs] = useState<Contribution[]>([]);
+  const [groupMode, setGroupMode] = useState(startGroup);
+  const [contributionData, setContributionData] = useState<{ giftId: string; items: Contribution[] } | null>(null);
+  const contributionRequest = useRef(0);
+  const contribs = groupMode && contributionData?.giftId === giftId ? contributionData.items : NO_CONTRIBUTIONS;
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [pickColor, setPickColor] = useState<Partial<Record<FlowerKind, string>>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   // ---- load: edit existing gift, else local draft
   useEffect(() => {
+    let active = true;
     (async () => {
-      if (editId) {
-        const { data } = await supabase().from("gifts").select("*").eq("id", editId).maybeSingle();
-        if (data) {
-          const g = data as GiftRow;
-          setPayload(g.payload);
-          setGiftId(g.id);
-          setGift(g);
-          setGroupMode(g.group_mode);
-          setStep(g.status === "sent" ? 3 : 1);
-        }
-      } else {
-        const d = loadDraft();
-        if (d) {
-          setPayload({ ...emptyBouquet(), ...d.payload });
-          setGiftId(d.giftId);
-          if (params.get("group") !== "1") setGroupMode(d.groupMode);
-          if (d.giftId) {
-            const { data } = await supabase().from("gifts").select("*").eq("id", d.giftId).maybeSingle();
-            if (data) setGift(data as GiftRow);
-            else setGiftId(null);
-          }
+      const draft = editId ? null : loadDraft();
+      const id = editId ?? draft?.giftId;
+      let row: GiftRow | null = null;
+      let lookupFailed = false;
+      if (id) {
+        try {
+          const { data, error } = await supabase().from("gifts").select("*").eq("id", id).eq("type", "bouquet").maybeSingle();
+          row = data as GiftRow | null;
+          lookupFailed = !!error;
+        } catch {
+          lookupFailed = true;
         }
       }
+      if (!active) return;
+
+      if (editId && row) {
+        setPayload({ ...emptyBouquet(), ...row.payload });
+        setGiftId(row.id);
+        setGift(row);
+        setGroupMode(row.group_mode);
+        setStep(row.status === "sent" ? 3 : 1);
+      } else if (editId) {
+        setError(lookupFailed ? "โหลดช่อดอกไม้ไม่สำเร็จ ลองรีโหลดหน้าอีกครั้ง" : "ไม่พบช่อดอกไม้นี้ในของขวัญของฉัน");
+      } else if (row?.status === "sent") {
+        removeSentDraft(row.id);
+      } else if (draft) {
+        setPayload({ ...emptyBouquet(), ...draft.payload });
+        setGiftId(row?.id ?? (lookupFailed ? draft.giftId : null));
+        setGift(row);
+        setGroupMode(startGroup || draft.groupMode);
+      }
+
       setReady(true);
-    })().catch(() => setReady(true));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editId]);
+    })();
+    return () => { active = false; };
+  }, [editId, startGroup, setPayload]);
 
   // ---- autosave draft locally
   useEffect(() => {
     if (!ready || editId) return;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ payload, giftId, groupMode } satisfies Draft));
-  }, [payload, giftId, groupMode, ready, editId]);
+    if (gift?.status === "sent") removeSentDraft(gift.id);
+    else storeDraft({ payload, giftId, groupMode });
+  }, [payload, giftId, groupMode, ready, editId, gift]);
 
   // ---- friends' flowers (group mode)
   const refreshContribs = useCallback(async () => {
-    if (giftId && groupMode) setContribs(await ownerContributions(giftId));
+    if (!giftId || !groupMode) return;
+    const request = ++contributionRequest.current;
+    const items = await ownerContributions(giftId);
+    if (request === contributionRequest.current) setContributionData({ giftId, items });
   }, [giftId, groupMode]);
   useEffect(() => {
-    // async fetch from Supabase; state is set after the network round-trip
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refreshContribs();
+    void refreshContribs();
   }, [refreshContribs]);
 
   const limit = SIZE_LIMIT[payload.wrap.size];
@@ -147,21 +185,39 @@ export default function Builder() {
 
   const canSend = payload.stems.length + contribs.length > 0;
 
+  const receiveSentGift = (row: GiftRow) => {
+    removeSentDraft(row.id);
+    setGift(row);
+  };
+
   // ---- persistence to Supabase
   const persist = async () => {
     await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const p = payloadRef.current;
+    const draftOnly = gift?.status !== "sent";
     const row = await saveGift(giftId, "bouquet", p, {
       sender_name: p.card.from.trim().slice(0, 60),
       recipient_name: p.card.to.trim().slice(0, 60),
       group_mode: groupMode,
-    });
+    }, draftOnly);
     setGiftId(row.id);
-    setGift(row);
+    if (row.status === "sent") {
+      if (draftOnly) {
+        setPayload(row.payload);
+        setGroupMode(row.group_mode);
+      }
+      receiveSentGift(row);
+    } else {
+      // Keep the server id even if the tab closes while the send RPC is pending.
+      if (!editId) storeDraft({ payload: payloadRef.current, giftId: row.id, groupMode });
+      setGift(row);
+    }
     return row;
   };
 
   const run = async (label: string, fn: () => Promise<void>) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(label);
     setError(null);
     try {
@@ -170,9 +226,19 @@ export default function Builder() {
       console.error(e);
       setError(saveErrorText(e));
     } finally {
+      inFlight.current = false;
       setBusy(null);
     }
   };
+
+  if (!ready || (editId && !gift)) {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <Header compact />
+        <p className="py-12 text-center text-sm text-ink-soft" role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -285,15 +351,21 @@ export default function Builder() {
                 busy={busy}
                 persist={persist}
                 run={run}
-                setGift={setGift}
+                onSent={receiveSentGift}
                 scene={scene}
                 resetDraft={() => {
-                  localStorage.removeItem(DRAFT_KEY);
+                  if (editId) {
+                    router.push("/bouquet");
+                    return;
+                  }
                   setPayload(emptyBouquet());
                   setGiftId(null);
                   setGift(null);
-                  setContribs([]);
-                  setGroupMode(false);
+                  setContributionData(null);
+                  setGroupMode(startGroup);
+                  setSelected(null);
+                  setPickColor({});
+                  setError(null);
                   setStep(0);
                 }}
               />
@@ -537,24 +609,59 @@ function SendStep(props: {
   payload: BouquetPayload; gift: GiftRow | null; groupMode: boolean; setGroupMode: (v: boolean) => void;
   contribs: Contribution[]; refreshContribs: () => Promise<void>; canSend: boolean; busy: string | null;
   persist: () => Promise<GiftRow>; run: (label: string, fn: () => Promise<void>) => Promise<void>;
-  setGift: (g: GiftRow) => void; scene: React.RefObject<SceneHandle | null>; resetDraft: () => void;
+  onSent: (g: GiftRow) => void; scene: React.RefObject<SceneHandle | null>; resetDraft: () => void;
 }) {
   const { gift, groupMode, busy } = props;
   const [when, setWhen] = useState<"now" | "later">("now");
-  const [at, setAt] = useState("");
+  const unlockField = useRef<HTMLInputElement>(null);
   const [qr, setQr] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"join" | "gift" | null>(null);
+  const [copyNotice, setCopyNotice] = useState(false);
+  const inviteField = useRef<HTMLInputElement>(null);
+  const giftField = useRef<HTMLInputElement>(null);
   const sent = gift?.status === "sent";
   const link = gift && sent ? giftUrl(gift.slug) : null;
+  const invite = gift?.group_mode && groupMode && !sent ? joinUrl(gift.group_token) : null;
 
   useEffect(() => {
-    if (link) QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#3B2F4A", light: "#FFFFFF" } }).then(setQr);
+    if (!link) return;
+    let active = true;
+    QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#3B2F4A", light: "#FFFFFF" } })
+      .then((image) => { if (active) setQr(image); })
+      .catch(() => { if (active) setQr(null); });
+    return () => { active = false; };
   }, [link]);
 
-  const copy = async (text: string, key: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopied(key);
-    setTimeout(() => setCopied(null), 1500);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copy = async (text: string, key: "join" | "gift") => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyNotice(false);
+      setCopied(key);
+    } catch {
+      const input = (key === "join" ? inviteField : giftField).current;
+      input?.focus();
+      input?.select();
+      setCopied(null);
+      setCopyNotice(true);
+    }
+  };
+
+  const share = async (url: string) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ url, text: "มีของขวัญมาให้ 💐" });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    await copy(url, "gift");
   };
 
   const [minLocal] = useState(() => {
@@ -564,9 +671,16 @@ function SendStep(props: {
 
   const send = () =>
     props.run("send", async () => {
+      const unlock = when === "later" ? new Date(unlockField.current?.value ?? "") : null;
+      if (unlock && (!Number.isFinite(unlock.getTime()) || unlock.getTime() <= Date.now())) {
+        throw new Error("เลือกวันและเวลาเปิดในอนาคต");
+      }
       const row = await props.persist();
-      const unlock = when === "later" && at ? new Date(at) : null;
-      props.setGift(await sendGift(row.id, unlock));
+      if (row.status === "sent") return;
+      const published = await sendGift(row.id, unlock);
+      if (published?.status !== "sent" || !published.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setCopyNotice(false);
+      props.onSent(published);
     });
 
   const saveEdits = () => props.run("save", async () => void (await props.persist()));
@@ -598,7 +712,7 @@ function SendStep(props: {
       {!sent && (
         <div className="sticker bg-mint p-4">
           <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={groupMode} onChange={(e) => props.setGroupMode(e.target.checked)} />
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={groupMode} disabled={!!busy} onChange={(e) => props.setGroupMode(e.target.checked)} />
             <span>
               <b>ชวนเพื่อนช่วยกันทำ</b>
               <span className="block text-sm text-ink-soft">เพื่อนแต่ละคนเลือกดอกไม้ 1 ดอก + เขียนข้อความของตัวเอง ผู้รับจะเห็นว่าดอกไหนมาจากใคร</span>
@@ -606,11 +720,11 @@ function SendStep(props: {
           </label>
           {groupMode && (
             <div className="mt-3 space-y-2">
-              {gift?.group_mode ? (
+              {invite ? (
                 <>
                   <div className="flex gap-2">
-                    <input readOnly className="field text-sm" value={joinUrl(gift.group_token)} />
-                    <button className="btn btn-ghost shrink-0" onClick={() => copy(joinUrl(gift.group_token), "join")}>{copied === "join" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+                    <input ref={inviteField} aria-label="ลิงก์ชวนเพื่อน" readOnly className="field min-w-0 text-sm" value={invite} />
+                    <button className="btn btn-ghost shrink-0" onClick={() => copy(invite, "join")}>{copied === "join" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span>เพื่อนใส่ดอกไม้แล้ว <b>{props.contribs.length}</b> คน{props.contribs.length > 0 && `: ${props.contribs.map((c) => c.name).join(", ")}`}</span>
@@ -634,17 +748,15 @@ function SendStep(props: {
             <button className="chip" aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
             <button className="chip" aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
           </div>
-          {when === "later" && (
-            <div className="mt-3">
-              <input type="datetime-local" className="field" min={minLocal} value={at} onChange={(e) => setAt(e.target.value)} />
-              <p className="mt-1 text-xs text-ink-soft">ส่งลิงก์ได้เลยตอนนี้ ถ้าผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupMode ? " · เพื่อนยังใส่ดอกไม้เพิ่มได้จนถึงเวลานั้น" : ""}</p>
-            </div>
-          )}
+          <div className="mt-3" hidden={when !== "later"}>
+            <input ref={unlockField} type="datetime-local" aria-label="วันและเวลาเปิดของขวัญ" className="field" min={minLocal} />
+            <p className="mt-1 text-xs text-ink-soft">ส่งลิงก์ได้เลยตอนนี้ ถ้าผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupMode ? " · เพื่อนยังใส่ดอกไม้เพิ่มได้จนถึงเวลานั้น" : ""}</p>
+          </div>
         </Group>
       )}
 
       {!sent && (
-        <button className="btn btn-primary w-full py-3 text-lg" disabled={!props.canSend || !!busy || (when === "later" && !at)} onClick={send}>
+        <button className="btn btn-primary w-full py-3 text-lg" disabled={!props.canSend || !!busy} onClick={send}>
           {busy === "send" ? "กำลังส่ง…" : !props.canSend ? "ใส่ดอกไม้ก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ"}
         </button>
       )}
@@ -657,13 +769,14 @@ function SendStep(props: {
             <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />
           )}
           <div className="flex gap-2">
-            <input readOnly className="field text-sm" value={link} />
-            <button className="btn btn-primary shrink-0" onClick={() => copy(link, "link")}>{copied === "link" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+            <input ref={giftField} aria-label="ลิงก์สำหรับผู้รับ" readOnly className="field min-w-0 text-sm" value={link} />
+            <button className="btn btn-primary shrink-0" onClick={() => copy(link, "gift")}>{copied === "gift" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <a className="btn bg-[#06C755] text-white" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
-            <button className="btn btn-ghost" onClick={() => navigator.share?.({ url: link, text: "มีของขวัญมาให้ 💐" }).catch(() => {})}>แชร์…</button>
+            <button className="btn btn-ghost" onClick={() => share(link)}>แชร์…</button>
           </div>
+          <a className="text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && (
             <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>
           )}
@@ -672,9 +785,10 @@ function SendStep(props: {
           {!gift.opened_at && (
             <button className="btn btn-ghost w-full" disabled={!!busy} onClick={saveEdits}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>
           )}
-          <button className="text-sm underline" onClick={props.resetDraft}>ทำช่อใหม่</button>
+          <button className="text-sm underline" disabled={!!busy} onClick={props.resetDraft}>ทำช่อใหม่</button>
         </div>
       )}
+      {copyNotice && <p role="status" className="text-sm text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}
 
       {/* --- save media */}
       <Group title="เซฟเก็บไว้ / ลง IG Story">

@@ -47,15 +47,19 @@ export async function saveGift<P = BouquetPayload>(
   type: GiftType,
   payload: P,
   extra: { sender_name: string; recipient_name: string; group_mode: boolean },
+  draftOnly = false,
 ): Promise<GiftRow<P>> {
   const user = await ensureUser();
   const sb = supabase();
   if (id) {
-    const { data, error } = await sb.from("gifts").update({ payload, ...extra }).eq("id", id).select().maybeSingle();
+    const update = sb.from("gifts").update({ payload, ...extra }).eq("id", id);
+    const { data, error } = await (draftOnly ? update.eq("status", "draft") : update).select().maybeSingle();
     if (error) throw error;
     if (!data) {
       // RLS lets the owner edit only until the recipient opens it
-      const { data: row } = await sb.from("gifts").select("opened_at").eq("id", id).maybeSingle();
+      const { data: row, error: readError } = await sb.from("gifts").select("*").eq("id", id).maybeSingle();
+      if (readError) throw readError;
+      if (draftOnly && row?.status === "sent") return row as GiftRow<P>;
       if (row?.opened_at) throw new GiftLockedError("ผู้รับเปิดของขวัญชิ้นนี้ไปแล้ว เลยแก้ไขไม่ได้ — ทำชิ้นใหม่แล้วส่งลิงก์ใหม่แทนนะ");
       throw new Error("ไม่พบของขวัญชิ้นนี้");
     }
