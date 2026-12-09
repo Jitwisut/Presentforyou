@@ -203,7 +203,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
   const contributions = gift.contributions as unknown as Contribution[];
 
   const bouquet = useMemo<BouquetPayload>(
-    () => ({ ...p, stems: [...p.stems, ...contributionStems(contributions ?? [], p.stems.length)] }),
+    () => ({ ...p, stems: [...p.stems, ...contributionStems(contributions ?? [], p.stems.length, p.wrap)] }),
     [p, contributions],
   );
 

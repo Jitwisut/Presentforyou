@@ -6,7 +6,8 @@
 // flower centres) — the material colour is what the user picked; vertex colours only add depth.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { FlowerKind, WrapStyle } from "@/lib/bouquet";
+import type { FlowerKind, Stem } from "@/lib/bouquet";
+import { LAYOUT } from "./layout";
 
 export type PartRole = "petal" | "center" | "green" | "white" | "dark";
 export type PartFinish = "petal" | "leaf" | "matte" | "glaze";
@@ -485,10 +486,32 @@ export function flowerParts(kind: FlowerKind) {
   return parts;
 }
 
+export function exposedStemGeometry(stem: Stem, head: THREE.Vector3, green: boolean, tieY: number, bottomY: number) {
+  // Keep each cut end and leaf position stable while the flower is edited or moved.
+  let hash = 0;
+  for (const char of stem.id) hash = Math.imul(hash, 31) + char.charCodeAt(0);
+  const t = (hash >>> 0) / 0x100000000;
+  const angle = t * Math.PI * 2;
+  const x = Math.cos(angle), z = Math.sin(angle);
+  const base = new THREE.Vector3(x * 0.13 - head.x * 0.08, bottomY + t * 0.15, z * 0.12 - head.z * 0.08);
+  const tie = new THREE.Vector3(x * 0.055, tieY, z * 0.055);
+  const mid = tie.clone().lerp(head, 0.56).add(new THREE.Vector3(x * 0.035, 0, 0.04));
+  mid.y = Math.max(mid.y, tieY + 0.22);
+  const curve = new THREE.CatmullRomCurve3([base, tie, mid, head]);
+  const tube = new THREE.TubeGeometry(curve, 24, green ? 0.012 : 0.017, 8, false);
+  if (green) return tube;
+
+  const leaf = petal({ w: 0.052, len: 0.25, cup: 0.28, curl: 0.48, widest: 0.45, tip: "point", segU: 6, segV: 10, shadeBase: 0.65 });
+  const leafBase = curve.getPointAt(0.52 + t * 0.19);
+  place(leaf, 0.98, (x < 0 ? -1 : 1) * (0.9 + t * 0.48));
+  leaf.translate(leafBase.x, leafBase.y, leafBase.z);
+  return merge([tube, leaf]);
+}
+
 /* ================================================================ wrapping paper */
 
 /** Lathe with paper pleats that deepen towards the top and a rim that rises at every fold. */
-function pleatedLathe(prof: THREE.Vector2[], segs: number, pleats: number, amp: number, rimLift: number, phase: number) {
+function pleatedLathe(prof: THREE.Vector2[], segs: number, pleats: number, amp: number, rimLift: number, phase: number, rimTilt: number) {
   const g = new THREE.LatheGeometry(prof, segs);
   const p = g.attributes.position;
   const yMin = prof[0].y, yMax = prof[prof.length - 1].y;
@@ -502,7 +525,7 @@ function pleatedLathe(prof: THREE.Vector2[], segs: number, pleats: number, amp: 
     const s = Math.sin(a * pleats + phase);
     const fold = Math.sign(s) * Math.pow(Math.abs(s), 0.55);
     const rr = r + amp * Math.pow(h, 1.2) * fold;
-    const yy = y + rimLift * Math.pow(h, 8) * (0.5 + 0.5 * fold);
+    const yy = y + rimLift * Math.pow(h, 8) * (0.5 + 0.5 * fold) - rimTilt * Math.cos(a) * h ** 4;
     p.setXYZ(i, (x / r) * rr, yy, (z / r) * rr);
   }
   g.computeVertexNormals();
@@ -527,32 +550,29 @@ export interface WrapGeo {
   bandR: (y: number) => number;
 }
 
-/** Height of the paper rim for each style (the flower dome sits above it). */
-export const RIM_Y: Record<WrapStyle, number> = { cone: 0.42, round: 0.22, bag: 0.12 };
+type ClosedWrap = "cone" | "round";
 
 const wrapCache = new Map<string, WrapGeo>();
-export function wrapGeometry(style: WrapStyle, radius: number): WrapGeo {
+export function wrapGeometry(style: ClosedWrap, radius: number): WrapGeo {
   const key = style + radius;
   const hit = wrapCache.get(key);
   if (hit) return hit;
-  let prof: [number, number][];
-  if (style === "round") prof = [[0.12, -1.35], [0.22, -1.0], [radius * 0.8, -0.35], [radius + 0.28, 0.0], [radius + 0.38, 0.22]];
-  else if (style === "bag") prof = [[0.001, -1.2], [radius * 0.75, -1.2], [radius * 0.8, -0.6], [radius + 0.1, -0.05], [radius + 0.14, 0.12]];
-  else prof = [[0.04, -1.65], [0.16, -1.05], [radius * 0.85, -0.2], [radius + 0.3, 0.18], [radius + 0.42, 0.42]];
+  const round = style === "round";
+  const rim = round ? 0.10 : 0.39;
+  const prof = round
+    ? [[0.10, LAYOUT.round.bottomY], [0.25, -0.83], [radius * 0.89, -0.39], [radius + 0.26, -0.08], [radius + 0.34, rim]]
+    : [[0.035, LAYOUT.cone.bottomY], [0.16, -0.98], [radius * 0.74, -0.28], [radius + 0.09, 0.16], [radius + 0.22, rim]];
   const spline = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y)));
-  const pts = style === "bag" ? prof.map(([r, y]) => new THREE.Vector2(r, y)) : spline.getPoints(30);
-  if (style === "bag") {
-    // keep the flat bottom crisp, smooth the walls
-    const walls = new THREE.SplineCurve(pts.slice(1)).getPoints(26);
-    pts.splice(1, pts.length - 1, ...walls);
-  }
-  const pleats = style === "bag" ? 8 : 9;
-  const outer = pleatedLathe(pts, 120, pleats, style === "bag" ? 0.02 : 0.045, style === "bag" ? 0.02 : 0.07, 0);
+  const pts = spline.getPoints(30);
+  const pleats = round ? 12 : 6;
+  const rimTilt = round ? 0.06 : 0.23;
+  const pleatDepth = round ? 0.06 : 0.045;
+  const outer = pleatedLathe(pts, 120, pleats, pleatDepth, round ? 0.08 : 0.10, 0, rimTilt);
   // the liner: a lighter sheet just inside, a little taller so it peeks over the rim between the folds
   const top = pts[pts.length - 1].y, mid = lerp(pts[0].y, top, 0.55);
-  const linerPts = pts.map((v) => new THREE.Vector2(v.x * 0.965, v.y + 0.08 * smooth(mid, top, v.y)));
-  const liner = pleatedLathe(linerPts, 120, pleats, style === "bag" ? 0.02 : 0.04, style === "bag" ? 0.035 : 0.07, Math.PI / 2);
-  const bandY = style === "bag" ? -0.55 : -0.92;
+  const linerPts = pts.map((v) => new THREE.Vector2(v.x * 0.935, v.y + 0.06 * smooth(mid, top, v.y)));
+  const liner = pleatedLathe(linerPts, 120, pleats, pleatDepth * 0.9, 0.065, 0, rimTilt);
+  const bandY = LAYOUT[style].tieY;
   // radius of the (smoothed) profile at height y
   const bandR = (y: number) => {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -562,14 +582,12 @@ export function wrapGeometry(style: WrapStyle, radius: number): WrapGeo {
     return pts[0].x;
   };
   // tissue bed: a soft mound from the centre out to just inside the rim, with crumple bumps
-  const R = pts[pts.length - 1].x * 0.93;
-  const rim = RIM_Y[style];
+  const R = pts[pts.length - 1].x * 0.82;
   const bedProf = [
-    new THREE.Vector2(0.001, rim + 0.3),
-    new THREE.Vector2(R * 0.35, rim + 0.26),
-    new THREE.Vector2(R * 0.7, rim + 0.13),
-    new THREE.Vector2(R, rim - 0.03),
-    new THREE.Vector2(R * 0.97, rim - 0.12),
+    new THREE.Vector2(0.001, rim + 0.17),
+    new THREE.Vector2(R * 0.35, rim + 0.12),
+    new THREE.Vector2(R * 0.7, rim - 0.03),
+    new THREE.Vector2(R, rim - 0.06),
   ];
   const bed = new THREE.LatheGeometry(new THREE.SplineCurve(bedProf).getPoints(16), 96);
   const bp = bed.attributes.position;
@@ -577,13 +595,121 @@ export function wrapGeometry(style: WrapStyle, radius: number): WrapGeo {
     const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
     const a = Math.atan2(x, z), rr = Math.hypot(x, z);
     const n = Math.sin(a * 7 + rr * 9) * 0.5 + Math.sin(a * 13 - rr * 17) * 0.3 + Math.sin(a * 3 + rr * 23) * 0.2;
-    bp.setY(i, y + n * 0.025 * Math.min(1, rr / 0.2));
+    bp.setY(i, y - rimTilt * Math.cos(a) * (rr / R) ** 1.3 + n * 0.018 * Math.min(1, rr / 0.2));
   }
   bed.computeVertexNormals();
   shade(bed, (x, y, z) => lerp(0.8, 0.95, Math.min(1, Math.hypot(x, z) / R)));
   const out = { outer, liner, bed, bandY, bandR };
   wrapCache.set(key, out);
   return out;
+}
+
+function buildBasket(radius: number) {
+  const opening = radius + 0.34;
+  const top = -0.08;
+  const profile = [[0, -1.08], [opening * 0.61, -1.08], [opening * 0.77, -1.02], [opening * 0.95, -0.59], [opening, top]];
+  // Offset alternating rows so the weave reads on the curved sides as well as the front.
+  const woven = new THREE.LatheGeometry(new THREE.SplineCurve(profile.slice(1).map(([r, y]) => new THREE.Vector2(r, y))).getPoints(64), 144);
+  shade(woven, (x, y, z) => {
+    const row = (y + 1.08) * 24;
+    const azimuth = Math.atan2(x, z) * 24;
+    return 0.79 + 0.11 * Math.cos(row * Math.PI * 2) + 0.09 * Math.sin(azimuth) * Math.sin(row * Math.PI);
+  });
+  // Fill the opening with a shallow liner so the stems look planted in the basket.
+  const liner = new THREE.CircleGeometry(opening * 0.98, 80).rotateX(-Math.PI / 2).translate(0, top - 0.04, 0);
+  const rim = new THREE.TorusGeometry(opening, 0.038, 8, 96).rotateX(Math.PI / 2).translate(0, top, 0);
+  const foot = new THREE.CircleGeometry(opening * 0.61, 64).rotateX(Math.PI / 2).translate(0, -1.08, 0);
+  for (const mesh of [woven, liner, rim, foot]) mesh.scale(1.13, 1, 0.68);
+  const points = Array.from({ length: 33 }, (_, i) => {
+    const angle = i / 32 * Math.PI;
+    return new THREE.Vector3(opening * 1.06 * Math.cos(angle), top + 1.31 * Math.sin(angle), -0.17 - 0.21 * Math.sin(angle));
+  });
+  const handle = stalk(points, 0.044, 48, 8, 1);
+  shade(handle, (x, y) => 0.85 + 0.15 * Math.sin((x + y) * 102) ** 2);
+  return { body: merge([woven, foot]), liner, rim, handle, bowZ: opening * 0.68 + 0.03, bowY: top - 0.15 };
+}
+
+const basketCache = new Map<number, ReturnType<typeof buildBasket>>();
+export function basketGeometry(radius: number) {
+  let geometry = basketCache.get(radius);
+  if (!geometry) {
+    geometry = buildBasket(radius);
+    basketCache.set(radius, geometry);
+  }
+  return geometry;
+}
+
+type FrontPaper = "open" | "heart" | "crescent" | "cascade";
+
+/** A folded sheet fanning out behind the stems. */
+function openPaperSheet(style: FrontPaper, radius: number, liner: boolean) {
+  const paper = new THREE.PlaneGeometry(1, 1, 48, 24);
+  const positions = paper.attributes.position;
+  const uv = paper.attributes.uv;
+  const open = style === "open";
+  const width = radius * (liner ? 1.54 : 1.86);
+  const depth = radius * (liner ? 1.06 : 1.2);
+  const phase = liner ? 0.9 : 0;
+
+  for (let i = 0; i < positions.count; i++) {
+    const u = uv.getX(i) * 2 - 1, v = uv.getY(i);
+    const angle = u * 1.34;
+    const spread = v ** 1.12;
+    const fold = Math.sin(u * Math.PI * 4 + phase);
+    const pleat = fold * 0.052 * v ** 1.55;
+    const edge = (liner ? 0.53 : 0.39) + (open ? 0.45 : 0.23) * Math.abs(u) ** 1.4 + 0.12 * u + 0.087 * fold;
+    const tieY = LAYOUT[style].tieY;
+    positions.setXYZ(
+      i,
+      Math.sin(angle) * (lerp(0.1, width, spread) + pleat),
+      lerp(tieY - 0.045 * (1 - u * u), edge, v),
+      -Math.cos(angle) * (lerp(liner ? 0.073 : 0.1, depth, spread) + pleat) - 0.018,
+    );
+  }
+  paper.computeVertexNormals();
+  return shade(paper, (_x, y, z) => 0.78 + 0.22 * smooth(LAYOUT[style].tieY, 0.45, y + z * 0.35));
+}
+
+function shapedPaper(style: "heart" | "crescent", radius: number, liner: boolean) {
+  const shape = new THREE.Shape();
+  if (style === "heart") {
+    shape.moveTo(0, -0.48);
+    shape.bezierCurveTo(-0.21, -0.23, -1.02, 0.31, -1.02, 0.84);
+    shape.bezierCurveTo(-1.02, 1.46, -0.31, 1.59, 0, 1.03);
+    shape.bezierCurveTo(0.31, 1.59, 1.02, 1.46, 1.02, 0.84);
+    shape.bezierCurveTo(1.02, 0.31, 0.21, -0.23, 0, -0.48);
+  } else {
+    shape.moveTo(-0.69, 1.40);
+    shape.bezierCurveTo(-0.72, 0.62, -0.52, 0.20, 0.02, 0.11);
+    shape.bezierCurveTo(0.50, 0.01, 0.82, 0.25, 1.15, 0.46);
+    shape.bezierCurveTo(0.89, -0.22, 0.24, -0.46, -0.36, -0.27);
+    shape.bezierCurveTo(-1.30, 0.01, -1.15, 0.99, -0.69, 1.40);
+  }
+  const geometry = new THREE.ShapeGeometry(shape, 20);
+  const p = geometry.attributes.position;
+  const uv = geometry.attributes.uv;
+  const center = LAYOUT[style].centerY;
+  const scale = radius / 0.65 * (liner ? 0.91 : 1);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setXYZ(i, x * scale, center + (y - center) * scale, (liner ? -0.51 : -0.58) + 0.12 * x * x - 0.09 * y);
+    uv.setXY(i, (x + 1.2) / 2.4, (y + 0.5) / 2);
+  }
+  geometry.computeVertexNormals();
+  return shade(geometry, (x, y) => 0.78 + 0.22 * smooth(-0.3, 1.3, y - 0.1 * x));
+}
+
+const frontWrapCache = new Map<string, { outer: THREE.BufferGeometry; liner: THREE.BufferGeometry; folds?: THREE.BufferGeometry }>();
+export function frontWrapGeometry(style: FrontPaper, radius: number) {
+  const key = style + radius;
+  let geometry = frontWrapCache.get(key);
+  if (!geometry) {
+    geometry = style === "heart" || style === "crescent"
+      ? { outer: shapedPaper(style, radius, false), liner: shapedPaper(style, radius, true), folds: openPaperSheet(style, radius * 0.67, false) }
+      : { outer: openPaperSheet(style, radius, false), liner: openPaperSheet(style, radius, true) };
+    frontWrapCache.set(key, geometry);
+  }
+  return geometry;
 }
 
 /* ================================================================ ribbon */

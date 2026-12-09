@@ -9,8 +9,8 @@ import type { SceneHandle } from "./BouquetScene";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import {
-  BG_COLORS, COMBOS, FLOWERS, FLOWER_BY_KIND, PAPER_COLORS, RIBBON_COLORS, SIZE_LABEL, SIZE_LIMIT,
-  autoArrange, emptyBouquet, makeStem, randomBouquet, slotFor,
+  BG_COLORS, BOUQUET_SHAPES, COMBOS, FLOWERS, FLOWER_BY_KIND, PAPER_COLORS, RIBBON_COLORS, SIZE_LABEL, SIZE_LIMIT,
+  autoArrange, bouquetSample, emptyBouquet, makeStem, randomBouquet, slotFor,
   type BouquetPayload, type BouquetSize, type FlowerKind, type Stem, type WrapStyle,
 } from "@/lib/bouquet";
 import {
@@ -22,7 +22,7 @@ import { supabase, uploadMedia } from "@/lib/supabase";
 import { composeStory, resizeImage, shareOrDownload } from "@/lib/media";
 
 const DRAFT_KEY = "pfy:bouquet-draft";
-const STEPS = ["กระดาษห่อ", "ดอกไม้", "ข้อความ", "ส่ง"] as const;
+const STEPS = ["ทรงช่อ", "ดอกไม้", "ข้อความ", "ส่ง"] as const;
 
 interface Draft {
   payload: BouquetPayload;
@@ -114,7 +114,8 @@ export default function Builder() {
   const setWrap = (patch: Partial<BouquetPayload["wrap"]>) =>
     update((p) => {
       const wrap = { ...p.wrap, ...patch };
-      const stems = p.stems.slice(0, SIZE_LIMIT[wrap.size]);
+      let stems = wrap.size === p.wrap.size ? p.stems : p.stems.slice(0, SIZE_LIMIT[wrap.size]);
+      if (wrap.style !== p.wrap.style) stems = autoArrange(stems, wrap.style);
       return { ...p, wrap, stems };
     });
   const setStems = (fn: (s: Stem[]) => Stem[]) => update((p) => ({ ...p, stems: fn(p.stems) }));
@@ -123,7 +124,7 @@ export default function Builder() {
   const addFlower = (kind: FlowerKind, color?: string) => {
     if (payload.stems.length >= limit) return;
     const c = color ?? pickColor[kind] ?? FLOWER_BY_KIND[kind].colors[0];
-    setStems((s) => [...s, slotFor(makeStem(kind, c), s.length, limit)]);
+    setStems((s) => [...s, slotFor(makeStem(kind, c), s.length, limit, payload.wrap.style)]);
   };
   const removeFlower = (kind: FlowerKind) =>
     setStems((s) => {
@@ -134,10 +135,14 @@ export default function Builder() {
   const sel = payload.stems.find((s) => s.id === selected) ?? null;
   const patchSel = (patch: Partial<Stem>) => setStems((s) => s.map((x) => (x.id === selected ? { ...x, ...patch } : x)));
 
-  // what the 3D view shows: sender's stems + friends' flowers
+  const showSample = step === 0 && payload.stems.length === 0 && contribs.length === 0;
   const viewBouquet = useMemo<BouquetPayload>(
-    () => (contribs.length ? { ...payload, stems: [...payload.stems, ...contributionStems(contribs, payload.stems.length)] } : payload),
-    [payload, contribs],
+    () => {
+      if (showSample) return { ...payload, stems: bouquetSample(payload.wrap.size, payload.wrap.style) };
+      if (!contribs.length) return payload;
+      return { ...payload, stems: [...payload.stems, ...contributionStems(contribs, payload.stems.length, payload.wrap)] };
+    },
+    [payload, contribs, showSample],
   );
 
   const canSend = payload.stems.length + contribs.length > 0;
@@ -178,7 +183,7 @@ export default function Builder() {
           <LazyScene
             handle={scene}
             bouquet={viewBouquet}
-            editable
+            editable={!showSample}
             selectedId={selected}
             onSelect={setSelected}
             onMove={(id, theta, r) => setStems((s) => s.map((x) => (x.id === id ? { ...x, theta, r } : x)))}
@@ -189,9 +194,9 @@ export default function Builder() {
               {payload.floating}
             </p>
           )}
-          {payload.stems.length === 0 && contribs.length === 0 && step < 1 && (
-            <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-sm text-ink-soft">
-              เลือกกระดาษห่อก่อน แล้วไปเลือกดอกไม้ในขั้นที่ 2
+          {showSample && (
+            <p className="pointer-events-none absolute inset-x-0 bottom-4 px-3 text-center text-sm text-ink-soft">
+              ตัวอย่างทรงช่อ · เลือกดอกไม้ของคุณในขั้นที่ 2
             </p>
           )}
           {payload.stems.length > 0 && !sel && (
@@ -255,13 +260,13 @@ export default function Builder() {
                 removeFlower={removeFlower}
                 pickColor={pickColor}
                 setPickColor={(k, c) => setPickColor((p) => ({ ...p, [k]: c }))}
-                random={() => setStems(() => randomBouquet(payload.wrap.size))}
-                arrange={() => setStems((s) => autoArrange(s))}
+                random={() => setStems(() => randomBouquet(payload.wrap.size, payload.wrap.style))}
+                arrange={() => setStems((s) => autoArrange(s, payload.wrap.style))}
                 clear={() => setStems(() => [])}
                 addCombo={(kinds) => {
                   const room = limit - payload.stems.length;
                   const add = kinds.flatMap((k) => [k, k]).slice(0, room).map((k) => makeStem(k, FLOWER_BY_KIND[k].colors[0]));
-                  setStems((s) => [...s, ...add.map((st, j) => slotFor(st, s.length + j, limit))]);
+                  setStems((s) => [...s, ...add.map((st, j) => slotFor(st, s.length + j, limit, payload.wrap.style))]);
                 }}
               />
             )}
@@ -314,17 +319,27 @@ function WrapStep({ payload, setWrap, setBg }: {
   payload: BouquetPayload; setWrap: (p: Partial<BouquetPayload["wrap"]>) => void; setBg: (c: string) => void;
 }) {
   const w = payload.wrap;
-  const styles: [WrapStyle, string][] = [["cone", "ทรงกรวย"], ["round", "ทรงกลม"], ["bag", "ทรงตะกร้า"]];
+  const styles = Object.entries(BOUQUET_SHAPES) as [WrapStyle, (typeof BOUQUET_SHAPES)[WrapStyle]][];
   return (
     <>
       <div>
-        <h2 className="font-display text-2xl font-bold">เลือกกระดาษห่อ</h2>
-        <p className="text-sm text-ink-soft">เปลี่ยนได้ตลอด ดอกไม้ที่เลือกไว้จะไม่หาย</p>
+        <h2 className="font-display text-2xl font-bold">เลือกทรงช่อ</h2>
+        <p className="text-sm text-ink-soft">สลับทรงเพื่อจัดดอกไม้ที่เลือกไว้ให้เข้าทรงใหม่</p>
       </div>
       <Group title="ทรง">
-        <div className="flex flex-wrap gap-2">
-          {styles.map(([v, l]) => (
-            <button key={v} className="chip" aria-pressed={w.style === v} onClick={() => setWrap({ style: v })}>{l}</button>
+        <div className="grid grid-cols-2 gap-2">
+          {styles.map(([style, { label, detail }]) => (
+            <button
+              key={style}
+              className={`min-h-16 rounded-2xl border-2 border-ink px-3 py-2 text-left ${w.style === style ? "bg-ink text-white" : "bg-white hover:bg-mint"}`}
+              aria-pressed={w.style === style}
+              aria-label={label}
+              aria-describedby={`bouquet-shape-${style}`}
+              onClick={() => setWrap({ style })}
+            >
+              <span className="block text-sm font-bold">{label}</span>
+              <span id={`bouquet-shape-${style}`} className="mt-0.5 block text-xs opacity-80">{detail}</span>
+            </button>
           ))}
         </div>
       </Group>
@@ -338,16 +353,20 @@ function WrapStep({ payload, setWrap, setBg }: {
           ))}
         </div>
       </Group>
-      <Group title="สีกระดาษ">
-        <Swatches colors={PAPER_COLORS} value={w.paper} onChange={(paper) => setWrap({ paper })} />
-      </Group>
-      <Group title="ลาย">
-        <div className="flex gap-2">
-          {([["plain", "เรียบ"], ["dots", "จุด"], ["stripes", "ทาง"]] as const).map(([v, l]) => (
-            <button key={v} className="chip" aria-pressed={w.pattern === v} onClick={() => setWrap({ pattern: v })}>{l}</button>
-          ))}
-        </div>
-      </Group>
+      {w.style !== "handTied" && (
+        <Group title={w.style === "bag" ? "สีตะกร้า" : "สีกระดาษ"}>
+          <Swatches colors={PAPER_COLORS} value={w.paper} onChange={(paper) => setWrap({ paper })} />
+        </Group>
+      )}
+      {w.style !== "handTied" && w.style !== "bag" && (
+        <Group title="ลายกระดาษ">
+          <div className="flex gap-2">
+            {([["plain", "เรียบ"], ["dots", "จุด"], ["stripes", "ทาง"]] as const).map(([v, l]) => (
+              <button key={v} className="chip" aria-pressed={w.pattern === v} onClick={() => setWrap({ pattern: v })}>{l}</button>
+            ))}
+          </div>
+        </Group>
+      )}
       <Group title="สีริบบิ้น">
         <Swatches colors={RIBBON_COLORS} value={w.ribbon} onChange={(ribbon) => setWrap({ ribbon })} />
       </Group>

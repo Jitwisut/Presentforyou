@@ -1,7 +1,7 @@
 "use client";
 
 import { ensureUser, supabase } from "./supabase";
-import { FLOWER_BY_KIND, makeStem, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
+import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
 
 export type GiftType = "bouquet" | "cake" | "crochet" | "photobooth" | "ask";
 
@@ -85,21 +85,14 @@ export async function ownerContributions(giftId: string): Promise<Contribution[]
   return (data as Contribution[]) ?? [];
 }
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-
 /** Turn friends' contributions into stems, slotted between the sender's flowers. */
-export function contributionStems(list: Contribution[], startIndex: number): Stem[] {
-  return list
-    .filter((c) => c.flower?.kind && FLOWER_BY_KIND[c.flower.kind])
-    .map((c, i) => {
-      const s = makeStem(c.flower.kind, c.flower.color, c.name);
-      const k = startIndex + i;
-      s.id = c.id ?? `c${i}`;
-      s.theta = k * GOLDEN + 0.9;
-      s.r = Math.min(0.9, 0.35 + ((k * 0.17) % 0.55));
-      s.scale = 1;
-      return s;
-    });
+export function contributionStems(list: Contribution[], startIndex: number, wrap: BouquetPayload["wrap"]): Stem[] {
+  const flowers = list.filter((c) => c.flower?.kind && FLOWER_BY_KIND[c.flower.kind]);
+  const capacity = Math.max(SIZE_LIMIT[wrap.size], startIndex + flowers.length);
+  return flowers.map((c, i) => {
+    const stem = makeStem(c.flower.kind, c.flower.color, c.name);
+    return slotFor({ ...stem, id: c.id ?? `c${i}`, scale: 1 }, startIndex + i, capacity, wrap.style);
+  });
 }
 
 export function giftStatus(g: GiftRow<unknown>, now = Date.now()) {

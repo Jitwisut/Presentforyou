@@ -20,7 +20,18 @@ export interface Stem {
   by?: string;
 }
 
-export type WrapStyle = "cone" | "round" | "bag";
+export const BOUQUET_SHAPES = {
+  cone: { label: "ทรงกรวย", detail: "กระดาษพับทรงสูง ดอกไล่ระดับ" },
+  round: { label: "ทรงกลม", detail: "ดอกเป็นโดมในกระดาษห่อเตี้ย" },
+  bag: { label: "ทรงตะกร้า", detail: "ดอกแผ่ในตะกร้าวงรีมีหูหิ้ว" },
+  open: { label: "ช่อเปิด", detail: "ดอกแผ่เป็นพัด เห็นก้านด้านหน้า" },
+  handTied: { label: "ช่อมัดมือ", detail: "ก้านยาวรวบด้วยริบบิ้น" },
+  heart: { label: "ทรงหัวใจ", detail: "ดอกเรียงเป็นหัวใจบนกระดาษซ้อน" },
+  crescent: { label: "ทรงพระจันทร์เสี้ยว", detail: "ดอกไล่โค้ง ปลายช่อสูงต่ำต่างกัน" },
+  cascade: { label: "ช่อระย้า", detail: "ดอกเต็มด้านบน ไล่ลงมาเป็นสาย" },
+} as const;
+
+export type WrapStyle = keyof typeof BOUQUET_SHAPES;
 export type BouquetSize = "s" | "m" | "l";
 
 export interface BouquetPayload {
@@ -83,17 +94,24 @@ export const newId = () => `${Date.now().toString(36)}${(idCounter++).toString(3
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-/** Lays stems out on a dome with a golden-angle spiral; greens go to the rim. */
-export function autoArrange(stems: Stem[]): Stem[] {
+// The first few slots establish the outline even with a small bouquet.
+const OUTLINE_SLOTS: Partial<Record<WrapStyle, readonly (readonly [number, number])[]>> = {
+  heart: [[0, 0.17], [-0.48, 0.56], [0.48, 0.56], [0, -0.82], [-0.77, 0.25], [0.77, 0.25],
+    [-0.5, -0.23], [0.5, -0.23], [0, -0.37], [-0.29, 0.36], [0.29, 0.36], [-0.27, -0.52], [0.27, -0.52]],
+  crescent: [[-0.36, -0.43], [-0.59, 0.72], [0.84, -0.17], [-0.71, 0.38], [0.36, -0.55], [-0.74, 0.02],
+    [-0.05, -0.59], [-0.61, -0.23], [0.65, -0.4], [-0.52, 0.47], [-0.46, 0.11], [0.18, -0.39], [-0.28, -0.22]],
+  cascade: [[0, 0.55], [-0.64, 0.49], [0.64, 0.53], [0.06, -0.95], [-0.22, -0.45], [0.23, -0.13],
+    [-0.36, 0.13], [0.38, 0.26], [0.05, -0.61], [0.27, 0.71], [-0.34, 0.73], [-0.07, -0.16], [0.01, 0.10]],
+};
+
+/** Rebuild the outline while keeping the flowers, colors and scales already chosen. */
+export function autoArrange(stems: Stem[], style: WrapStyle): Stem[] {
+  if (OUTLINE_SLOTS[style]) return stems.map((stem, index) => slotFor(stem, index, stems.length, style));
+
   const blooms = stems.filter((s) => !FLOWER_BY_KIND[s.kind]?.green);
   const greens = stems.filter((s) => FLOWER_BY_KIND[s.kind]?.green);
   const n = Math.max(blooms.length, 1);
-  const out: Stem[] = blooms.map((s, i) => ({
-    ...s,
-    theta: i * GOLDEN,
-    r: n === 1 ? 0 : Math.sqrt((i + 0.5) / n) * 0.85,
-    lift: 0,
-  }));
+  const out = blooms.map((s, i) => slotFor(s, i, n, style));
   greens.forEach((s, i) => {
     out.push({ ...s, theta: (i / Math.max(greens.length, 1)) * Math.PI * 2 + 0.3, r: 0.95, lift: -0.05 });
   });
@@ -101,7 +119,13 @@ export function autoArrange(stems: Stem[]): Stem[] {
 }
 
 /** Give a newly added stem a free-ish slot without moving the ones the user already placed. */
-export function slotFor(stem: Stem, index: number, capacity: number): Stem {
+export function slotFor(stem: Stem, index: number, capacity: number, style: WrapStyle): Stem {
+  const slots = OUTLINE_SLOTS[style];
+  if (slots) {
+    const [x, y] = slots[index % slots.length];
+    const layer = Math.floor(index / slots.length);
+    return { ...stem, theta: Math.atan2(y, x) + 0.22 * layer, r: Math.hypot(x, y) / (1 + 0.25 * layer), lift: layer ? 0.03 : 0 };
+  }
   if (FLOWER_BY_KIND[stem.kind]?.green) return { ...stem, theta: index * 2.1 + 0.3, r: 0.95, lift: -0.05 };
   return { ...stem, theta: index * GOLDEN, r: capacity <= 1 ? 0 : Math.sqrt((index + 0.5) / capacity) * 0.85, lift: 0 };
 }
@@ -120,7 +144,7 @@ export function makeStem(kind: FlowerKind, color?: string, by?: string): Stem {
   };
 }
 
-export function randomBouquet(size: BouquetSize): Stem[] {
+export function randomBouquet(size: BouquetSize, style: WrapStyle): Stem[] {
   const blooms = FLOWERS.filter((f) => !f.green);
   const main = blooms[Math.floor(Math.random() * blooms.length)];
   const accent = blooms[Math.floor(Math.random() * blooms.length)];
@@ -134,7 +158,19 @@ export function randomBouquet(size: BouquetSize): Stem[] {
     else def = FLOWER_BY_KIND[Math.random() > 0.5 ? "eucalyptus" : "fern"];
     stems.push(makeStem(def.kind, def.colors[Math.floor(Math.random() * def.colors.length)]));
   }
-  return autoArrange(stems);
+  return autoArrange(stems, style);
+}
+
+const SAMPLE_FLOWERS = [
+  ["peony", "#F28DB2"], ["daisy", "#FFFFFF"], ["tulip", "#C3A3F7"], ["cosmos", "#E07BD8"],
+  ["cosmos", "#FF8FB8"], ["daisy", "#FFF3B0"], ["tulip", "#FF9AB0"], ["peony", "#FFB7C9"],
+  ["cosmos", "#E07BD8"], ["babysbreath", "#FFFFFF"], ["eucalyptus", "#9CC9B4"], ["daisy", "#FFE7F0"],
+] as const;
+
+export function bouquetSample(size: BouquetSize, style: WrapStyle): Stem[] {
+  return autoArrange(SAMPLE_FLOWERS.slice(0, SIZE_LIMIT[size]).map(([kind, color], index) => ({
+    id: `sample-${index}`, kind, color, theta: 0, r: 0, lift: 0, scale: 0.9,
+  })), style);
 }
 
 /** Accepts youtube.com/watch?v=, youtu.be/, /shorts/, /embed/ or a bare 11-char id. */
