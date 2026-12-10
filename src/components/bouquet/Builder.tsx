@@ -678,7 +678,6 @@ function SendStep(props: {
       const row = await props.persist();
       if (row.status === "sent") return;
       const published = await sendGift(row.id, unlock);
-      if (published?.status !== "sent" || !published.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
       setCopyNotice(false);
       props.onSent(published);
     });

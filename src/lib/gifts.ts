@@ -77,6 +77,7 @@ export async function saveGift<P = BouquetPayload>(
 export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | null): Promise<GiftRow<P>> {
   const { data, error } = await supabase().rpc("send_gift", { p_id: id, p_unlock_at: unlockAt?.toISOString() ?? null });
   if (error) throw error;
+  if (data?.status !== "sent" || !data.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
   return data as GiftRow<P>;
 }
 

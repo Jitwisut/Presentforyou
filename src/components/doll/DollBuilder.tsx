@@ -11,9 +11,10 @@ import {
   newDoll, normalizeDoll, randomDoll, withAnimal,
   type DollDoc, type ItemDef,
 } from "@/lib/doll";
-import { saveGift, type GiftRow } from "@/lib/gifts";
-import { supabase, uploadMedia } from "@/lib/supabase";
+import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
+import { useGiftDraft } from "@/lib/useGiftDraft";
+import { GiftEditorPending } from "../GiftSendControls";
 import { resizeImage } from "@/lib/media";
 
 const DollScene = dynamic(() => import("./DollScene"), {
@@ -44,15 +45,13 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
   const past = useRef<DollDoc[]>([]);
   const future = useRef<DollDoc[]>([]);
   const [hist, setHist] = useState({ p: 0, f: 0 });
-  const [gift, setGift] = useState<GiftRow<DollDoc> | null>(null);
-  const [ready, setReady] = useState(false);
 
   /* ---------- history */
   const syncHist = () => setHist({ p: past.current.length, f: future.current.length });
-  const setLive = (d: DollDoc) => {
+  const setLive = useCallback((d: DollDoc) => {
     docRef.current = d;
     setDocState(d);
-  };
+  }, []);
   const commit = useCallback((d: DollDoc) => {
     if (d === docRef.current) return;
     past.current.push(docRef.current);
@@ -83,39 +82,10 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
   };
   const update = (fn: (d: DollDoc) => DollDoc) => commit(fn(docRef.current));
 
-  /* ---------- load + autosave */
-  useEffect(() => {
-    (async () => {
-      if (editId) {
-        const { data } = await supabase().from("gifts").select("*").eq("id", editId).maybeSingle();
-        if (data && (data as GiftRow<DollDoc>).type === "crochet") {
-          const g = data as GiftRow<DollDoc>;
-          setLive(normalizeDoll(g.payload));
-          setGift(g);
-          setStep(g.status === "sent" ? 2 : 0);
-        }
-      } else {
-        try {
-          const raw = localStorage.getItem(DRAFT_KEY);
-          if (raw) {
-            const d = JSON.parse(raw) as { doc: DollDoc; giftId: string | null; step: number };
-            setLive(normalizeDoll(d.doc));
-            setStep(Math.min(d.step ?? 0, 1));
-            if (d.giftId) {
-              const { data } = await supabase().from("gifts").select("*").eq("id", d.giftId).maybeSingle();
-              if (data) setGift(data as GiftRow<DollDoc>);
-            }
-          }
-        } catch { /* fresh start */ }
-      }
-      setReady(true);
-    })();
-  }, [editId]);
-
-  useEffect(() => {
-    if (!ready || editId) return;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ doc, giftId: gift?.id ?? null, step }));
-  }, [doc, gift, step, ready, editId]);
+  const { gift, setGift, ready, loadError, save, startNew } = useGiftDraft({
+    key: DRAFT_KEY, type: "crochet", path: "/crochet", editId, doc, step, sentStep: 2, restore: setLive, setStep,
+    normalize: normalizeDoll,
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -133,27 +103,25 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
   const persist = async (groupMode?: boolean) => {
     await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const d = docRef.current;
-    const row = await saveGift<DollDoc>(gift?.id ?? null, "crochet", d, {
+    return save(d, {
       sender_name: d.card.from.trim().slice(0, 60),
       recipient_name: d.card.to.trim().slice(0, 60),
       group_mode: groupMode ?? gift?.group_mode ?? false,
     });
-    setGift(row);
-    return row;
   };
 
-  const reset = () => {
-    localStorage.removeItem(DRAFT_KEY);
+  const reset = () => startNew(() => {
     past.current = [];
     future.current = [];
     syncHist();
     setLive(newDoll());
-    setGift(null);
     setStep(0);
     setTab("body");
-  };
+  });
 
   const keepWords = (d: DollDoc): DollDoc => ({ ...d, card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating, background: docRef.current.background });
+
+  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
   const stepNav = (
     <nav className="grid grid-cols-3 gap-2">

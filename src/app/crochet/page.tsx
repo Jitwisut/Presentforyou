@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 export default async function CrochetPage({ searchParams }: PageProps<"/crochet">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <DollBuilder editId={edit} />;
+  return <DollBuilder key={edit ?? "new"} editId={edit} />;
 }

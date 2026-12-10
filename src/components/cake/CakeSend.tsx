@@ -3,12 +3,12 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import type { CakeSceneHandle } from "./CakeScene";
 import { showcaseDesign, type CakeDoc, type CandleGift } from "@/lib/cake";
-import { giftUrl, joinUrl, ownerContributions, saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
+import { giftUrl, joinUrl, ownerContributions, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMediaPath } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
+import { GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 
 const CakeReveal = dynamic(() => import("./CakeReveal"), { ssr: false });
 const CakeScene = dynamic(() => import("./CakeScene"), { ssr: false });
@@ -25,24 +25,11 @@ interface Props {
 type Friend = { name: string; message?: string; flower: CandleGift };
 
 export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: Props) {
-  const [when, setWhen] = useState<"now" | "later">("now");
-  const [at, setAt] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
   const [preview, setPreview] = useState(false);
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [minLocal] = useState(() => {
-    const d = new Date(Date.now() + 5 * 60_000);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  });
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
-
-  useEffect(() => {
-    if (link) QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#3B2F4A", light: "#FFFFFF" } }).then(setQr);
-  }, [link]);
 
   const refreshFriends = useCallback(async () => {
     if (!gift?.id || !gift.group_mode) return;
@@ -52,29 +39,6 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
   useEffect(() => {
     refreshFriends(); // eslint-disable-line react-hooks/set-state-in-effect -- async fetch
   }, [refreshFriends]);
-
-  const run = async (label: string, fn: () => Promise<void>) => {
-    setBusy(label);
-    setError(null);
-    try {
-      await fn();
-    } catch (e) {
-      console.error(e);
-      setError(saveErrorText(e));
-    } finally {
-      setBusy(null);
-    }
-  };
-  const copy = async (text: string, key: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopied(key);
-    setTimeout(() => setCopied(null), 1500);
-  };
-
-  const send = () => run("send", async () => {
-    const row = await persist();
-    setGift(await sendGift<CakeDoc>(row.id, when === "later" && at ? new Date(at) : null));
-  });
 
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
@@ -86,8 +50,6 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
     if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
     await shareOrDownload(v.blob, `presentforyou-cake.${v.ext}`);
   });
-
-  const lineShare = link ? `https://line.me/R/msg/text/?${encodeURIComponent(`มีเค้กมาส่ง 🎂 อธิษฐานแล้วเป่าเทียนนะ ${link}`)}` : "#";
 
   return (
     <>
@@ -102,7 +64,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
       {!sent && (
         <div className="sticker bg-mint p-4">
           <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={!!gift?.group_mode}
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={!!gift?.group_mode} disabled={!!busy}
               onChange={(e) => run("group", async () => void (await persist(e.target.checked)))} />
             <span>
               <b>ชวนเพื่อนมาปักเทียน</b>
@@ -111,10 +73,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
           </label>
           {gift?.group_mode && (
             <div className="mt-3 space-y-2">
-              <div className="flex gap-2">
-                <input readOnly className="field text-sm" value={joinUrl(gift.group_token)} />
-                <button className="btn btn-ghost shrink-0" onClick={() => copy(joinUrl(gift.group_token), "join")}>{copied === "join" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
-              </div>
+              <GiftLinkField link={joinUrl(gift.group_token)} label="ลิงก์ชวนเพื่อน" />
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span>ปักเทียนแล้ว <b>{friends.length}</b> คน{friends.length > 0 && `: ${friends.map((f) => f.name).join(", ")}`}</span>
                 <button className="underline" onClick={refreshFriends}>รีเฟรช</button>
@@ -124,45 +83,22 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
         </div>
       )}
 
-      {!sent && (
-        <section>
-          <h3 className="mb-2 text-sm font-bold">ส่งเมื่อไหร่</h3>
-          <div className="flex gap-2">
-            <button className="chip" aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
-            <button className="chip" aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
-          </div>
-          {when === "later" && (
-            <>
-              <input type="datetime-local" className="field mt-2" min={minLocal} value={at} onChange={(e) => setAt(e.target.value)} />
-              <p className="mt-1 text-xs text-ink-soft">เช่น ตั้งไว้เที่ยงคืนวันเกิด ผู้รับเปิดก่อนจะเห็นนับถอยหลัง{gift?.group_mode ? " · เพื่อนยังปักเทียนได้จนถึงเวลานั้น" : ""}</p>
-            </>
-          )}
-        </section>
-      )}
+      {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} groupHint={gift?.group_mode ? "เพื่อนยังปักเทียนได้จนถึงเวลานั้น" : undefined} />}
 
       {!sent && (
-        <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy || (when === "later" && !at)} onClick={send}>
+        <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy} onClick={send}>
           {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ (ฟรี 24 ชม.)"}
         </button>
       )}
 
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr && <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />}
-          <div className="flex gap-2">
-            <input readOnly className="field text-sm" value={link} />
-            <button className="btn btn-primary shrink-0" onClick={() => copy(link, "link")}>{copied === "link" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <a className="btn bg-[#06C755] text-white" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
-            <button className="btn btn-ghost" onClick={() => navigator.share?.({ url: link, text: "มีเค้กมาส่ง 🎂" }).catch(() => {})}>แชร์…</button>
-          </div>
+          <GiftShare link={link} text="มีเค้กมาส่ง 🎂" lineText="มีเค้กมาส่ง 🎂 อธิษฐานแล้วเป่าเทียนนะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลาที่เหลือ</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
-          <button className="text-sm underline" onClick={reset}>แต่งเค้กใหม่</button>
+          <button className="text-sm underline" disabled={!!busy} onClick={reset}>แต่งเค้กใหม่</button>
         </div>
       )}
 

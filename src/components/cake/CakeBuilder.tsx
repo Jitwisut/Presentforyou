@@ -12,9 +12,10 @@ import {
   normalizeCake, newCake, outlineCache, q, randomCake, tierLayout,
   type CakeDoc, type CakeShape, type SprinkleKind, type TipKind, type TopperKind,
 } from "@/lib/cake";
-import { saveGift, type GiftRow } from "@/lib/gifts";
-import { supabase, uploadMedia } from "@/lib/supabase";
+import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
+import { useGiftDraft } from "@/lib/useGiftDraft";
+import { GiftEditorPending } from "../GiftSendControls";
 import { resizeImage } from "@/lib/media";
 
 const CakeScene = dynamic(() => import("./CakeScene"), {
@@ -48,8 +49,6 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const past = useRef<CakeDoc[]>([]);
   const future = useRef<CakeDoc[]>([]);
   const [hist, setHist] = useState({ p: 0, f: 0 });
-  const [gift, setGift] = useState<GiftRow<CakeDoc> | null>(null);
-  const [ready, setReady] = useState(false);
   const [tip, setTip] = useState<{ tip: TipKind; color: string }>({ tip: "star", color: "#FFFFFF" });
   const [sprinkle, setSprinkle] = useState<SprinkleKind>("jimmies");
   const [topper, setTopper] = useState<{ kind: TopperKind; color?: string }>({ kind: "strawberry" });
@@ -58,10 +57,10 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
 
   /* ---------- history */
   const syncHist = () => setHist({ p: past.current.length, f: future.current.length });
-  const setLive = (d: CakeDoc) => {
+  const setLive = useCallback((d: CakeDoc) => {
     docRef.current = d;
     setDocState(d);
-  };
+  }, []);
   const commit = useCallback((d: CakeDoc) => {
     if (d === docRef.current) return;
     past.current.push(docRef.current);
@@ -103,39 +102,10 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
     setDocState(d);
   }, []);
 
-  /* ---------- load + autosave */
-  useEffect(() => {
-    (async () => {
-      if (editId) {
-        const { data } = await supabase().from("gifts").select("*").eq("id", editId).maybeSingle();
-        if (data) {
-          const g = data as GiftRow<CakeDoc>;
-          setLive(normalizeCake(g.payload));
-          setGift(g);
-          setStep(g.status === "sent" ? 3 : 0);
-        }
-      } else {
-        try {
-          const raw = localStorage.getItem(DRAFT_KEY);
-          if (raw) {
-            const d = JSON.parse(raw) as { doc: CakeDoc; giftId: string | null; step: number };
-            setLive(normalizeCake(d.doc));
-            setStep(Math.min(d.step ?? 0, 2));
-            if (d.giftId) {
-              const { data } = await supabase().from("gifts").select("*").eq("id", d.giftId).maybeSingle();
-              if (data) setGift(data as GiftRow<CakeDoc>);
-            }
-          }
-        } catch { /* fresh start */ }
-      }
-      setReady(true);
-    })();
-  }, [editId]);
-
-  useEffect(() => {
-    if (!ready || editId) return;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ doc, giftId: gift?.id ?? null, step }));
-  }, [doc, gift, step, ready, editId]);
+  const { gift, setGift, ready, loadError, save, startNew } = useGiftDraft({
+    key: DRAFT_KEY, type: "cake", path: "/cake", editId, doc, step, sentStep: 3, restore: setLive, setStep,
+    normalize: normalizeCake,
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -157,25 +127,21 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const persist = async (groupMode?: boolean) => {
     await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const d = docRef.current;
-    const row = await saveGift<CakeDoc>(gift?.id ?? null, "cake", d, {
+    return save(d, {
       sender_name: d.card.from.trim().slice(0, 60),
       recipient_name: d.card.to.trim().slice(0, 60),
       group_mode: groupMode ?? gift?.group_mode ?? false,
     });
-    setGift(row);
-    return row;
   };
 
-  const reset = () => {
-    localStorage.removeItem(DRAFT_KEY);
+  const reset = () => startNew(() => {
     past.current = [];
     future.current = [];
     syncHist();
     setLive(newCake());
-    setGift(null);
     setStep(0);
     setTab("cake");
-  };
+  });
 
   const tool: Tool =
     step !== 0 ? { type: "orbit" }
@@ -188,6 +154,8 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
 
   const pipePts = doc.piping.reduce((a, p) => a + p.pts.length / 2, 0);
   const sel = doc.toppers.find((t) => t.id === selTopper) ?? null;
+
+  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
   const stepNav = (
     <nav className="grid grid-cols-4 gap-2">

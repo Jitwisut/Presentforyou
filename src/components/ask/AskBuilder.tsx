@@ -11,9 +11,10 @@ import {
   newAsk, newPage, normalizeAsk, ticketAt, withTemplate,
   type AskDoc, type AskPage, type PageKind, type PropId,
 } from "@/lib/ask";
-import { saveGift, type GiftRow } from "@/lib/gifts";
-import { supabase, uploadMedia } from "@/lib/supabase";
+import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
+import { useGiftDraft } from "@/lib/useGiftDraft";
+import { GiftEditorPending } from "../GiftSendControls";
 import { resizeImage } from "@/lib/media";
 
 const BookScene = dynamic(() => import("./BookScene"), {
@@ -32,8 +33,6 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   const past = useRef<AskDoc[]>([]);
   const future = useRef<AskDoc[]>([]);
   const [hist, setHist] = useState({ p: 0, f: 0 });
-  const [gift, setGift] = useState<GiftRow<AskDoc> | null>(null);
-  const [ready, setReady] = useState(false);
   const [sel, setSel] = useState(0);
   const [view, setView] = useState(-1);
   const [picks, setPicks] = useState<Record<number, number[]>>({});
@@ -41,10 +40,10 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
 
   /* ---------- history */
   const syncHist = () => setHist({ p: past.current.length, f: future.current.length });
-  const setLive = (d: AskDoc) => {
+  const setLive = useCallback((d: AskDoc) => {
     docRef.current = d;
     setDocState(d);
-  };
+  }, []);
   const commit = useCallback((d: AskDoc) => {
     if (d === docRef.current) return;
     past.current.push(docRef.current);
@@ -77,39 +76,10 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   /** typing: one undo step per field focus, live updates while typing */
   const live = (fn: (d: AskDoc) => AskDoc) => setLive(fn(docRef.current));
 
-  /* ---------- load + autosave */
-  useEffect(() => {
-    (async () => {
-      if (editId) {
-        const { data } = await supabase().from("gifts").select("*").eq("id", editId).maybeSingle();
-        if (data && (data as GiftRow<AskDoc>).type === "ask") {
-          const g = data as GiftRow<AskDoc>;
-          setLive(normalizeAsk(g.payload));
-          setGift(g);
-          setStep(g.status === "sent" ? 5 : 0);
-        }
-      } else {
-        try {
-          const raw = localStorage.getItem(DRAFT_KEY);
-          if (raw) {
-            const d = JSON.parse(raw) as { doc: AskDoc; giftId: string | null; step: number };
-            setLive(normalizeAsk(d.doc));
-            setStep(Math.min(d.step ?? 0, 4));
-            if (d.giftId) {
-              const { data } = await supabase().from("gifts").select("*").eq("id", d.giftId).maybeSingle();
-              if (data) setGift(data as GiftRow<AskDoc>);
-            }
-          }
-        } catch { /* fresh start */ }
-      }
-      setReady(true);
-    })();
-  }, [editId]);
-
-  useEffect(() => {
-    if (!ready || editId) return;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ doc, giftId: gift?.id ?? null, step }));
-  }, [doc, gift, step, ready, editId]);
+  const { gift, setGift, ready, loadError, save, startNew } = useGiftDraft({
+    key: DRAFT_KEY, type: "ask", path: "/ask", editId, doc, step, sentStep: 5, restore: setLive, setStep,
+    normalize: normalizeAsk,
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -148,29 +118,27 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   const persist = async () => {
     await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const d = docRef.current;
-    const row = await saveGift<AskDoc>(gift?.id ?? null, "ask", d, {
+    return save(d, {
       sender_name: d.card.from.trim().slice(0, 60),
       recipient_name: d.card.to.trim().slice(0, 60),
       group_mode: false,
     });
-    setGift(row);
-    return row;
   };
 
-  const reset = () => {
-    localStorage.removeItem(DRAFT_KEY);
+  const reset = () => startNew(() => {
     past.current = [];
     future.current = [];
     syncHist();
     setLive(newAsk());
-    setGift(null);
     setStep(0);
     setSel(0);
     setView(-1);
-  };
+  });
 
   const setPage = (i: number, patch: Partial<AskPage>, typing = false) =>
     (typing ? live : update)((d) => ({ ...d, pages: d.pages.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
+
+  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
   const stepNav = (
     <nav className="grid grid-cols-6 gap-1.5">

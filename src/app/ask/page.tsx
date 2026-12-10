@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 export default async function AskPage({ searchParams }: PageProps<"/ask">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <AskBuilder editId={edit} />;
+  return <AskBuilder key={edit ?? "new"} editId={edit} />;
 }

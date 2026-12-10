@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 export default async function CakePage({ searchParams }: PageProps<"/cake">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <CakeBuilder editId={edit} />;
+  return <CakeBuilder key={edit ?? "new"} editId={edit} />;
 }

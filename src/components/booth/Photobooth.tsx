@@ -3,7 +3,6 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import StripEditor, { type Tool } from "./StripEditor";
@@ -13,10 +12,12 @@ import {
 } from "@/lib/strip";
 import { STICKERS, STICKER_PACKS, stickerDataUrl } from "@/lib/stickers";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
-import { giftUrl, joinUrl, saveErrorText, saveGift, sendGift, type GiftRow } from "@/lib/gifts";
+import { giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { useBoothRoom } from "@/lib/boothRoom";
 import { supabase, uploadMedia } from "@/lib/supabase";
 import { settleMedia } from "@/lib/mediaBusy";
+import { useGiftDraft } from "@/lib/useGiftDraft";
+import { GiftEditorPending, GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { resizeImage, shareOrDownload } from "@/lib/media";
 
 const BoothScene = dynamic(() => import("./BoothScene"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังจัดตู้…</div> });
@@ -46,14 +47,12 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const [item, setItem] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>({ kind: "select" });
   const [camera, setCamera] = useState(false);
-  const [gift, setGift] = useState<GiftRow<StripDoc> | null>(null);
-  const [ready, setReady] = useState(false);
 
   /* ---------- history */
-  const setLive = (d: StripDoc) => {
+  const setLive = useCallback((d: StripDoc) => {
     docRef.current = d;
     setDocState(d);
-  };
+  }, []);
   const commit = useCallback((d: StripDoc) => {
     past.current.push(docRef.current);
     if (past.current.length > 60) past.current.shift();
@@ -83,39 +82,10 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   };
   const update = (fn: (d: StripDoc) => StripDoc) => commit(fn(docRef.current));
 
-  /* ---------- load + autosave */
-  useEffect(() => {
-    (async () => {
-      if (editId) {
-        const { data } = await supabase().from("gifts").select("*").eq("id", editId).maybeSingle();
-        if (data) {
-          const g = data as GiftRow<StripDoc>;
-          setLive(g.payload);
-          setGift(g);
-          setStep(g.status === "sent" ? 3 : 1);
-        }
-      } else {
-        try {
-          const raw = localStorage.getItem(DRAFT_KEY);
-          if (raw) {
-            const d = JSON.parse(raw) as { doc: StripDoc; giftId: string | null; step: number };
-            setLive(d.doc);
-            setStep(Math.min(d.step, 2));
-            if (d.giftId) {
-              const { data } = await supabase().from("gifts").select("*").eq("id", d.giftId).maybeSingle();
-              if (data) setGift(data as GiftRow<StripDoc>);
-            }
-          }
-        } catch { /* fresh start */ }
-      }
-      setReady(true);
-    })();
-  }, [editId]);
-
-  useEffect(() => {
-    if (!ready || editId) return;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ doc: persistable(doc), giftId: gift?.id ?? null, step }));
-  }, [doc, gift, step, ready, editId]);
+  const { gift, setGift, ready, loadError, save, startNew } = useGiftDraft({
+    key: DRAFT_KEY, type: "photobooth", path: "/photobooth", editId, doc, step, sentStep: 3, restore: setLive, setStep,
+    editStep: 1, serialize: persistable,
+  });
 
   /* ---------- keyboard undo/redo */
   useEffect(() => {
@@ -142,7 +112,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
       future.current = future.current.map(swap);
       setLive(swap(docRef.current));
     } catch { /* stays local; retried on send */ }
-  }, [commit]);
+  }, [commit, setLive]);
 
   /** every photo must live in storage (not a local blob) before the gift row is saved */
   const uploadPending = async () => {
@@ -160,13 +130,11 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const persist = async (groupMode?: boolean) => {
     await settleMedia(); // a voice note still uploading must make it into the gift
     const d = await uploadPending();
-    const row = await saveGift<StripDoc>(gift?.id ?? null, "photobooth", d, {
+    return save(d, {
       sender_name: d.card.from.trim().slice(0, 60),
       recipient_name: d.card.to.trim().slice(0, 60),
       group_mode: groupMode ?? gift?.group_mode ?? false,
     });
-    setGift(row);
-    return row;
   };
   /** pull friends' shots into the strip (they stay attributed via `by`) */
   const pullFriends = async () => {
@@ -197,6 +165,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
       at = target + 1;
     }
   };
+
+  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
   const L = LAYOUT_BY_ID[doc.layout];
   const filled = doc.slots.filter((s) => s.photo).length;
@@ -520,15 +490,16 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             )}
 
             {step === 2 && <MessageStep doc={doc} update={update} />}
-            {step === 3 && <SendStep doc={doc} gift={gift} setGift={setGift} persist={persist} reset={() => {
-              localStorage.removeItem(DRAFT_KEY);
+            {step === 3 && <SendStep doc={doc} gift={gift} setGift={setGift} persist={persist} reset={() => startNew(() => {
               past.current = [];
               future.current = [];
               setLive(newStrip("candy"));
               syncHist();
-              setGift(null);
               setStep(0);
-            }} />}
+              setSlot(0);
+              setItem(null);
+              setTool({ kind: "select" });
+            })} />}
 
             <div className="flex justify-between gap-3 pt-2">
               <button className="btn btn-ghost" onClick={() => setStep((s) => s - 1)}>← ย้อน</button>
@@ -592,41 +563,10 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
   doc: StripDoc; gift: GiftRow<StripDoc> | null; setGift: (g: GiftRow<StripDoc>) => void;
   persist: () => Promise<GiftRow<StripDoc>>; reset: () => void;
 }) {
-  const [when, setWhen] = useState<"now" | "later">("now");
-  const [at, setAt] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [minLocal] = useState(() => {
-    const d = new Date(Date.now() + 5 * 60_000);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  });
+  const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
   const hasPhoto = doc.slots.some((s) => s.photo);
-
-  useEffect(() => {
-    if (link) QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#3B2F4A", light: "#FFFFFF" } }).then(setQr);
-  }, [link]);
-
-  const run = async (label: string, fn: () => Promise<void>) => {
-    setBusy(label);
-    setError(null);
-    try {
-      await fn();
-    } catch (e) {
-      console.error(e);
-      setError(saveErrorText(e));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const send = () => run("send", async () => {
-    const row = await persist();
-    setGift(await sendGift<StripDoc>(row.id, when === "later" && at ? new Date(at) : null));
-  });
 
   const exp = (kind: "png" | "story" | "video" | "wall") => run(kind, async () => {
     const d = mergeShots(doc, []);
@@ -640,22 +580,14 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
     }
   });
 
-  const lineShare = link ? `https://line.me/R/msg/text/?${encodeURIComponent(`ถ่ายรูปไว้ให้นะ 📸 ${link}`)}` : "#";
-
   return (
     <>
       <Title t={sent ? "ส่งแล้ว!" : "พร้อมส่ง"} d={sent ? undefined : "ส่งเป็นลิงก์ให้ผู้รับเห็นแถบรูปค่อย ๆ ออกมาจากตู้"} />
 
       {!sent && (
         <>
-          <Field label="ส่งเมื่อไหร่">
-            <div className="flex gap-2">
-              <button className="chip" aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
-              <button className="chip" aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
-            </div>
-            {when === "later" && <input type="datetime-local" className="field mt-2" min={minLocal} value={at} onChange={(e) => setAt(e.target.value)} />}
-          </Field>
-          <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy || (when === "later" && !at)} onClick={send}>
+          <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
+          <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy} onClick={send}>
             {busy === "send" ? "กำลังส่ง…" : !hasPhoto ? "ถ่ายหรือใส่รูปก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ"}
           </button>
         </>
@@ -663,22 +595,12 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
 
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr && <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />}
-          <div className="flex gap-2">
-            <input readOnly className="field text-sm" value={link} />
-            <button className="btn btn-primary shrink-0" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <a className="btn bg-[#06C755] text-white" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
-            <button className="btn btn-ghost" onClick={() => navigator.share?.({ url: link, text: "ถ่ายรูปไว้ให้นะ 📸" }).catch(() => {})}>แชร์…</button>
-          </div>
+          <GiftShare link={link} text="ถ่ายรูปไว้ให้นะ 📸" lineText="ถ่ายรูปไว้ให้นะ 📸" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
-          <Link href={`/g/${gift.slug}`} target="_blank" className="block text-sm underline">ดูแบบที่ผู้รับจะเห็น</Link>
-          <button className="text-sm underline" onClick={reset}>ถ่ายแถบใหม่</button>
+          <button className="text-sm underline" disabled={!!busy} onClick={reset}>ถ่ายแถบใหม่</button>
         </div>
       )}
 
@@ -703,7 +625,6 @@ function CoShoot({ gift, persist, pullFriends, hostName, activeSlot, filter, asp
 }) {
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [note, setNote] = useState("");
   const token = gift?.group_mode ? gift.group_token : null;
   const room = useBoothRoom(token, { name: hostName || "เจ้าของตู้", slot: activeSlot, host: true }, live && !!token);
@@ -735,10 +656,7 @@ function CoShoot({ gift, persist, pullFriends, hostName, activeSlot, filter, asp
         <button className="btn btn-ghost w-full" disabled={busy} onClick={invite}>{busy ? "กำลังสร้าง…" : "สร้างลิงก์ชวนเพื่อน"}</button>
       ) : (
         <>
-          <div className="flex gap-2">
-            <input readOnly className="field text-xs" value={joinUrl(token)} />
-            <button className="btn btn-ghost shrink-0 text-sm" onClick={async () => { await navigator.clipboard.writeText(joinUrl(token)); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
-          </div>
+          <GiftLinkField link={joinUrl(token)} label="ลิงก์ชวนเพื่อน" />
           <div className="flex flex-wrap gap-2">
             <button className="chip text-sm" onClick={async () => setNote(`ได้รูปจากเพื่อน ${await pullFriends()} รูป`)}>ดึงรูปจากเพื่อน</button>
             <button className="chip text-sm" aria-pressed={live} onClick={() => setLive((v) => !v)}>{live ? "ปิดห้องถ่ายพร้อมกัน" : "เปิดห้องถ่ายพร้อมกัน"}</button>

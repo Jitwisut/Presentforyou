@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import QRCode from "qrcode";
+import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
+import Header from "./Header";
+
+type When = "now" | "later";
+
+export function useGiftSend<P>(persist: () => Promise<GiftRow<P>>, setGift: (row: GiftRow<P>) => void) {
+  const [when, setWhen] = useState<When>("now");
+  const unlockField = useRef<HTMLInputElement>(null);
+  const inFlight = useRef(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (label: string, action: () => Promise<void>) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(label);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      console.error(e);
+      setError(saveErrorText(e));
+    } finally {
+      inFlight.current = false;
+      setBusy(null);
+    }
+  };
+
+  const send = () => run("send", async () => {
+    const unlock = when === "later" ? new Date(unlockField.current?.value ?? "") : null;
+    if (unlock && (!Number.isFinite(unlock.getTime()) || unlock.getTime() <= Date.now())) {
+      throw new Error("เลือกวันและเวลาเปิดในอนาคต");
+    }
+    const row = await persist();
+    if (row.status === "draft") setGift(await sendGift<P>(row.id, unlock));
+  });
+
+  return { when, setWhen, unlockField, busy, error, run, send };
+}
+
+export function GiftSchedule({ when, setWhen, unlockField, groupHint, disabled }: {
+  when: When;
+  setWhen: (when: When) => void;
+  unlockField: RefObject<HTMLInputElement | null>;
+  groupHint?: string;
+  disabled: boolean;
+}) {
+  const [minLocal] = useState(() => {
+    const d = new Date(Date.now() + 5 * 60_000);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  });
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-bold">ส่งเมื่อไหร่</h3>
+      <div className="flex gap-2">
+        <button className="chip" disabled={disabled} aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
+        <button className="chip" disabled={disabled} aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
+      </div>
+      <div className="mt-2" hidden={when !== "later"}>
+        <input ref={unlockField} type="datetime-local" aria-label="วันและเวลาเปิดของขวัญ" className="field" min={minLocal} disabled={disabled} />
+        <p className="mt-1 text-xs text-ink-soft">ผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupHint ? ` · ${groupHint}` : ""}</p>
+      </div>
+    </section>
+  );
+}
+
+export function GiftLinkField({ link, label, share }: { link: string; label: string; share?: { text: string; lineText: string } }) {
+  const field = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<"copied" | "select" | null>(null);
+  useEffect(() => {
+    if (status !== "copied") return;
+    const timer = setTimeout(() => setStatus(null), 1500);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus("copied");
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      setStatus("select");
+    }
+  };
+
+  const shareLink = async (text: string) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ url: link, text });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    await copy();
+  };
+
+  return (
+    <>
+      <div className="flex gap-2">
+        <input ref={field} aria-label={label} readOnly className="field min-w-0 text-sm" value={link} />
+        <button className={`btn shrink-0 ${share ? "btn-primary" : "btn-ghost"}`} onClick={copy}>{status === "copied" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+      </div>
+      {share && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <a className="btn bg-[#06C755] text-white" href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <button className="btn btn-ghost" onClick={() => shareLink(share.text)}>แชร์…</button>
+          </div>
+          <a className="block text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
+        </>
+      )}
+      {status === "select" && <p role="status" className="text-xs text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}
+    </>
+  );
+}
+
+export function GiftShare({ link, text, lineText }: { link: string; text: string; lineText: string }) {
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#3B2F4A", light: "#FFFFFF" } })
+      .then((image) => { if (active) setQr(image); })
+      .catch(() => { if (active) setQr(null); });
+    return () => { active = false; };
+  }, [link]);
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {qr && <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />}
+      <GiftLinkField link={link} label="ลิงก์สำหรับผู้รับ" share={{ text, lineText }} />
+    </>
+  );
+}
+
+export function GiftEditorPending({ error }: { error: string | null }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Header compact />
+      <div className="px-5 py-12 text-center text-sm text-ink-soft">
+        <p role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
+        {error && <Link href="/my" className="mt-3 inline-block underline">ของขวัญของฉัน</Link>}
+      </div>
+    </div>
+  );
+}

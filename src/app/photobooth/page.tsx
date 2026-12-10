@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 export default async function PhotoboothPage({ searchParams }: PageProps<"/photobooth">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <Photobooth editId={edit} />;
+  return <Photobooth key={edit ?? "new"} editId={edit} />;
 }
