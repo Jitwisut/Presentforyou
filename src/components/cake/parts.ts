@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  CAKE_FONTS, flavorOf, fillingOf, outline, outlineCache, radiusAt,
+  CAKE_FONTS, clampTop, flavorOf, fillingOf, outline, outlineCache, radiusAt,
   type BorderKind, type CakeDoc, type CakeShape, type CookieShape, type FontId, type TipKind, type TopperKind,
 } from "@/lib/cake";
 import type { Finish } from "../three/look";
@@ -24,6 +24,10 @@ function sphere(r: number, x = 0, y = 0, z = 0, seg = 16) {
 
 const BEVEL = 0.045;
 
+function tierBevel(shape: CakeShape, r: number) {
+  return shape === "round" || shape === "square" || shape === "heart" ? BEVEL : Math.min(BEVEL, r * 0.045);
+}
+
 /** One cake tier: the outline extruded upward, soft bevelled edges, base at y=0, top at y=h. */
 export function tierGeometry(shape: CakeShape, r: number, h: number) {
   // inset the outline along its normals (not radially) so that after the bevel grows it back out,
@@ -31,6 +35,7 @@ export function tierGeometry(shape: CakeShape, r: number, h: number) {
   const pts = outlineCache(shape);
   const n = pts.length;
   const s = new THREE.Shape();
+  const bevel = tierBevel(shape, r);
   for (let i = 0; i < n; i++) {
     const [px, pz] = pts[(i + n - 1) % n], [x, z] = pts[i], [nx, nz] = pts[(i + 1) % n];
     let tx = nx - px, tz = nz - pz;
@@ -40,16 +45,16 @@ export function tierGeometry(shape: CakeShape, r: number, h: number) {
     // outward normal of a counter-clockwise outline (x right, z toward viewer)
     let ox = tz, oz = -tx;
     if (ox * x + oz * z < 0) { ox = -ox; oz = -oz; }
-    const ix = x * r - ox * BEVEL, iz = z * r - oz * BEVEL;
+    const ix = x * r - ox * bevel, iz = z * r - oz * bevel;
     if (i) s.lineTo(ix, -iz);
     else s.moveTo(ix, -iz);
   }
   s.closePath();
   const g = new THREE.ExtrudeGeometry(s, {
-    depth: Math.max(0.05, h - BEVEL * 2), steps: 14, bevelEnabled: true, bevelThickness: BEVEL, bevelSize: BEVEL, bevelSegments: 4, curveSegments: 4,
+    depth: Math.max(0.05, h - bevel * 2), steps: 14, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 4,
   });
   g.rotateX(-Math.PI / 2);
-  g.translate(0, BEVEL, 0);
+  g.translate(0, bevel, 0);
   return creased(g, 0.5);
 }
 
@@ -166,10 +171,11 @@ export function dripGeometry(shape: CakeShape, r: number, h: number, seed = 7) {
     return [x * rad + ox * off, y, z * rad + oz * off, sh];
   };
   const top = h + 0.006;
+  const bevel = tierBevel(shape, r);
   rows.push((i) => P(i, 0, 0, top, 1));
   rows.push((i) => P(i, r * 0.5, 0, top, 1));
-  rows.push((i) => P(i, r, -0.05, top, 1));
-  rows.push((i) => P(i, r, -0.022, h + 0.004, 1));
+  rows.push((i) => P(i, r, -bevel - 0.005, top, 1));
+  rows.push((i) => P(i, r, -bevel * 0.49, h + 0.004, 1));
   rows.push((i) => P(i, r, -0.004, h - 0.01, 0.98));
   rows.push((i) => P(i, r, 0.007, h - 0.03, 0.96));
   const M = 12;
@@ -233,7 +239,8 @@ export interface TierInfo { r: number; y: number; h: number }
 /** World position + outward normal + tangent for a stored coordinate. */
 export function surface(shape: CakeShape, tier: TierInfo, face: 0 | 1, a: number, b: number) {
   if (face === 0) {
-    return { pos: new THREE.Vector3(a * tier.r, tier.y + tier.h, b * tier.r), normal: Y.clone(), tangent: new THREE.Vector3(1, 0, 0) };
+    const [u, v] = clampTop(shape, a, b, 0.04);
+    return { pos: new THREE.Vector3(u * tier.r, tier.y + tier.h, v * tier.r), normal: Y.clone(), tangent: new THREE.Vector3(1, 0, 0) };
   }
   const k = radiusAt(shape, a);
   const p = new THREE.Vector3(Math.cos(a) * k * tier.r, tier.y + b * tier.h, Math.sin(a) * k * tier.r);

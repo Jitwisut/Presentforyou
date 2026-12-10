@@ -5,7 +5,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  SPRINKLES, autoCandleSpots, outlineCache, radiusAt, tierLayout, TOPPER_BY_ID,
+  SPRINKLES, autoCandleSpots, clampTop, outlineCache, radiusAt, tierLayout, TOPPER_BY_ID,
   type CakeDoc, type CandleGift, type Piping, type Topper,
 } from "@/lib/cake";
 import { loadImage } from "@/lib/stripRender";
@@ -465,14 +465,15 @@ export default function CakeModel({
       const def = SPRINKLES.find((x) => x.id === s.kind) ?? SPRINKLES[0];
       const arr = by.get(s.kind) ?? [];
       for (let i = 0; i + 2 < s.pts.length; i += 3) {
-        const pos = new THREE.Vector3(s.pts[i] * tier.r, tier.y + tier.h + 0.002, s.pts[i + 1] * tier.r);
+        const [u, v] = clampTop(doc.shape, s.pts[i], s.pts[i + 1], 0.03);
+        const pos = new THREE.Vector3(u * tier.r, tier.y + tier.h + 0.002, v * tier.r);
         const m = new THREE.Matrix4().makeRotationY(s.pts[i + 2] * 2).setPosition(pos);
         arr.push({ m, color: def.colors[(i / 3 + si * 7) % def.colors.length] });
       }
       by.set(s.kind, arr);
     });
     return by;
-  }, [doc.sprinkles, draftSprinkles, deco]);
+  }, [doc.shape, doc.sprinkles, draftSprinkles, deco]);
 
   const candles = useMemo(() => (showCandles ? candleList(doc, friends) : []), [doc, friends, showCandles]);
   const topTier = deco[deco.length - 1];

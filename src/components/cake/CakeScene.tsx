@@ -7,7 +7,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import {
-  LIMITS, autoCandleSpots, clampTop, insideTop, outlineCache, q, tierLayout, uid,
+  LIMITS, autoCandleSpots, clampTop, insideTop, outlineCache, q, radiusAt, tierLayout, uid,
   type CakeDoc, type CandleGift, type Piping, type SprinkleKind, type SprinkleSpray, type TipKind, type TopperKind,
 } from "@/lib/cake";
 import { bowGeometry, paperTexture } from "../bouquet/geometry";
@@ -195,16 +195,17 @@ function CutMarker({ doc }: { doc: CakeDoc }) {
   const geo = useMemo(() => {
     const s = new THREE.Shape();
     s.moveTo(0, 0);
-    const R = top.r * 1.02;
-    for (let i = 0; i <= 12; i++) {
-      const a = CUT_ANGLES[0] + (i / 12) * (CUT_ANGLES[1] - CUT_ANGLES[0]);
-      s.lineTo(Math.cos(a) * R, -Math.sin(a) * R);
+    for (let i = 0; i <= 24; i++) {
+      const a = CUT_ANGLES[0] + (i / 24) * (CUT_ANGLES[1] - CUT_ANGLES[0]);
+      const r = radiusAt(doc.shape, a) * top.r * 0.94;
+      s.lineTo(Math.cos(a) * r, -Math.sin(a) * r);
     }
     s.closePath();
     const g = new THREE.ShapeGeometry(s);
     g.rotateX(-Math.PI / 2);
     return g;
-  }, [top.r]);
+  }, [doc.shape, top.r]);
+  useEffect(() => () => geo.dispose(), [geo]);
   const m = useRef<THREE.MeshBasicMaterial>(null);
   useFrame((st) => {
     if (m.current) m.current.opacity = 0.35 + Math.sin(st.clock.elapsedTime * 4) * 0.12;

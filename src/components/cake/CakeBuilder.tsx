@@ -9,8 +9,8 @@ import CakeSend from "./CakeSend";
 import {
   BOARD_COLORS, BORDERS, CAKE_BGS, CAKE_FONTS, CANDLES, COOKIE_SHAPES, CREAM_COLORS, DRIP_COLORS, FILLINGS, FLAVORS,
   FROST_STYLES, LIMITS, PIPE_COLORS, SHAPES, SIDES, SIZES, SPRINKLES, TEMPLATES, TIPS, TOPPERS, TOPPER_BY_ID,
-  normalizeCake, newCake, q, randomCake, tierLayout,
-  type CakeDoc, type SprinkleKind, type TipKind, type TopperKind,
+  normalizeCake, newCake, outlineCache, q, randomCake, tierLayout,
+  type CakeDoc, type CakeShape, type SprinkleKind, type TipKind, type TopperKind,
 } from "@/lib/cake";
 import { saveGift, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMedia } from "@/lib/supabase";
@@ -260,8 +260,8 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "cake" && (
               <>
                 <Title t="ร้านเค้กของคุณ" d="บีบนิด โรยหน่อย ใส่ใจเต็มที่" />
-                <Field label="ทรง">
-                  <Chips items={SHAPES} value={doc.shape} onPick={(shape) => update((d) => ({ ...d, shape }))} />
+                <Field label="ทรงเค้ก">
+                  <ShapePicker value={doc.shape} onPick={(shape) => update((d) => d.shape === shape ? d : { ...d, shape })} />
                 </Field>
                 <Field label="ขนาด">
                   <Chips items={SIZES} value={doc.size} onPick={(size) => update((d) => ({ ...d, size }))} />
@@ -621,6 +621,33 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <h3 className="mb-2 text-sm font-bold">{label}</h3>
       {children}
     </section>
+  );
+}
+
+// Match the editor's 3D outline, viewed from above with the front edge at the bottom.
+const shapeOptions = SHAPES.map((shape) => {
+  const points = outlineCache(shape.id).map(([x, z]) => `${(50 + x * 43).toFixed(1)}% ${(50 + z * 43).toFixed(1)}%`);
+  return { ...shape, clipPath: `polygon(${points.join(",")})` };
+});
+
+function ShapePicker({ value, onPick }: { value: CakeShape; onPick: (value: CakeShape) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4">
+      {shapeOptions.map(({ id, th, tint, clipPath }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          className={`flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-1.5 text-xs font-bold ${value === id ? "border-ink bg-ink text-white" : "border-ink/20 bg-white hover:border-ink hover:bg-lilac"}`}
+          onClick={() => onPick(id)}
+        >
+          <span aria-hidden="true" className="grid size-10 place-items-center" style={{ clipPath, background: "#493952" }}>
+            <span className="size-9" style={{ clipPath, background: tint }} />
+          </span>
+          {th}
+        </button>
+      ))}
+    </div>
   );
 }
 

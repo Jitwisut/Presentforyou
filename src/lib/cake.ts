@@ -2,8 +2,9 @@
 // Everything placed on the cake is stored in shape-normalised coordinates so it survives size/shape changes:
 //   top face  → (u, v) in [-1, 1], scaled by the tier's radius (v points toward the viewer, +z)
 //   side face → (angle θ in radians, height fraction 0..1)
+import { CAKE_SHAPES, contourPoint, type CakeShape } from "./cakeShapes";
 
-export type CakeShape = "round" | "square" | "heart";
+export type { CakeShape } from "./cakeShapes";
 export type CakeSize = "mini" | "1" | "2" | "3";
 export type FrostStyle = "smooth" | "naked" | "ombre" | "stripes";
 export type BorderKind = "none" | "shell" | "bead" | "star" | "rope" | "ruffle";
@@ -75,11 +76,7 @@ export interface CakeDoc {
 
 /* ------------------------------------------------------------------ catalogs */
 
-export const SHAPES: { id: CakeShape; th: string }[] = [
-  { id: "round", th: "กลม" },
-  { id: "square", th: "สี่เหลี่ยม" },
-  { id: "heart", th: "หัวใจ" },
-];
+export const SHAPES = CAKE_SHAPES;
 
 /** radius (world units) of the bottom tier */
 export const SIZES: { id: CakeSize; th: string; r: number }[] = [
@@ -213,28 +210,10 @@ export const LIMITS = { piping: 120, pipingPoints: 2400, sprinkles: 80, sprinkle
 
 /* ------------------------------------------------------------------ geometry helpers (pure math, shared by editor & scene) */
 
-function rawOutline(shape: CakeShape, n: number): [number, number][] {
-  const pts: [number, number][] = [];
-  for (let i = 0; i < n; i++) {
-    const t = (i / n) * Math.PI * 2;
-    if (shape === "round") pts.push([Math.cos(t), Math.sin(t)]);
-    else if (shape === "square") {
-      // rounded square (superellipse) so the frosting looks soft
-      const c = Math.cos(t), s = Math.sin(t), e = 2 / 8;
-      pts.push([Math.sign(c) * Math.pow(Math.abs(c), e) * 0.9, Math.sign(s) * Math.pow(Math.abs(s), e) * 0.9]);
-    } else {
-      // classic heart curve, lobes at the back (−z), point toward the viewer (+z)
-      const x = 16 * Math.pow(Math.sin(t), 3);
-      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      pts.push([x / 16.5, -(y + 2.5) / 16.5]);
-    }
-  }
-  return pts;
-}
-
 /** Normalised outline (radius ≈ 1) in the XZ plane, evenly spaced by arc length, counter-clockwise from above. */
 export function outline(shape: CakeShape, n = 96): [number, number][] {
-  const raw = rawOutline(shape, n * 24);
+  const samples = n * 24;
+  const raw = Array.from({ length: samples }, (_, i) => contourPoint(shape, i / samples));
   const cum = [0];
   for (let i = 1; i <= raw.length; i++) {
     const [ax, az] = raw[i - 1], [bx, bz] = raw[i % raw.length];
@@ -367,6 +346,7 @@ export function normalizeCake(p: Partial<CakeDoc> | null | undefined): CakeDoc {
   return {
     ...base,
     ...p,
+    shape: SHAPES.find(({ id }) => id === p.shape)?.id ?? base.shape,
     frost: { ...base.frost, ...p.frost },
     border: { ...base.border, ...p.border },
     side: { ...base.side, ...p.side },
