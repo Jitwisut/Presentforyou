@@ -16,6 +16,7 @@
     "@supabase/supabase-js": "^2.119.2",
     "next": "16.4.6",
     "postprocessing": "^6.39.6",
+    "promptpay-qr": "^0.5.0",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",

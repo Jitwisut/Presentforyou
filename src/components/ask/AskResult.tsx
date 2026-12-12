@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
+import { hasDatePreference, type AskPlan } from "@/lib/askPlans";
 import { supabase } from "@/lib/supabase";
 import { formatThaiDate, shareOrDownload } from "@/lib/media";
 
@@ -18,8 +19,8 @@ export interface AnswerRow {
 export const oneAnswer = (a: AnswerRow | AnswerRow[] | null | undefined) => (Array.isArray(a) ? a[0] ?? null : a ?? null);
 
 /** The sender's view of a บอกรัก answer: Yes + how hard they tried for No, how long they thought, quiz, clip. */
-export default function AskResult({ giftId, payload, answer, expiresAt, onClipGone }: {
-  giftId: string; payload: unknown; answer: AnswerRow | null; expiresAt: string | null; onClipGone: () => void;
+export default function AskResult({ giftId, plan, payload, answer, expiresAt, onClipGone }: {
+  giftId: string; plan?: AskPlan; payload: unknown; answer: AnswerRow | null; expiresAt: string | null; onClipGone: () => void;
 }) {
   const doc: AskDoc = normalizeAsk(payload as Partial<AskDoc>);
   const [clip, setClip] = useState<{ url: string } | null>(null);
@@ -35,8 +36,11 @@ export default function AskResult({ giftId, payload, answer, expiresAt, onClipGo
     );
   }
 
-  const quizPages = doc.pages.filter((p) => p.kind === "quiz" && p.quiz);
-  const right = quizPages.filter((p, i) => answer.quiz[i] === p.quiz!.answer).length;
+  const preference = hasDatePreference(doc, plan) ? doc.pages[1] : null;
+  const scores = doc.pages.filter(p => p.kind === "quiz" && p.quiz)
+    .map((p,i) => p === preference ? null : answer.quiz[i] === p.quiz!.answer)
+    .filter(value => value !== null);
+  const right = scores.filter(Boolean).length;
   const secs = Math.round(answer.think_ms / 1000);
   const expired = !!expiresAt && new Date(expiresAt).getTime() < now;
 
@@ -80,7 +84,7 @@ export default function AskResult({ giftId, payload, answer, expiresAt, onClipGo
           {answer.no_attempts ? `พยายามกด “${doc.question.no || "ไม่"}” ${answer.no_attempts} ครั้ง` : `ไม่แตะปุ่ม “${doc.question.no || "ไม่"}” เลย`}
         </span>
         <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">คิดอยู่ {secs < 60 ? `${secs} วินาที` : `${Math.floor(secs / 60)} นาที ${secs % 60} วินาที`}</span>
-        {quizPages.length > 0 && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">ควิซตอบถูกครั้งแรก {right}/{quizPages.length}</span>}
+        {scores.length > 0 && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">ควิซตอบถูกครั้งแรก {right}/{scores.length}</span>}
       </div>
       <p className="text-[11px] text-ink-soft">ตอบเมื่อ {formatThaiDate(answer.answered_at)}</p>
       {doc.ticket.on && (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import type { DollSceneHandle } from "./DollScene";
+import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import type { DollDoc } from "@/lib/doll";
 import { friendDolls, type FriendDoll } from "./friends";
 import { giftUrl, joinUrl, ownerContributions, type GiftRow } from "@/lib/gifts";
@@ -13,6 +14,8 @@ import { GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSend
 const DollReveal = dynamic(() => import("./DollReveal"), { ssr: false });
 
 interface Props {
+  preview: boolean;
+  setPreview: (open: boolean) => void;
   doc: DollDoc;
   gift: GiftRow<DollDoc> | null;
   setGift: (g: GiftRow<DollDoc>) => void;
@@ -21,9 +24,9 @@ interface Props {
   scene: React.RefObject<DollSceneHandle | null>;
 }
 
-export default function DollSend({ doc, gift, setGift, persist, reset, scene }: Props) {
+export default function DollSend({ preview, setPreview, doc, gift, setGift, persist, reset, scene }: Props) {
   const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
-  const [preview, setPreview] = useState(false);
+  const duration = isDollPlan(gift?.doll_plan) ? DOLL_PLANS[gift.doll_plan].duration : "ฟรี 24 ชม.";
   const [friends, setFriends] = useState<FriendDoll[]>([]);
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
@@ -54,7 +57,7 @@ export default function DollSend({ doc, gift, setGift, persist, reset, scene }: 
         {!sent && <p className="text-sm text-ink-soft">ผู้รับจะเห็นตุ๊กตาถูกถักขึ้นมาทีละแถว แต่งตัว แล้วบีบให้มันพูดได้</p>}
       </div>
 
-      <button className="btn btn-ghost w-full" onClick={() => setPreview(true)}>👀 ดูแบบที่ผู้รับจะเห็น</button>
+      <button className="btn btn-ghost w-full" onClick={() => setPreview(true)}>ดูแบบที่ผู้รับจะเห็น</button>
 
       {/* --- friends' minis */}
       {!sent && (
@@ -83,15 +86,15 @@ export default function DollSend({ doc, gift, setGift, persist, reset, scene }: 
 
       {!sent && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy} onClick={send}>
-          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ (ฟรี 24 ชม.)"}
+          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${duration})`}
         </button>
       )}
 
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
-          <GiftShare link={link} text="ถักตุ๊กตามาให้ 🧸" lineText="ถักตุ๊กตามาให้ 🧸 เปิดดูแล้วลองบีบมันนะ" />
+          <GiftShare link={link} text="ถักตุ๊กตามาให้" lineText="ถักตุ๊กตามาให้ เปิดดูแล้วลองบีบมันนะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
-          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
+          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
           <button className="text-sm underline" disabled={!!busy} onClick={reset}>ถักตัวใหม่</button>
@@ -107,7 +110,7 @@ export default function DollSend({ doc, gift, setGift, persist, reset, scene }: 
       </section>
 
       {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
-      <div className="sticker-sm bg-butter p-3 text-sm"><b>ลิงก์ยาวขึ้น 30 วัน / 1 ปี</b> — เร็ว ๆ นี้</div>
+      <div className="sticker-sm bg-butter p-3 text-sm"><b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้</div>
 
       {preview && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-paper">

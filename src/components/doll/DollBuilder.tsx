@@ -5,9 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { DollSceneHandle } from "./DollScene";
+import AnimalPicker from "./AnimalPicker";
+import { isDollPlan } from "@/lib/dollPlans";
+import type { GiftRow } from "@/lib/gifts";
 import DollSend from "./DollSend";
 import {
-  ANIMALS, BACKS, CHEEK_COLORS, DOLL_BGS, EYES, EYE_COLORS, GLASSES, HEADS, HOLDS, MOUTHS, NECKS, STUFFINGS, TEMPLATES, TOPS, YARN,
+  ANIMAL_BY_ID, POSES, BACKS, CHEEK_COLORS, DOLL_BGS, EYES, EYE_COLORS, GLASSES, HEADS, HOLDS, MOUTHS, NECKS, STUFFINGS, TEMPLATES, TOPS, YARN,
   newDoll, normalizeDoll, randomDoll, withAnimal,
   type DollDoc, type ItemDef,
 } from "@/lib/doll";
@@ -25,8 +28,8 @@ const DollScene = dynamic(() => import("./DollScene"), {
 const DRAFT_KEY = "pfy:doll-draft";
 const STEPS = ["ถักตุ๊กตา", "การ์ดและเสียง", "ส่ง"] as const;
 type Tab = "body" | "face" | "clothes" | "head" | "hold";
-const TABS: [Tab, string, string][] = [
-  ["body", "ตัว", "🧸"], ["face", "หน้า", "👀"], ["clothes", "เสื้อผ้า", "👕"], ["head", "หัว", "🎀"], ["hold", "ถือ/หลัง", "🎈"],
+const TABS: [Tab, string][] = [
+  ["body", "ตัว"], ["face", "หน้า"], ["clothes", "เสื้อผ้า"], ["head", "หัว"], ["hold", "ถือ/หลัง"],
 ];
 const HINT: Record<Tab, string> = {
   body: "เลือกตัวและสีไหมพรม · ลากเพื่อหมุนดูรอบตัว",
@@ -36,7 +39,15 @@ const HINT: Record<Tab, string> = {
   hold: "ของในอ้อมกอด และของบนหลัง",
 };
 
-export default function DollBuilder({ editId }: { editId?: string | null }) {
+function restoreDoll(payload: DollDoc, row: GiftRow<DollDoc> | null) {
+  const doc = normalizeDoll(payload);
+  if (row?.doll_plan !== "duo") doc.partner = null;
+  if (!isDollPlan(row?.doll_plan) && ANIMAL_BY_ID[doc.animal].feature) return withAnimal(doc, "bear");
+  return doc;
+}
+
+export default function DollBuilder({ editId, paymentsEnabled }: { editId?: string | null; paymentsEnabled: boolean }) {
+  const [preview, setPreview] = useState(false);
   const scene = useRef<DollSceneHandle | null>(null);
   const [step, setStep] = useState(0);
   const [tab, setTab] = useState<Tab>("body");
@@ -84,7 +95,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
 
   const { gift, setGift, ready, loadError, save, startNew } = useGiftDraft({
     key: DRAFT_KEY, type: "crochet", path: "/crochet", editId, doc, step, sentStep: 2, restore: setLive, setStep,
-    normalize: normalizeDoll,
+    normalize: restoreDoll,
   });
 
   useEffect(() => {
@@ -119,7 +130,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
     setTab("body");
   });
 
-  const keepWords = (d: DollDoc): DollDoc => ({ ...d, card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating, background: docRef.current.background });
+  const keepWords = (d: DollDoc): DollDoc => ({ ...d, name: docRef.current.name, partner: docRef.current.partner, partnerName: docRef.current.partnerName, card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating, background: docRef.current.background });
 
   if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
@@ -139,7 +150,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
       <Header compact />
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative h-[52dvh] min-h-[340px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
-          {ready && <DollScene handle={scene} doc={doc} className="h-full w-full" autoRotate={step === 2} />}
+          {ready && !(preview && step === 2) && <DollScene handle={scene} doc={doc} className="h-full w-full" autoRotate={step === 2} />}
           <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <div className="pointer-events-auto flex gap-1">
               <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>ย้อน</button>
@@ -156,7 +167,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
                   {TEMPLATES.map((t) => (
                     <button key={t.id} className="chip shrink-0 bg-white text-xs" onClick={() => commit(keepWords(t.make()))}>{t.th}</button>
                   ))}
-                  <button className="chip shrink-0 bg-butter text-xs" onClick={() => commit({ ...randomDoll(), card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating })}>🎲 สุ่ม</button>
+                  <button className="chip shrink-0 bg-butter text-xs" onClick={() => commit(keepWords(randomDoll(isDollPlan(gift?.doll_plan))))}>สุ่มชุดและตัว</button>
                 </div>
               )}
             </div>
@@ -168,9 +179,8 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {stepNav}
             {step === 0 && (
               <div className="flex gap-1 overflow-x-auto">
-                {TABS.map(([id, label, icon]) => (
+                {TABS.map(([id, label]) => (
                   <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 flex-1 flex-col items-center rounded-xl px-2 py-1 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
-                    <span className="text-base leading-5">{icon}</span>
                     {label}
                   </button>
                 ))}
@@ -183,15 +193,15 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "body" && (
               <>
                 <Title t="ถักตุ๊กตาของคุณ" d="ทุกตัวถักทีละห่วง ผู้รับจะได้ดูมันถูกถักขึ้นมาตอนเปิด" />
-                <Field label="ตัวอะไรดี">
-                  <div className="grid grid-cols-5 gap-2">
-                    {ANIMALS.map((a) => (
-                      <button key={a.id} className={`sticker-sm flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-bold ${doc.animal === a.id ? "bg-pink" : "bg-white"}`} onClick={() => update((d) => withAnimal(d, a.id))}>
-                        <span className="text-xl leading-6">{a.emoji}</span>
-                        {a.th}
-                      </button>
-                    ))}
+                <AnimalPicker doc={doc} update={update} gift={gift} setGift={setGift} persist={persist} enabled={paymentsEnabled} />
+                <Field label="ป้ายชื่อผ้า">
+                  <div className="flex gap-2">
+                    <input className="field min-w-0" maxLength={20} placeholder="ชื่อตุ๊กตา" value={doc.name} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, name: e.target.value })} />
+                    {doc.partner && <input className="field min-w-0" maxLength={20} placeholder="ชื่อตัวคู่" value={doc.partnerName} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, partnerName: e.target.value })} />}
                   </div>
+                </Field>
+                <Field label="ท่าทาง">
+                  <Chips items={POSES} value={doc.pose} onPick={pose => update(d => ({ ...d, pose }))} />
                 </Field>
                 <Field label="ยัดนุ่น">
                   <Chips items={STUFFINGS} value={doc.stuffing} onPick={(stuffing) => update((d) => ({ ...d, stuffing }))} />
@@ -217,7 +227,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
                 </Field>
                 <Field label="ปาก">
                   <Chips items={MOUTHS} value={doc.face.mouth} onPick={(mouth) => update((d) => ({ ...d, face: { ...d.face, mouth } }))} />
-                  {(doc.animal === "chick" || doc.animal === "penguin") && <p className="mt-1 text-xs text-ink-soft">ตัวนี้มีจะงอยปากแล้ว</p>}
+                  {(["chick","penguin","duck"].includes(doc.animal)) && <p className="mt-1 text-xs text-ink-soft">ตัวนี้มีจะงอยปากแล้ว</p>}
                 </Field>
                 <Field label="แก้ม">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -271,8 +281,8 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "hold" && (
               <>
                 <Title t="ของในอ้อมกอด" />
-                <Slot title="ถืออะไร" items={HOLDS} value={doc.hold.kind} color={doc.hold.color}
-                  onPick={(it) => update((d) => ({ ...d, hold: { kind: it.id, color: it.noColor || d.hold.kind === "none" ? it.color : d.hold.color } }))}
+                <Slot title="ถืออะไร" items={HOLDS} value={doc.pose === "hug" ? "heart" : doc.hold.kind} color={doc.hold.color}
+                  onPick={(it) => update((d) => ({ ...d, pose: d.pose === "hug" ? "sit" : d.pose, hold: { kind: it.id, color: it.noColor || d.hold.kind === "none" ? it.color : d.hold.color } }))}
                   onColor={(color) => update((d) => ({ ...d, hold: { ...d.hold, color } }))} />
                 <Slot title="บนหลัง" items={BACKS} value={doc.back.kind} color={doc.back.color}
                   onPick={(it) => update((d) => ({ ...d, back: { kind: it.id, color: d.back.kind === "none" ? it.color : d.back.color } }))}
@@ -291,7 +301,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
                 <button className="btn btn-primary" onClick={() => setStep(2)}>ต่อไป: ส่ง →</button>
               </div>
             )}
-            {step === 2 && <DollSend doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
+            {step === 2 && <DollSend preview={preview} setPreview={setPreview} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
           </div>
         </aside>
       </div>
@@ -387,7 +397,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Chips<T extends string>({ items, value, onPick }: { items: { id: T; th: string }[]; value: T; onPick: (v: T) => void }) {
+function Chips<T extends string>({ items, value, onPick }: { items: readonly { id: T; th: string }[]; value: T; onPick: (v: T) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((it) => (

@@ -5,7 +5,7 @@ import { OrbitControls, RoundedBox } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { BOOTH_BY_ID, type BoothId } from "@/lib/strip";
-import { Glow, Mat, StudioLights, useLowPower } from "../three/look";
+import { Glow, Mat, StudioLights, useSceneQuality } from "../three/look";
 import { BoothRoof, InstantCamera } from "./BoothDetails";
 import { PRINT_MS, type BoothPreviewProps } from "./BoothPreview";
 
@@ -221,7 +221,7 @@ function Studio({ onUnavailable }: { onUnavailable: () => void }) {
   }, [gl, onUnavailable]);
   // The studio environment uses a half-float render target.
   if (gl.extensions.has("EXT_color_buffer_float") || gl.extensions.has("EXT_color_buffer_half_float")) {
-    return <StudioLights strength={0.88} />;
+    return <StudioLights />;
   }
   return (
     <>
@@ -233,10 +233,11 @@ function Studio({ onUnavailable }: { onUnavailable: () => void }) {
 }
 
 export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProps & { onUnavailable: () => void }) {
-  const low = useLowPower();
+  const { ref, dpr } = useSceneQuality();
   return (
     <Canvas
-      dpr={[1, low ? 1.25 : 1.5]}
+      ref={ref}
+      dpr={dpr}
       flat
       camera={{ position: [0.5, 0.45, 6.2], fov: 38 }}
       gl={{ antialias: true, alpha: true, powerPreference: "default" }}

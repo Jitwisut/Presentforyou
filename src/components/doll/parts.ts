@@ -222,16 +222,36 @@ interface Shape {
 }
 
 const SHAPES: Record<AnimalId, Shape> = {
-  bear: { head: [0.6, 0.52, 0.54], body: [0.46, 0.86], eyes: { th: 0.02, ph: 0.36, s: 1 }, cheek: { th: -0.2, ph: 0.6 }, belly: 1, arms: "arm", feet: "leg" },
-  bunny: { head: [0.56, 0.5, 0.52], body: [0.44, 0.84], eyes: { th: 0.0, ph: 0.34, s: 1 }, cheek: { th: -0.2, ph: 0.56 }, belly: 0, arms: "arm", feet: "leg" },
-  cat: { head: [0.62, 0.5, 0.53], body: [0.44, 0.84], eyes: { th: 0.02, ph: 0.36, s: 1 }, cheek: { th: -0.2, ph: 0.6 }, belly: 0, arms: "arm", feet: "leg" },
+  panda: { head: [.62, .53, .54], body: [.51, .81], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg", limbAccent: true },
+  hamster: { head: [.65, .49, .51], body: [.5, .59], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1, arms: "arm", feet: "leg" },
+  cow: { head: [.61, .5, .54], body: [.45, .91], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg", limbAccent: true },
+  duck: { head: [.56, .45, .52], body: [.52, .69], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "wing", feet: "foot" },
+  seal: { head: [.6, .43, .54], body: [.54, .57], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1, arms: "flipper", feet: "leg" },
+  fox: { head: [.62, .45, .51], body: [.39, .84], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: .9, arms: "arm", feet: "leg" },
+  otter: { head: [.55, .43, .5], body: [.4, 1.01], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1.1, arms: "arm", feet: "leg" },
+  lion: { head: [.51, .48, .49], body: [.46, .83], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg" },
+  elephant: { head: [.59, .52, .54], body: [.52, .84], eyes: { th: .06, ph: .46, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg" },
+  giraffe: { head: [.48, .46, .47], body: [.39, 1.24], eyes: { th: .06, ph: .46, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg" },
+  deer: { head: [.51, .46, .49], body: [.38, .94], eyes: { th: .06, ph: .46, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: .84, arms: "arm", feet: "leg" },
+  koala: { head: [.61, .51, .53], body: [.46, .76], eyes: { th: .06, ph: .46, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1, arms: "arm", feet: "leg" },
+  hedgehog: { head: [.55, .46, .53], body: [.49, .72], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1, arms: "arm", feet: "leg" },
+  squirrel: { head: [.55, .47, .52], body: [.4, .78], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: .9, arms: "arm", feet: "leg" },
+  sloth: { head: [.58, .45, .51], body: [.43, .98], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1, arms: "arm", feet: "leg" },
+  turtle: { head: [.56, .43, .51], body: [.51, .69], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1.1, arms: "flipper", feet: "leg" },
+  octopus: { head: [.66, .58, .61], body: [.43, .36], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg" },
+  whale: { head: [.69, .45, .72], body: [.53, .42], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 1, arms: "flipper", feet: "leg" },
+  unicorn: { head: [.55, .5, .54], body: [.43, .89], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg" },
+  capybara: { head: [.57, .48, .57], body: [.51, .84], eyes: { th: .06, ph: .36, s: 1 }, cheek: { th: -.19, ph: .62 }, belly: 0, arms: "arm", feet: "leg" },
+  bear: { head: [0.6, 0.52, 0.54], body: [0.48, 0.8], eyes: { th: 0.02, ph: 0.36, s: 1 }, cheek: { th: -0.2, ph: 0.6 }, belly: 1, arms: "arm", feet: "leg" },
+  bunny: { head: [0.56, 0.5, 0.52], body: [0.39, 0.93], eyes: { th: 0.0, ph: 0.34, s: 1 }, cheek: { th: -0.2, ph: 0.56 }, belly: 0, arms: "arm", feet: "leg" },
+  cat: { head: [0.64, 0.46, 0.53], body: [0.44, 0.84], eyes: { th: 0.02, ph: 0.36, s: 1 }, cheek: { th: -0.2, ph: 0.6 }, belly: 0, arms: "arm", feet: "leg" },
   puppy: { head: [0.58, 0.52, 0.55], body: [0.46, 0.86], eyes: { th: 0.06, ph: 0.34, s: 1 }, cheek: { th: -0.18, ph: 0.6 }, belly: 0, arms: "arm", feet: "leg" },
-  frog: { head: [0.66, 0.44, 0.52], body: [0.48, 0.8], eyes: { th: 0, ph: 0, s: 1.1 }, cheek: { th: -0.18, ph: 0.62 }, belly: 1.05, arms: "arm", feet: "leg" },
-  chick: { head: [0.56, 0.52, 0.54], body: [0.5, 0.82], eyes: { th: 0.06, ph: 0.32, s: 0.9 }, cheek: { th: -0.16, ph: 0.56 }, belly: 0, arms: "wing", feet: "foot" },
-  piggy: { head: [0.6, 0.52, 0.54], body: [0.48, 0.84], eyes: { th: 0.12, ph: 0.36, s: 0.9 }, cheek: { th: -0.18, ph: 0.64 }, belly: 0, arms: "arm", feet: "leg" },
-  penguin: { head: [0.5, 0.46, 0.48], body: [0.52, 0.96], eyes: { th: 0.06, ph: 0.27, s: 0.9 }, cheek: { th: -0.16, ph: 0.48 }, belly: 1.25, arms: "flipper", feet: "foot" },
-  dino: { head: [0.54, 0.5, 0.54], body: [0.48, 0.88], eyes: { th: 0.16, ph: 0.4, s: 0.95 }, cheek: { th: -0.08, ph: 0.66 }, belly: 1.05, arms: "arm", feet: "leg" },
-  sheep: { head: [0.5, 0.5, 0.5], body: [0.48, 0.86], eyes: { th: -0.02, ph: 0.32, s: 0.9 }, cheek: { th: -0.22, ph: 0.54 }, belly: 0, arms: "arm", feet: "leg", limbAccent: true },
+  frog: { head: [0.66, 0.44, 0.52], body: [0.51, 0.67], eyes: { th: 0, ph: 0, s: 1.1 }, cheek: { th: -0.18, ph: 0.62 }, belly: 1.05, arms: "arm", feet: "leg" },
+  chick: { head: [0.56, 0.52, 0.54], body: [0.51, 0.62], eyes: { th: 0.06, ph: 0.32, s: 0.9 }, cheek: { th: -0.16, ph: 0.56 }, belly: 0, arms: "wing", feet: "foot" },
+  piggy: { head: [0.6, 0.52, 0.54], body: [0.54, 0.72], eyes: { th: 0.12, ph: 0.36, s: 0.9 }, cheek: { th: -0.18, ph: 0.64 }, belly: 0, arms: "arm", feet: "leg" },
+  penguin: { head: [0.5, 0.46, 0.48], body: [0.48, 1.02], eyes: { th: 0.06, ph: 0.27, s: 0.9 }, cheek: { th: -0.16, ph: 0.48 }, belly: 1.25, arms: "flipper", feet: "foot" },
+  dino: { head: [0.54, 0.5, 0.54], body: [0.5, 0.96], eyes: { th: 0.16, ph: 0.4, s: 0.95 }, cheek: { th: -0.08, ph: 0.66 }, belly: 1.05, arms: "arm", feet: "leg" },
+  sheep: { head: [0.5, 0.5, 0.5], body: [0.51, 0.77], eyes: { th: -0.02, ph: 0.32, s: 0.9 }, cheek: { th: -0.22, ph: 0.54 }, belly: 0, arms: "arm", feet: "leg", limbAccent: true },
 };
 
 const STUFF = { slim: 0.88, round: 1, chubby: 1.15 } as const;
@@ -271,7 +291,7 @@ export interface Rig {
   neckR: number;
   shoulder: [V3, V3];
   armQ: [THREE.Quaternion, THREE.Quaternion];
-  armL: number;
+  armL: [number, number];
   armR: number;
   hip: [V3, V3];
   legQ: [THREE.Quaternion, THREE.Quaternion];
@@ -282,7 +302,7 @@ export interface Rig {
   holding: boolean;
 }
 
-export function makeRig(d: DollDoc): Rig {
+export function makeRig(d: DollDoc, side = 0): Rig {
   const shape = SHAPES[d.animal];
   const k = STUFF[d.stuffing];
   const R = shape.body[0] * k, H = shape.body[1] * (0.96 + (k - 1) * 0.3);
@@ -290,6 +310,11 @@ export function makeRig(d: DollDoc): Rig {
   const [hx, hy, hz] = shape.head;
   const head: Ell = { c: V(0, H + hy * hk * 0.72, 0.02), r: V(hx * hk, hy * hk, hz * hk) };
   const profile = bodyProfile(R, H);
+  if (d.animal === "giraffe") {
+    for (const point of profile) if (point[1] > H * .44) {
+      point[0] = Math.min(point[0], R * Math.max(.44, 1 - (point[1] / H - .44) * 2.35));
+    }
+  }
   const neckY = H - 0.06;
   const headRAt = (y: number) => {
     const t = (y - head.c.y) / head.r.y;
@@ -299,24 +324,36 @@ export function makeRig(d: DollDoc): Rig {
   const holding = d.hold.kind !== "none";
   const sy = H * 0.76;
   const sx = radiusAt(profile, sy) * 0.86;
-  const armL = shape.arms === "wing" ? 0.22 : 0.3 * (0.95 + (k - 1) * 0.4), armR = 0.1 * hk;
+  const length = d.animal === "sloth" ? .55 : d.animal === "hamster" ? .18 : shape.arms === "wing" ? 0.22 : 0.3 * (0.95 + (k - 1) * 0.4), armR = 0.1 * hk;
   // arms hang down and out; holding something they come forward and in
   const fwd = holding ? -1.05 : -0.22, out = holding ? 0.2 : 0.42;
   const armQ: [THREE.Quaternion, THREE.Quaternion] = [
     new THREE.Quaternion().setFromEuler(E(fwd, 0, -out)),
     new THREE.Quaternion().setFromEuler(E(fwd, 0, out)),
   ];
+  const armL: [number, number] = [length, length];
+  const shoulder: [V3, V3] = [V(-sx, sy, .02), V(sx, sy, .02)];
+  for (const i of [0, 1] as const) {
+    const sign = i === 0 ? -1 : 1;
+    const pair = side === -sign && d.pose !== "nap" && !holding;
+    if (!pair && !holding) continue;
+    const target = pair ? V(sign * .63, .43, .29) : V(sign * .205, H * .53, R + .09);
+    const delta = target.sub(shoulder[i]);
+    armL[i] = delta.length();
+    armQ[i].setFromUnitVectors(V(0, -1, 0), delta.normalize());
+  }
   const legR = 0.125 * hk, legL = shape.feet === "foot" ? 0.06 : 0.27 * (0.95 + (k - 1) * 0.3);
-  const hipY = legR + 0.02;
+  const standing = d.pose === "stand";
+  const hipY = standing ? .1 : legR + 0.02;
   const hx2 = R * 0.42;
   const hip: [V3, V3] = [V(-hx2, hipY, R * 0.42), V(hx2, hipY, R * 0.42)];
   const legQ: [THREE.Quaternion, THREE.Quaternion] = [
-    new THREE.Quaternion().setFromEuler(E(-Math.PI / 2 + 0.08, -0.32, 0, "YXZ")),
-    new THREE.Quaternion().setFromEuler(E(-Math.PI / 2 + 0.08, 0.32, 0, "YXZ")),
+    new THREE.Quaternion().setFromEuler(E(standing ? -.13 : -Math.PI / 2 + 0.08, -0.32, 0, "YXZ")),
+    new THREE.Quaternion().setFromEuler(E(standing ? -.13 : -Math.PI / 2 + 0.08, 0.32, 0, "YXZ")),
   ];
   return {
     shape, profile, R, H, head, neckY, neckR,
-    shoulder: [V(-sx, sy, 0.02), V(sx, sy, 0.02)],
+    shoulder,
     armQ, armL, armR, hip, legQ, legL, legR, holding,
     outline: (y) => Math.max(radiusAt(profile, Math.min(H, Math.max(0, y))) * (y <= H ? 1 : 0), headRAt(y)),
   };
@@ -324,7 +361,7 @@ export function makeRig(d: DollDoc): Rig {
 
 /** Where a held item sits (in front of the tummy, between the paws). */
 export function holdAnchor(rig: Rig) {
-  const y = rig.H * 0.42;
+  const y = rig.H * .53;
   return V(0, y, radiusAt(rig.profile, y) + 0.1);
 }
 
@@ -393,12 +430,36 @@ function eyes(b: Bucket, d: DollDoc, rig: Rig, mini: boolean) {
 function snout(b: Bucket, d: DollDoc, rig: Rig): { surf: Ell; mouthTh: number; noseTh: number } {
   const e = rig.head;
   switch (d.animal) {
+    case "duck":
+      for (const offset of [-.21, -.11]) b.add("yarn", ellipsoid(.177, .048, .15), d.accent, M(onEll(e, offset, 0).p));
+      return { surf: e, mouthTh: -.4, noseTh: -.1 };
+    case "koala":
+      b.add("felt", blob(.094, .129, .067), THREAD, M(onEll(e, -.1, 0).p));
+      return { surf: e, mouthTh: -.39, noseTh: -.1 };
+    case "cow":
+    case "unicorn":
+    case "giraffe":
+    case "capybara": {
+      const surf = { c: onEll(e, -.27, 0, -.049).p, r: V(.246, .152, .145) };
+      b.add("yarn", ellipsoid(.246, .152, .145), d.animal === "capybara" ? d.accent : "#FFB6AE", M(surf.c));
+      for (const side of [-1, 1]) b.add("felt", blob(.022, .03, .014), THREAD, M(onEll(surf, .32, side * .37).p));
+      return { surf, mouthTh: -.13, noseTh: .32 };
+    }
+    case "panda":
+    case "sloth":
+    case "hedgehog":
     case "bear":
+    case "deer":
+    case "fox":
+    case "otter":
+    case "squirrel":
+    case "seal":
+    case "lion":
     case "puppy": {
       const big = d.animal === "puppy" ? 1.15 : 1;
       const at = onEll(e, -0.3, 0, -0.07);
       const r = V(0.19 * big, 0.14 * big, 0.13 * big);
-      b.add("yarn", ellipsoid(r.x, r.y, r.z, 20, 10), d.accent, M(at.p));
+      b.add("yarn", ellipsoid(r.x, r.y, r.z, 20, 10), ["panda","lion","sloth","hedgehog"].includes(d.animal) ? "#FFF4E0" : d.accent, M(at.p));
       const surf = { c: at.p, r };
       const nose = onEll(surf, 0.35, 0, -0.005);
       b.add("gloss", blob(0.055 * big, 0.04 * big, 0.03), "#3A2A30", M(nose.p, faceQ(nose.n)));
@@ -424,6 +485,7 @@ function snout(b: Bucket, d: DollDoc, rig: Rig): { surf: Ell; mouthTh: number; n
       }
       return { surf, mouthTh: -0.1, noseTh: 0.3 };
     }
+    case "hamster":
     case "cat":
     case "bunny":
     case "sheep": {
@@ -451,7 +513,7 @@ function snout(b: Bucket, d: DollDoc, rig: Rig): { surf: Ell; mouthTh: number; n
 
 function mouth(b: Bucket, d: DollDoc, s: { surf: Ell; mouthTh: number }, mini: boolean) {
   const kind = mini ? "smile" : d.face.mouth;
-  if (kind === "none" || d.animal === "chick" || d.animal === "penguin") return;
+  if (kind === "none" || d.animal === "duck" || d.animal === "elephant" || d.animal === "chick" || d.animal === "penguin") return;
   const e = s.surf, th = s.mouthTh;
   const w = 0.13 / Math.max(0.12, e.r.x) * (d.animal === "frog" ? 1.8 : 1);
   if (kind === "smile" || kind === "tongue") stitchLine(b, e, arc(th, 0, w, -0.035), THREAD);
@@ -480,7 +542,7 @@ function ears(b: Bucket, d: DollDoc, rig: Rig) {
     switch (d.animal) {
       case "bear": {
         // round ears up on the crown so they break the head's silhouette
-        const at = onEll(e, 0.86, s * 0.8, -0.02 + lift);
+        const at = onEll(e, 0.77, s * 1.22, .063 + lift);
         const q = faceQ(at.n.clone().lerp(FWD, 0.55).normalize());
         b.add("yarn", ellipsoid(0.16, 0.15, 0.07, 20, 10), d.color, M(at.p, q));
         b.add("yarn", ellipsoid(0.085, 0.085, 0.03, 16, 6), d.accent, M(at.p, q).multiply(M(V(0, -0.01, 0.045))));
@@ -493,17 +555,19 @@ function ears(b: Bucket, d: DollDoc, rig: Rig) {
         b.add("yarn", ellipsoid(0.055, 0.21, 0.02, 14, 10), d.accent, m.clone().multiply(M(V(0, -0.02, 0.042))));
         break;
       }
+      case "unicorn":
+      case "fox":
       case "cat":
       case "piggy": {
         const pig = d.animal === "piggy";
         // cones only rise until their base meets the head, so they never float before the hat pops on
-        const at = onEll(e, pig ? 0.6 : 0.7, s * (pig ? 0.6 : 0.5), -0.04 + lift * 0.7);
-        const g = cone(pig ? 0.13 : 0.15, pig ? 0.19 : 0.24, 0.12);
+        const at = onEll(e, pig ? 0.55 : 0.67, s * (pig ? 1.1 : .94), -.015 + lift * 0.7);
+        const g = cone(pig ? 0.13 : 0.15, pig ? .23 : .32, 0.12);
         g.scale(1, 1, 0.5);
         const q = faceQ(FWD, at.n.clone().lerp(UP, 0.4).normalize());
         const m = M(at.p, q).multiply(M(ZERO, E(pig ? 0.55 : 0, 0, 0)));
         b.add("yarn", g, d.color, m);
-        const inner = cone(pig ? 0.08 : 0.09, pig ? 0.12 : 0.16, 0.1);
+        const inner = cone(pig ? 0.08 : 0.09, pig ? .155 : .22, 0.1);
         inner.scale(1, 1, 0.3);
         b.add("yarn", inner, d.accent, m.clone().multiply(M(V(0, 0.015, 0.03))));
         break;
@@ -511,7 +575,7 @@ function ears(b: Bucket, d: DollDoc, rig: Rig) {
       case "puppy": {
         // floppy: top tucked into the upper side of the head, hanging down and flaring out
         const at = onEll(e, 0.02, s * 1.42, 0.05);
-        const m = M(at.p.clone().add(V(0, -0.03, -0.02)), E(0.12, s * 1.35, s * 0.42, "ZYX"));
+        const m = M(at.p.clone().add(V(0, -0.03, -0.02)), E(0.12, s * .57, s * 0.42, "ZYX"));
         b.add("yarn", ellipsoid(0.13, 0.3, 0.055, 18, 12), d.accent, m);
         break;
       }
@@ -532,7 +596,7 @@ function ears(b: Bucket, d: DollDoc, rig: Rig) {
   }
   if (d.animal === "chick") {
     for (const [p, t] of [[0, 0], [-0.08, -0.35], [0.08, 0.35]] as const) {
-      const at = onEll(e, 1.3, p, -0.02);
+      const at = onEll(e, 1.3, p, .028);
       b.add("yarn", ellipsoid(0.03, 0.1, 0.03, 10, 8), d.color, M(at.p.clone().add(V(0, 0.07, 0)), E(0, 0, t)));
     }
   }
@@ -553,14 +617,198 @@ function ears(b: Bucket, d: DollDoc, rig: Rig) {
   }
 }
 
+// Small embroidered details follow the head surface even when stuffing changes.
+function speciesDetails(b: Bucket, d: DollDoc, rig: Rig, moving: Bucket) {
+  const { head: e, H, R } = rig;
+  const { color: c, accent: a, animal: id } = d;
+  const cream = "#FFF3D8", pink = "#FFABB5", dark = "#523745";
+  const ball = (p: V3, x: number, y: number, z: number, color: string, roll = 0) =>
+    b.add("yarn", ellipsoid(x, y, z, 16, 10), color, M(p, E(0, 0, roll)));
+  const mark = (th: number, ph: number, x: number, y: number, color: string, roll = 0) => {
+    const { p, n } = onEll(e, th, ph, -0.009);
+    b.add("felt", blob(x, y, .023, 14), color, M(p, faceQ(n)).multiply(M(ZERO, E(0, 0, roll))));
+  };
+  const cord = (points: V3[], width: number, color: string) => {
+    b.add("yarn", tube(points, width, { seg: 14 }), color);
+    ball(points[points.length - 1], width, width, width, color);
+  };
+  const at = (x: number, y: number, z = 0) => e.c.clone().add(V(x, y, z));
+  const leaf = (p: V3, roll: number) => ball(p, .044, .096, .026, "#76B898", roll);
+  const blossom = (p: V3) => {
+    for (let j = 0; j < 5; j++) {
+      const t = j * Math.PI * .4;
+      ball(p.clone().add(V(.048 * Math.cos(t), .048 * Math.sin(t), 0)), .039, .039, .029, pink);
+    }
+    ball(p.clone().add(V(0, 0, .03)), .034, .034, .028, "#FFDA77");
+  };
+  for (const s of [-1, 1]) {
+    const side = (x: number, y: number, z = 0) => at(s * x, y, z);
+    const ear = (x: number, y: number, w: number, h: number, col: string, inner: string, tilt = .36) => {
+      ball(side(x, y), w, h, .105, col, -s * tilt);
+      ball(side(x, y, .07), w * .64, h * .68, .05, inner, -s * tilt);
+    };
+    switch (id) {
+      case "panda":
+        ear(.42, .39, .18, .18, a, "#786472");
+        mark(.06, s * .38, .146, .167, a, s * .5);
+        break;
+      case "hamster":
+        ear(.43, .34, .143, .14, c, pink);
+        ball(side(.34, -.16, .32), .205, .19, .135, a);
+        break;
+      case "cow":
+      case "giraffe":
+      case "deer": {
+        ear(e.r.x, .21, .094, .19, c, id === "cow" ? a : pink, 1.12);
+        const horn = id === "cow" ? "#F5CB87" : "#965F47";
+        cord([side(.19, .35), side(.22, .49), side(.25, id === "cow" ? .56 : .65)], .044, horn);
+        if (id === "giraffe") {
+          ball(side(.25, .65), .078, .078, .078, a);
+          for (let j = 0; j < 4; j++) {
+            const y = H * (.38 + .15 * j), r = radiusAt(rig.profile, y);
+            ball(V(s * r * .69, y, r * .65), .078, .068, .046, a);
+          }
+          mark(.45, s * .62, .074, .07, a);
+        } else if (id === "deer") {
+          cord([side(.22, .51), side(.36, .55), side(.4, .62)], .036, horn);
+          for (let j = 0; j < 3; j++) mark(.36 + j * .105, s * (.58 - j * .1), .022, .032, cream);
+          if (s === 1) blossom(side(.31, .42, .15));
+        } else mark(.43, s * (s > 0 ? .7 : 1.3), .14, .12, a);
+        break;
+      }
+      case "fox":
+        mark(-.25, s * .34, .19, .093, a, s * .44);
+        break;
+      case "otter":
+        ear(.5, .18, .091, .096, c, a);
+        for (const t of [-.2, -.28]) stitchLine(b, e, [[t, s * .38], [t, s * .73]], dark, .006);
+        break;
+      case "lion": ear(.4, .36, .115, .115, c, pink); break;
+      case "elephant": ear(.61, .04, .276, .35, c, a, .16);
+        ball(side(.145, -.24, .51), .045, .11, .05, cream, s * .28); break;
+      case "koala":
+        ball(side(.55,.29), .255,.245,.156,c);
+        ball(side(.55, .29, .145), .152, .16, .094, a);
+        break;
+      case "hedgehog": ear(.397, .24, .105, .1, c, pink); break;
+      case "squirrel":
+        ear(.35, .365, .103, .175, c, a);
+        mark(.5, s * .19, .034, .14, a, -s * .2);
+        break;
+      case "sloth":
+        mark(.035, s * .44, .183, .09, "#85503E", -s * .32);
+        break;
+      case "turtle":
+        for (let j = 0; j < 3; j++) mark(.26 + .14 * j, s * (.64 - j * .14), .038, .039, "#58A78C");
+        break;
+      case "seal":
+      case "whale":
+        if (id === "seal") for (const t of [-.15, -.24]) stitchLine(b, e, [[t, s * .33], [t, s * .77]], dark, .007);
+        break;
+      case "capybara": ear(.36, .364, .091, .106, c, a); break;
+    }
+  }
+  // Keep tails, the trunk and the little props on their own pivot.
+  const fixed = b;
+  if (["fox","otter","elephant","squirrel","whale","capybara","koala","sloth"].includes(id)) b = moving;
+  switch (id) {
+    case "fox":
+      ball(V(.53, .46, -.34), .193, .433, .185, c, -.69);
+      ball(V(.76, .72, -.34), .142, .21, .144, a, -.69);
+      break;
+    case "otter":
+      if (d.hold.kind === "none") {
+        for (let j = -2; j <= 2; j++) ball(V(j * .05, .41, R + .055), .049, .117, .052, pink, -j * .28);
+        ball(V(0, .34, R + .11), .048, .048, .048, cream);
+      }
+      break;
+    case "lion":
+      for (let j = 0; j < 15; j++) {
+        const t = j * 2 * Math.PI / 15;
+        ball(at(.56 * Math.cos(t), .526 * Math.sin(t), .02), .165, .166, .17, j % 3 ? a : "#E48C43");
+      }
+      cord([V(0, .25, -.32), V(.48, .12, -.4), V(.66, .32, -.31)], .037, c);
+      ball(V(.66, .32, -.31), .092, .116, .09, a);
+      break;
+    case "elephant":
+      cord([at(0, -.05, .48), at(0, -.21, .64), at(.035, -.37, .71), at(.14, -.32, .78)], .089, c);
+      ball(at(.14, -.32, .85), .048, .041, .018, a);
+      break;
+    case "koala":
+    case "sloth":
+      cord([V(-.22, H * .37, R), V(-.32, H * .53, R), V(-.42, H * .7, R)], .013, "#529472");
+      leaf(V(-.44, H * .63, R), .94);
+      leaf(V(-.338, H * .67, R), -.44);
+      break;
+    case "hedgehog":
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 11; i++) {
+        const { p, n } = onEll(e, -.6 + i * .32, 1.38 + j * .84, -.066);
+        b.add("yarn", cone(.109, .22, .36), (i+j)%2 ? "#955F48" : c, M(p, alignY(n)));
+      }
+      break;
+    case "squirrel":
+      cord([V(0, .27, -.36), V(.58, .26, -.5), V(.76, .78, -.48), V(.62, 1, -.43), V(.52, .84, -.42)], .16, c);
+      b = fixed;
+      if (d.hold.kind === "none") {
+        ball(V(0, .31, R + .05), .116, .14, .12, "#DF985E");
+        ball(V(0, .4, R + .05), .14, .066, .14, "#795042");
+      }
+      break;
+    case "turtle":
+      ball(V(0, .419, -.303), .594, .514, .318, "#387B68");
+      for (let i = 0; i < 8; i++) {
+        const t = i * Math.PI / 4;
+        ball(V(.394 * Math.cos(t), .42 + .35 * Math.sin(t), -.51), .148, .14, .072, c);
+      }
+      blossom(V(0, .43, -.64));
+      break;
+    case "octopus":
+      for (let j = 0; j < 8; j++) {
+        const t = j * Math.PI / 4, end = V(.69 * Math.cos(t), .149, .69 * Math.sin(t));
+        cord([V(.16 * Math.cos(t), .21, .16 * Math.sin(t)), V(.47 * Math.cos(t + .22), .117, .47 * Math.sin(t + .22)), end], .115, c);
+        ball(end.clone().add(V(0, .085, 0)), .064, .044, .064, a);
+      }
+      blossom(at(.43, .37, .28));
+      break;
+    case "whale":
+      if (d.head.kind === "none") for (const s of [-1, 1]) {
+        cord([at(0, .42), at(.056 * s, .625), at(.187 * s, .603)], .032, "#69CDE1");
+        ball(at(.22 * s, .564), .048, .06, .049, a);
+      }
+      break;
+    case "unicorn": {
+      const rainbow = ["#F692B7","#FFC580","#91DBCB","#B49BE6"];
+      for (let i = 0; i < 8; i++) {
+        ball(at(-.24 + i * .061, .443 - .017 * Math.abs(i-4), .166 - .1 * i), .12, .128, .14, rainbow[i%4]);
+        ball(V(.22 + .039 * i, .27, -.46), .077, .237, .087, rainbow[i%4], -.53);
+      }
+      const horn = onEll(e, .93, 0).p;
+      b.add("yarn", cone(.097, .354, .08), "#FFCF70", M(horn, E(.27, 0, 0)));
+      for (let j = 0; j < 4; j++) b.add("metal", ring(.085 - j * .017, .013), cream, M(horn.clone().add(V(0, .04 + j * .062, .013 + j * .017)), E(.27, 0, 0)));
+      break;
+    }
+    case "capybara":
+      if (d.head.kind === "none") {
+        ball(at(0, .597), .146, .133, .143, "#FF942F");
+        leaf(at(.062, .741), -1.18);
+      }
+      break;
+  }
+}
+
 function bodyAndLimbs(b: Bucket, d: DollDoc, rig: Rig, mini: boolean) {
   const sh = rig.shape;
   const limb = sh.limbAccent ? d.accent : d.color;
   // body + head
   b.add("yarn", lathe(rig.profile, { seg: 36, rows: 26 }), d.color);
-  const headColor = d.animal === "sheep" ? d.accent : d.color;
+  const headColor = ["sheep","hedgehog","sloth"].includes(d.animal) ? d.accent : d.color;
   b.add("yarn", ellipsoid(rig.head.r.x, rig.head.r.y, rig.head.r.z, 40, 26), headColor, M(rig.head.c));
 
+  if (d.animal === "whale" || d.animal === "seal") {
+    const tail = V(.89, .29, -.33);
+    b.add("yarn", tube([V(.1,.24,0), V(.52,.164,-.26), tail], .15), d.color);
+    for (const s of [-1,1]) b.add("yarn", ellipsoid(.114,.269,.066), d.color, M(tail.clone().add(V(.128*s,.152,0)), E(0,0,-s*.84)));
+  }
   // belly patch / penguin's face mask
   if (sh.belly) {
     const y = rig.H * 0.42;
@@ -575,12 +823,13 @@ function bodyAndLimbs(b: Bucket, d: DollDoc, rig: Rig, mini: boolean) {
     }
   }
 
+  if (d.animal === "octopus") return;
   // arms / wings / flippers
   for (const i of [0, 1] as const) {
     const s = i === 0 ? -1 : 1;
     const m = M(rig.shoulder[i], rig.armQ[i]);
-    if (sh.arms === "arm") {
-      b.add("yarn", capsule(rig.armL, rig.armR * 1.05, rig.armR * 0.9), limb, m);
+    if (sh.arms === "arm" || rig.armL[i] > .32) {
+      b.add("yarn", capsule(rig.armL[i], rig.armR * 1.05, rig.armR * 0.9), limb, m);
     } else {
       const g = ellipsoid(0.13, sh.arms === "wing" ? 0.18 : 0.26, 0.05, 16, 10);
       g.translate(0, sh.arms === "wing" ? -0.12 : -0.2, 0);
@@ -588,6 +837,7 @@ function bodyAndLimbs(b: Bucket, d: DollDoc, rig: Rig, mini: boolean) {
     }
   }
 
+  if (["seal","whale"].includes(d.animal)) return;
   // legs (sitting, pointing forward) or flat feet
   for (const i of [0, 1] as const) {
     if (sh.feet === "leg") {
@@ -674,7 +924,7 @@ function sleeves(b: Bucket, rig: Rig, color: string, length: number, cuff?: stri
   for (const i of [0, 1] as const) {
     if (rig.shape.arms !== "arm") continue;
     const m = M(rig.shoulder[i], rig.armQ[i]);
-    const L = rig.armL * length;
+    const L = rig.armL[i] * length;
     b.add("yarn", sleeve(L + 0.06, rig.armR + 0.035, rig.armR + 0.05), color, m.clone().multiply(M(V(0, 0.06, 0))));
     if (cuff) b.add("yarn", rib(ring(rig.armR + 0.035, 0.026), 14, 0.06), cuff, m.clone().multiply(M(V(0, 0.06 - L - 0.06, 0))));
   }
@@ -1035,6 +1285,9 @@ function backItem(d: DollDoc, rig: Rig): Bucket | null {
 
 export interface DollBuild {
   body: Geos;
+  eyelids: Geos;
+  earParts: Geos;
+  moving: Geos;
   /** accessories that pop on one by one after the knitting */
   extras: Extra[];
   rig: Rig;
@@ -1049,20 +1302,29 @@ function earTop(d: DollDoc, rig: Rig) {
   return t + 0.05;
 }
 
-export function buildDoll(d: DollDoc, mini = false): DollBuild {
+export function buildDoll(d: DollDoc, mini = false, side = 0): DollBuild {
+  if (d.pose === "hug") d = { ...d, hold: { kind: "heart", color: d.hold.kind === "heart" ? d.hold.color : "#EF567F" } };
+  if (d.pose === "nap") d = { ...d, face: { ...d.face, eyes: "sleepy" } };
   DETAIL = mini ? 0.5 : 1;
   try {
-    const rig = makeRig(d);
+    const rig = makeRig(d, side);
     const b = new Bucket();
     bodyAndLimbs(b, d, rig, mini);
-    ears(b, d, rig);
-    eyes(b, d, rig, mini);
+    const motion = new Bucket();
+    speciesDetails(b, d, rig, mini ? b : motion);
+    const eyeBucket = new Bucket(), earBucket = new Bucket();
+    ears(mini ? b : earBucket, d, rig);
+    eyes(mini ? b : eyeBucket, d, rig, mini);
     const s = snout(b, d, rig);
     mouth(b, d, s, mini);
     if (d.face.cheeks && !(d.animal === "penguin" && mini)) {
       for (const side of [-1, 1]) {
         const at = onEll(rig.head, rig.shape.cheek.th, side * rig.shape.cheek.ph, 0.002);
-        b.add("felt", blob(0.07, 0.045, 0.016, 12), d.face.cheeks, M(at.p, faceQ(at.n)));
+        const tint = new THREE.Color(d.face.cheeks);
+        for (let layer = 0; layer < 3; layer++) {
+          const color = tint.clone().lerp(new THREE.Color(d.color), .55 - layer * .255);
+          b.add("felt", blob(.085 - .014 * layer, .053 - .009 * layer, .012 + layer * .003, 12), "#" + color.getHexString(), M(at.p, faceQ(at.n)));
+        }
       }
     }
     if (!mini) top(b, d, rig);
@@ -1087,14 +1349,19 @@ export function buildDoll(d: DollDoc, mini = false): DollBuild {
       } else push("head", hat, headTop);
       height = Math.max(height, headTop.y + (d.head.kind === "party" ? 0.42 : 0.15));
     }
-    return { body: b.build(), extras, rig, height };
+    const body = b.build(), moving = motion.build(), earParts = earBucket.build(), eyelids = eyeBucket.build();
+    for (const g of [...Object.values(body), ...Object.values(moving), ...Object.values(earParts)]) {
+      g.computeBoundingBox();
+      height = Math.max(height, g.boundingBox!.max.y);
+    }
+    return { body, extras, rig, height, earParts, eyelids, moving };
   } finally {
     DETAIL = 1;
   }
 }
 
 export function disposeBuild(x: DollBuild) {
-  for (const g of Object.values(x.body)) g?.dispose();
+  for (const g of [...Object.values(x.body), ...Object.values(x.moving), ...Object.values(x.earParts), ...Object.values(x.eyelids)]) g?.dispose();
   for (const e of x.extras) for (const g of Object.values(e.geos)) g?.dispose();
 }
 
@@ -1112,7 +1379,7 @@ export function stitchTextures() {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "rgb(172,172,172)";
+  ctx.fillStyle = "rgb(204,204,204)";
   ctx.fillRect(0, 0, S, S);
   const loop = (cx: number, cy: number, rot: number) => {
     ctx.save();
@@ -1124,7 +1391,7 @@ export function stitchTextures() {
     g.addColorStop(1, "rgb(204,204,204)");
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 12.5, 21, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 13.6, 28, 0, 0, Math.PI * 2);
     ctx.fill();
     // plies of the yarn
     ctx.strokeStyle = "rgba(205,205,205,0.5)";
@@ -1149,7 +1416,7 @@ export function stitchTextures() {
   nc.width = nc.height = S;
   const nctx = nc.getContext("2d")!;
   const out = nctx.createImageData(S, S);
-  const k = 2.6;
+  const k = 1.75;
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
       const dx = (h(x - 1, y) - h(x + 1, y)) * k, dy = (h(x, y + 1) - h(x, y - 1)) * k;

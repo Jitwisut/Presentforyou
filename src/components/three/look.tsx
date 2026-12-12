@@ -5,8 +5,8 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { Bloom, EffectComposer, N8AO, SMAA } from "@react-three/postprocessing";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Bloom, EffectComposer, N8AO } from "@react-three/postprocessing";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
@@ -105,15 +105,38 @@ export function Glow({ color, glow = 1, transparent, opacity, map }: {
 
 /* ------------------------------------------------------------------ device tier */
 
-/** Phones and small/old machines get half-res AO, no MSAA (SMAA instead) and a lower pixel ratio. */
-export function useLowPower() {
+/** Size the drawing buffer to the scene, including inline editors and full-screen previews. */
+export function useSceneQuality() {
   const [low] = useState(() => {
     if (typeof window === "undefined") return false;
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
     const cores = navigator.hardwareConcurrency ?? 8;
     return coarse || cores <= 4;
   });
-  return low;
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [dpr, setDpr] = useState<[number, number]>([1, low ? 1.5 : 2]);
+  useLayoutEffect(() => {
+    const container = ref.current?.parentElement;
+    if (!container) return;
+    const resize = () => {
+      const area = container.clientWidth * container.clientHeight;
+      if (!area) return;
+      // Round down to quarter steps so small browser toolbar changes don't
+      // churn render targets. Desktop also needs room for full-screen effects.
+      const budget = low ? 1_100_000 : 4_000_000;
+      const ratio = Math.floor(Math.sqrt(budget / area) * 4) / 4;
+      // Only supersample 1x displays when there is room. Keep the existing
+      // native resolution on large Retina screens even without headroom.
+      const min = ratio >= 1.25 ? 1.25 : 1;
+      const max = low ? THREE.MathUtils.clamp(ratio, 1.5, 2) : THREE.MathUtils.clamp(ratio, 2, 2.5);
+      setDpr(prev => prev[0] === min && prev[1] === max ? prev : [min, max]);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [low]);
+  return { low, ref, dpr };
 }
 
 /** Canvas props shared by all scenes. */
@@ -134,7 +157,7 @@ export function canvasGl(opts: { fx: boolean; alpha?: boolean }): Partial<THREE.
  * Studio rig: a warm key light, a cool rim from behind, sky/ground fill and a procedural environment
  * (big soft boxes rendered once into a cube map) so glossy and velvety surfaces have something to reflect.
  */
-export function StudioLights({ strength = 1 }: { strength?: number }) {
+export function StudioLights({ strength = 0.76 }: { strength?: number }) {
   const s = strength;
   return (
     <>
@@ -267,31 +290,28 @@ const AO_TINT = new THREE.Color("#4a3858");
 /**
  * Ambient occlusion (soft contact darkening in every crease), bloom for things that glow
  * (flames, bulbs: anything brighter than 1.0), and anti-aliasing.
+ * On touch and low-power devices we use native MSAA instead, keeping the extra
+ * resolution without paying for full-screen passes on every frame.
  */
-export function PostFX({ low, aoRadius = 0.26, aoIntensity = 1.9 }: { low: boolean; aoRadius?: number; aoIntensity?: number }) {
+export function PostFX({ aoRadius = 0.26, aoIntensity = 1.9 }: { aoRadius?: number; aoIntensity?: number }) {
   const ao = useRef<{ configuration: { gammaCorrection: boolean } } | null>(null);
   useEffect(() => {
     // other effects follow, so stay in linear space (the last pass encodes to sRGB once)
     if (ao.current) ao.current.configuration.gammaCorrection = false;
   });
-  const effects = [
-    <N8AO
-      key="ao"
-      ref={ao as React.Ref<never>}
-      aoRadius={aoRadius}
-      distanceFalloff={0.6}
-      intensity={aoIntensity}
-      color={AO_TINT}
-      quality={low ? "performance" : "medium"}
-      halfRes={low}
-      depthAwareUpsampling
-    />,
-    <Bloom key="bloom" mipmapBlur luminanceThreshold={1.5} luminanceSmoothing={0.3} intensity={0.75} radius={0.6} />,
-  ];
-  if (low) effects.push(<SMAA key="smaa" />);
   return (
-    <EffectComposer multisampling={low ? 0 : 4} stencilBuffer={false}>
-      {effects}
+    <EffectComposer multisampling={4} stencilBuffer={false}>
+      <N8AO
+        ref={ao as React.Ref<never>}
+        aoRadius={aoRadius}
+        distanceFalloff={0.6}
+        intensity={aoIntensity}
+        color={AO_TINT}
+        quality="medium"
+        halfRes
+        depthAwareUpsampling
+      />
+      <Bloom mipmapBlur luminanceThreshold={1.5} luminanceSmoothing={0.3} intensity={0.75} radius={0.6} />
     </EffectComposer>
   );
 }

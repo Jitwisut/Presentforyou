@@ -7,10 +7,12 @@ import ReplyPanel, { useFloaters } from "../ReplyPanel";
 import { MusicPlayer } from "../MediaFields";
 import type { BookHandle } from "./BookScene";
 import { drawTicket, loadFont } from "./paper";
+import { DATE_OPTIONS, hasDatePreference, isPaidPlan, type AskPlan } from "@/lib/askPlans";
 import type { AskDoc } from "@/lib/ask";
 import { ensureUser, supabase } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
 
+const AskExtras = dynamic(() => import("./AskExtras"), { ssr: false });
 const BookScene = dynamic(() => import("./BookScene"), {
   ssr: false,
   loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังพับกระดาษ…</div>,
@@ -21,6 +23,8 @@ export interface AskRevealProps {
   senderName: string | null;
   slug?: string;
   preview?: boolean;
+  previewEnd?: boolean;
+  plan?: AskPlan;
   expiresAt?: string | null;
 }
 
@@ -58,25 +62,38 @@ function useReactionClip() {
 
   const start = () => {
     if (!stream || rec.current) return;
-    const types = ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"];
-    const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
-    const r = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 900_000, audioBitsPerSecond: 64_000 });
-    const chunks: Blob[] = [];
-    r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    r.onstop = () => {
+    const fail = () => {
       if (timer.current) clearTimeout(timer.current);
+      if (rec.current) rec.current.onstop = null;
       stopTracks(stream);
       setStream(null);
-      const type = (r.mimeType || mime || "video/webm").split(";")[0];
-      const ext = type === "video/mp4" ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type: ext === "mp4" ? "video/mp4" : "video/webm" });
-      setClip({ url: URL.createObjectURL(blob), blob, ext });
-      setState("review");
+      setState("failed");
     };
-    rec.current = r;
-    r.start(500);
-    setState("recording");
-    timer.current = setTimeout(() => r.state === "recording" && r.stop(), CLIP_MAX_MS);
+    try {
+      const types = ["video/mp4", "video/webm;codecs=vp8,opus", "video/webm"];
+      const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+      const r = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 900_000, audioBitsPerSecond: 64_000 });
+      const chunks: Blob[] = [];
+      r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      r.onstop = () => {
+        if (!chunks.length) return fail();
+        if (timer.current) clearTimeout(timer.current);
+        stopTracks(stream);
+        setStream(null);
+        const type = (r.mimeType || mime || "video/webm").split(";")[0];
+        const ext = type === "video/mp4" ? "mp4" : "webm";
+        const blob = new Blob(chunks, { type: ext === "mp4" ? "video/mp4" : "video/webm" });
+        setClip({ url: URL.createObjectURL(blob), blob, ext });
+        setState("review");
+      };
+      rec.current = r;
+      r.onerror = fail;
+      r.start(500);
+      setState("recording");
+      timer.current = setTimeout(() => r.state === "recording" && r.stop(), CLIP_MAX_MS);
+    } catch {
+      fail();
+    }
   };
 
   const stop = () => {
@@ -207,17 +224,39 @@ function TicketCard({ doc, senderName, slug }: { doc: AskDoc; senderName: string
 
 /* ------------------------------------------------------------------ the reveal */
 
-export default function AskReveal({ doc, senderName, slug, preview, expiresAt }: AskRevealProps) {
+export default function AskReveal({ doc, senderName, slug, preview, previewEnd, plan, expiresAt }: AskRevealProps) {
+  const premium = isPaidPlan(plan);
+  const album = plan === "forever" || plan === "ultimate";
+  const [date, setDate] = useState<number | null>(null);
+  const [dateStatus, setDateStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const dates = useMemo(() => DATE_OPTIONS.map((o,i) => ({
+    title: doc.dateOptions?.[i]?.title.trim() || o.title,
+    note: doc.dateOptions?.[i]?.note.trim() || o.note,
+  })), [doc]);
+  const ticketDoc = useMemo(() => date === null ? doc : {
+    ...doc, ticket: { ...doc.ticket, on: true, ...dates[date] },
+  }, [doc, date, dates]);
+  const sendDate = async () => {
+    if (!slug || preview || date === null || dateStatus === "sending") return;
+    setDateStatus("sending");
+    const { data } = await supabase().rpc("reply_to_gift", {
+      p_slug: slug, p_emoji: "🎟", p_message: "อยากไป " + dates[date].title,
+    });
+    setDateStatus(data === true ? "sent" : "failed");
+  };
+  const preference = hasDatePreference(doc, plan);
+  const startAtEnd = !!(preview && previewEnd);
   const scene = useRef<BookHandle | null>(null);
   const qIndex = doc.pages.length;
   const last = qIndex + 1;
-  const [spread, setSpread] = useState(-1);
+  const [spread, setSpread] = useState(startAtEnd ? last : -1);
   const [picks, setPicks] = useState<Record<number, number[]>>({});
   const [toast, setToast] = useState<{ text: string; tone: string; id: number } | null>(null);
-  const [answered, setAnswered] = useState(false);
+  const [answered, setAnswered] = useState(startAtEnd);
   const [party, setParty] = useState(0);
   const [tries, setTries] = useState(0);
   const [consent, setConsent] = useState(false);
+  const [simple, setSimple] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const askedAt = useRef<number | null>(null);
   const answer = useRef<Promise<string | null> | null>(null);
@@ -237,6 +276,7 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
 
   const quizSolved = (i: number) => {
     const p = doc.pages[i];
+    if (preference && i === 1 && p?.quiz) return !!picks[i]?.length;
     return !(p?.kind === "quiz" && p.quiz) || (picks[i] ?? []).includes(p.quiz.answer);
   };
 
@@ -259,7 +299,7 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
   const next = () => {
     if (spread < 0) return setSpread(0);
     if (spread < qIndex && !quizSolved(spread)) return say("ตอบควิซก่อนนะ 😉", "bg-butter");
-    if (spread === qIndex) return;
+    if (spread === qIndex && !answered) return;
     if (spread === qIndex - 1 && !answered && doc.clip && !preview && slug && cam.supported && cam.state === "idle") return setConsent(true);
     if (spread < last) setSpread(spread + 1);
   };
@@ -269,6 +309,11 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
     const p = doc.pages[i];
     if (!p?.quiz) return;
     setPicks((x) => ({ ...x, [i]: [...(x[i] ?? []), c] }));
+    if (preference && i === 1) {
+      setDate(c);
+      say("เลือกแล้ว เปลี่ยนได้ที่หน้าตั๋วนัด", "bg-mint");
+      return;
+    }
     if (c === p.quiz.answer) {
       say(p.quiz.right || "ใช่เลย!", "bg-mint");
       floaters.add("💗");
@@ -276,7 +321,7 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
   };
 
   const onYes = () => {
-    if (answered) return;
+    if (answered) return setSpread(last);
     setAnswered(true);
     const think = askedAt.current ? Math.round(performance.now() - askedAt.current) : 0;
     setSpread(last);
@@ -286,10 +331,11 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
       const quiz = doc.pages.map((p, i) => (p.kind === "quiz" ? picks[i]?.[0] ?? -1 : null)).filter((x) => x !== null);
       answer.current = (async () => {
         const { data } = await supabase().rpc("answer_gift", { p_slug: slug, p_no_attempts: tries, p_think_ms: think, p_quiz: quiz });
-        setAnswerResult((data as string) ?? null);
+        setAnswerResult((data as string) ?? "failed");
         return (data as string) ?? null;
       })();
     }
+    if (cam.state === "ready") cam.stop();
     if (cam.state === "recording") setTimeout(() => cam.stop(), CLIP_TAIL_MS);
   };
 
@@ -338,6 +384,8 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
         const v = await scene.current?.recordOpen();
         if (v) await shareOrDownload(v.blob, `my-book.${v.ext}`);
       }
+    } catch {
+      say("เซฟไม่สำเร็จ ลองอีกครั้งนะ", "bg-butter");
     } finally {
       setBusy(null);
     }
@@ -350,9 +398,17 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
     if (spread === qIndex && !answered) return tries > 2 ? "ปุ่มนั้นกดไม่ได้หรอก 😆" : null;
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spread, picks, tries, answered, qIndex, doc.pages]);
+  }, [spread, picks, tries, answered, qIndex, doc.pages, preference]);
 
   const done = spread === last && answered;
+  const voiceButton = doc.media.voice && <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "⏸ หยุดเสียง" : `🎙 ฟังเสียงจาก${senderName || "ผู้ส่ง"}`}</button>;
+  const sceneDoc = useMemo(() => {
+    const page = doc.pages[1];
+    if (!preference || !page?.quiz) return doc;
+    const pages = doc.pages.slice();
+    pages[1] = { ...page, quiz: { ...page.quiz, choices: dates.map(o => o.title), answer: picks[1]?.[0] ?? 0 } };
+    return { ...doc, pages };
+  }, [doc, dates, preference, picks]);
   // after the confetti, bring the ticket/reply panel (below the book) into view once
   const doneCard = useRef<HTMLDivElement | null>(null);
   const scrolled = useRef(false);
@@ -362,14 +418,15 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
     const t = setTimeout(() => doneCard.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 1800);
     return () => clearTimeout(t);
   }, [done]);
-  const canNext = spread < 0 || (spread < qIndex && quizSolved(spread)) || (spread > qIndex && spread < last);
+  const canNext = (answered && spread === qIndex) || spread < 0 || (spread < qIndex && quizSolved(spread)) || (spread > qIndex && spread < last);
 
   return (
     <main className="min-h-dvh" style={{ background: doc.background }}>
       <section className="relative h-[74dvh] min-h-[420px]">
         <BookScene
+          onFallback={() => setSimple(true)}
           handle={scene}
-          doc={doc}
+          doc={sceneDoc}
           spread={spread}
           picks={picks}
           onPick={onPick}
@@ -422,18 +479,36 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
             <div ref={doneCard} className="sticker pop-in bg-white p-4 text-center">
               <p className="font-display text-2xl font-bold">{doc.done.title || "เย้!"}</p>
               <p className="mt-1 text-sm text-ink-soft">
-                {preview ? "ตรงนี้ผู้ส่งจะเห็นคำตอบ จำนวนครั้งที่พยายามกดปุ่มไม่ และเวลาที่ใช้คิด" : `ส่งคำตอบให้${senderName ? ` ${senderName}` : "ผู้ส่ง"}แล้ว 💌`}
+                {preview || answerResult === "preview" ? "ตัวอย่างเท่านั้น ไม่มีการส่งคำตอบ" :
+                  answerResult === "ok" ? `ส่งคำตอบให้ ${senderName || "ผู้ส่ง"} แล้ว 💌` :
+                  answerResult === "already" ? "เล่มนี้มีคำตอบแล้ว ระบบเก็บคำตอบครั้งแรกไว้" :
+                  answerResult ? "บันทึกคำตอบไม่สำเร็จ" : "กำลังบันทึกคำตอบ…"}
                 {tries > 0 && ` · คุณพยายามกด “${doc.question.no || "ไม่"}” ไป ${tries} ครั้ง 😆`}
               </p>
             </div>
-            {doc.ticket.on && <TicketCard doc={doc} senderName={senderName} slug={slug} />}
-            {doc.media.voice && <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "⏸ หยุดเสียง" : `🎙 ฟังเสียงจาก${senderName ? ` ${senderName}` : "ผู้ส่ง"}`}</button>}
+            {premium && <section className="sticker space-y-3 bg-butter p-4 text-center">
+              <h3 className="font-display text-xl font-bold">เดตนี้เธอเลือกเลย</h3>
+              <div className="flex flex-wrap justify-center gap-2">
+                {dates.map((o, i) => <button key={i} className="chip" disabled={dateStatus === "sending" || dateStatus === "sent"}
+                  aria-pressed={date === i} onClick={() => {setDate(i); setDateStatus("idle");}}>
+                  {DATE_OPTIONS[i].icon} {o.title}
+                </button>)}
+              </div>
+              {date !== null && <>
+                <p className="whitespace-pre-line">{dates[date].note}</p>
+                {slug && !preview && answerResult === "ok" && <button className="btn btn-ghost" disabled={dateStatus === "sending" || dateStatus === "sent"} onClick={sendDate}>
+                  {dateStatus === "sent" ? "แจ้งผู้ส่งแล้ว ✓" : dateStatus === "sending" ? "กำลังส่ง…" : dateStatus === "failed" ? "ส่งไม่สำเร็จ ลองอีกครั้ง" : "บอกผู้ส่งว่าเลือกเดตนี้"}
+                </button>}
+              </>}
+            </section>}
+            {(ticketDoc.ticket.on || date !== null) && <TicketCard key={date ?? "base"} doc={ticketDoc} senderName={senderName} slug={slug} />}
+            {album ? <AskExtras doc={doc} ultimate={plan === "ultimate"} voice={voiceButton} /> : voiceButton}
             {doc.media.music && <MusicPlayer id={doc.media.music} from={senderName} />}
             {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
-            <div className="grid grid-cols-2 gap-2">
+            {!simple && <div className="grid grid-cols-2 gap-2">
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
-            </div>
+            </div>}
             <button className="btn btn-ghost w-full" onClick={() => setSpread(-1)}>ปิดหนังสือแล้วอ่านใหม่</button>
             {!preview && <Link href="/ask" className="btn btn-primary w-full">ทำหนังสือตอบกลับ 📖</Link>}
             {expiresAt && (
@@ -451,7 +526,7 @@ export default function AskReveal({ doc, senderName, slug, preview, expiresAt }:
             <h2 className="font-display text-xl font-bold">อยากให้{senderName ? ` ${senderName}` : "ผู้ส่ง"}เห็นหน้าคุณตอนตอบไหม?</h2>
             <p className="text-sm text-ink-soft">
               กล้องหน้าจะอัดคลิปสั้น ๆ (พร้อมเสียง ไม่เกิน 30 วินาที) ตั้งแต่เห็นคำถามจนตอบ คุณดูคลิปก่อน แล้วค่อยเลือกว่าจะส่งหรือไม่
-              · คลิปเห็นได้แค่{senderName ? ` ${senderName}` : "ผู้ส่ง"}คนเดียว และหมดอายุพร้อมลิงก์
+              · คลิปเห็นได้แค่{senderName ? ` ${senderName}` : "ผู้ส่ง"}คนเดียว และหมดอายุพร้อมลิงก์{expiresAt && " วันที่ " + new Date(expiresAt).toLocaleDateString("th-TH")}
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button className="btn btn-ghost" onClick={() => { setConsent(false); cam.setState("skipped"); toQuestion(); }}>ไม่เป็นไร</button>

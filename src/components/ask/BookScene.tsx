@@ -7,11 +7,11 @@
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Component, useLayoutEffect, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
-import { COVER_BY_ID, spreadsOf, type AskDoc, type PropId, type Spread } from "@/lib/ask";
-import { PostFX, SoftShadow, StudioLights, canvasGl, noRaycast, useLowPower } from "../three/look";
+import { COVER_BY_ID, daysSince, spreadsOf, type AskDoc, type PropId, type Spread } from "@/lib/ask";
+import { SoftShadow, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
 import {
   POLAROID_W, TICKET_H, TICKET_W, centeredLabel, coverTexture, floorTexture, loadFont, outlineGeometry, polaroidTexture,
   propGeometry, propTexture, tagOutline, ticketOutline, ticketTexture, wallTexture, type WallContent,
@@ -54,8 +54,10 @@ export interface BookProps {
 const PAPER = { roughness: 0.82, sheen: 0.25, sheenRoughness: 0.8, sheenColor: "#ffffff" } as const;
 const EDGE = "#FFFDF8";
 
-function PaperMat({ map, color = "#FFFFFF", attach, side }: { map?: THREE.Texture | null; color?: string; attach?: string; side?: THREE.Side }) {
-  return <meshPhysicalMaterial attach={attach} map={map ?? null} color={color} side={side ?? THREE.FrontSide} {...PAPER} />;
+function PaperMat({ map, color = "#FFFFFF", attach, side = THREE.FrontSide }: { map?: THREE.Texture | null; color?: string; attach?: string; side?: THREE.Side }) {
+  // Keep the printed ink clear under the studio lights, including at grazing angles.
+  if (map) return <meshBasicMaterial attach={attach} map={map} color={color} side={side} />;
+  return <meshPhysicalMaterial attach={attach} color={color} side={side} {...PAPER} />;
 }
 
 /** A cut-out: extruded outline, printed face (both caps), white paper edge. */
@@ -152,6 +154,7 @@ function Polaroid({ url, caption, font, tint, size, hint }: { url: string | null
 function Tag({ w, h, text, bg, color, font, border }: { w: number; h: number; text: string; bg: string; color: string; font: AskDoc["font"]; border?: string }) {
   const geo = useMemo(() => outlineGeometry(`tag:${w}x${h}`, tagOutline(w, h)), [w, h]);
   const map = useMemo(() => centeredLabel(text, { bg, color, font, w, h, border }), [text, bg, color, font, w, h, border]);
+  useEffect(() => () => map.dispose(), [map]);
   return <Cut geo={geo} map={map} />;
 }
 
@@ -638,17 +641,18 @@ function Book({ props, demo, low }: { props: BookProps; demo: React.RefObject<{ 
   const theta = useRef<number[]>([]);
   const leafRefs = useRef<(THREE.Group | null)[]>([]);
   const coverRef = useRef<THREE.Group | null>(null);
-  const [demoOn, setDemoOn] = useState(false);
+  const [demoSpread, setDemoSpread] = useState<number | null>(null);
 
   useFrame((st) => {
     const now = st.clock.elapsedTime;
     let eff = props.spread;
     const dm = demo.current;
     if (dm.active) {
-      if (!demoOn) setDemoOn(true);
       const k = Math.min(dm.steps.length - 1, Math.floor((now - (dm.t0 || (dm.t0 = now))) / 1.25));
       eff = dm.steps[k];
-    } else if (demoOn) setDemoOn(false);
+    }
+    const currentDemo = dm.active ? eff : null;
+    if (demoSpread !== currentDemo) setDemoSpread(currentDemo);
 
     // targets: cover open once spread ≥ 0; leaf k stands once we're past spread k
     const want = [eff >= 0 ? OPEN : 0, ...Array.from({ length: N }, (_, k) => (k < eff ? OPEN : 0))];
@@ -674,8 +678,8 @@ function Book({ props, demo, low }: { props: BookProps; demo: React.RefObject<{ 
     theta.current = spreads.map((_, i) => Math.max(0, angles.current[i] - (angles.current[i + 1] ?? 0)));
   });
 
-  const cur = props.spread;
-  const near = (i: number) => demoOn || Math.abs(i - cur) <= 1;
+  const cur = demoSpread ?? props.spread;
+  const near = (i: number) => Math.abs(i - cur) <= 1;
   const coverKey = JSON.stringify([doc.cover, doc.card.to, doc.font, fontsReady]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- key covers what the cover shows
   const coverMap = useMemo(() => coverTexture(doc), [coverKey]);
@@ -709,7 +713,7 @@ function Book({ props, demo, low }: { props: BookProps; demo: React.RefObject<{ 
         </mesh>
         <mesh position={[0, COVER_T + 0.0008, COVER_D / 2 - 0.01]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[COVER_W - 0.02, COVER_D - 0.02]} />
-          <meshPhysicalMaterial map={coverMap} roughness={0.5} clearcoat={0.35} clearcoatRoughness={0.35} />
+          <PaperMat map={coverMap} />
         </mesh>
         {/* inside of the cover = the wall of the first spread */}
         <group position={[0, LEAF_T / 2 - 0.0002, 0.005]}>
@@ -731,12 +735,63 @@ function Book({ props, demo, low }: { props: BookProps; demo: React.RefObject<{ 
           </group>
         );
       })}
-      <SoftShadow y={0.001} scale={4.2} far={2.2} blur={3.4} opacity={0.42} low={low} />
+      {!low && <SoftShadow y={0.001} scale={4.2} far={2.2} blur={3.4} opacity={0.42} low={low} />}
     </group>
   );
 }
 
-export default function BookScene(props: BookProps) {
+// Keep navigation, quiz progress and the answer outside the WebGL lifecycle.
+export default class BookScene extends Component<BookProps & { onFallback?: () => void }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(_: BookProps, prev: { failed: boolean }) {
+    if (this.state.failed && !prev.failed) this.props.onFallback?.();
+  }
+  loseContext = () => this.setState({ failed: true });
+  render() {
+    return this.state.failed ? <SimpleBook {...this.props} /> : <CanvasBook {...this.props} onLost={this.loseContext} />;
+  }
+}
+
+function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookProps) {
+  const [tries, setTries] = useState(0);
+  const page = doc.pages[spread];
+  const q = doc.question;
+  const days = page?.kind === "count" ? daysSince(page.since) : null;
+  const title = spread < 0 ? doc.cover.title : page ? page.title : spread === doc.pages.length ? q.text : doc.done.title;
+  return (
+    <div className="flex h-full items-center justify-center px-5 pb-16 pt-24">
+      <article key={spread} className="sticker max-h-full w-full max-w-md space-y-3 overflow-y-auto whitespace-pre-wrap break-words p-4 text-center" style={{ background: doc.paper }}>
+        <p className="text-xs text-ink-soft">โหมดอ่านแบบประหยัดหน่วยความจำ</p>
+        <h2 className="font-display text-xl font-bold">{title}</h2>
+        {spread < 0 ? (
+          <button className="btn btn-ghost" onClick={onCover}>{doc.card.to ? `ถึง ${doc.card.to}` : "เปิดอ่าน"} 💌</button>
+        ) : page ? (
+          <>
+            {days !== null && <strong>{days} วัน</strong>}
+            <p>{page.body}</p>
+            {page.kind === "photo" && page.photos.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- external gift photos
+              <img key={i} src={url} alt={page.title} className="mx-auto max-h-48 rounded-lg" />
+            ))}
+            {page.kind === "quiz" && page.quiz?.choices.map((label, i) => (
+              <button key={i} className="chip m-1" aria-pressed={!!picks?.[spread]?.includes(i)} onClick={() => onPick?.(spread, i)}>{label}</button>
+            ))}
+          </>
+        ) : spread === doc.pages.length ? (
+          <div className="flex flex-wrap justify-center gap-3">
+            <button className="btn btn-primary" onClick={onYes}>{q.yes || "ใช่"}</button>
+            <button className="btn btn-ghost" onClick={() => { setTries(tries + 1); onNo?.(tries + 1); }}>
+              {(tries && q.pleas[(tries - 1) % q.pleas.length]) || q.no || "ไม่"}
+            </button>
+          </div>
+        ) : <p>{doc.done.body}</p>}
+      </article>
+    </div>
+  );
+}
+
+function CanvasBook(props: BookProps & { onLost: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const demo = useRef({ active: false, t0: 0, steps: [] as number[] });
 
@@ -758,38 +813,48 @@ export default function BookScene(props: BookProps) {
       const steps = [-1, ...Array.from({ length: props.doc.pages.length + 1 }, (_, i) => i)].slice(0, 7);
       const secs = seconds ?? Math.min(9, 1 + steps.length * 1.25);
       const stream = c.captureStream(30);
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      const done = new Promise<void>((res) => (rec.onstop = () => res()));
-      demo.current = { active: true, t0: 0, steps };
-      rec.start(250);
-      await new Promise((r) => setTimeout(r, secs * 1000));
-      rec.stop();
-      await done;
-      demo.current = { active: false, t0: 0, steps: [] };
-      stream.getTracks().forEach((t) => t.stop());
-      return { blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
+      try {
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
+        const chunks: Blob[] = [];
+        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        const done = new Promise<void>((res) => (rec.onstop = () => res()));
+        demo.current = { active: true, t0: 0, steps };
+        rec.start(250);
+        await new Promise((r) => setTimeout(r, secs * 1000));
+        if (rec.state !== "inactive") rec.stop();
+        await done;
+        if (!chunks.length) return null;
+        return { blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
+      } finally {
+        demo.current = { active: false, t0: 0, steps: [] };
+        stream.getTracks().forEach((t) => t.stop());
+      }
     },
   }));
 
-  const low = useLowPower();
-  const fx = !props.transparent;
+  const { low, ref, dpr } = useSceneQuality();
+  const { onLost } = props;
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    canvas?.addEventListener("webglcontextlost", onLost);
+    return () => canvas?.removeEventListener("webglcontextlost", onLost);
+  }, [ref, onLost]);
   const open = props.spread >= 0;
   return (
     <Canvas
       className={props.className}
-      dpr={low ? [1, 1.5] : [1, 2]}
+      ref={ref}
+      dpr={low ? [1, 1.5] : dpr}
       flat
       camera={{ position: [0, 2.2, 4.2], fov: 34 }}
-      gl={canvasGl({ fx, alpha: !!props.transparent })}
+      gl={{ ...canvasGl({ fx: false, alpha: !!props.transparent }), antialias: !low }}
       onCreated={({ gl }) => {
         canvasRef.current = gl.domElement;
       }}
       style={{ touchAction: "none" }}
     >
       {!props.transparent && <color attach="background" args={[props.doc.background]} />}
-      <StudioLights />
+      <StudioLights strength={0.83} />
       {!props.transparent && <Backdrop />}
       <Book props={props} demo={demo} low={low} />
       <Confetti burst={props.celebrate ?? 0} />
@@ -804,7 +869,6 @@ export default function BookScene(props: BookProps) {
         minAzimuthAngle={-0.75}
         maxAzimuthAngle={0.75}
       />
-      {fx && <PostFX low={low} aoRadius={0.18} aoIntensity={1.4} />}
     </Canvas>
   );
 }

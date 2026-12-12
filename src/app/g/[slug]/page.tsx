@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/g/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const peek = await peekGift(slug);
+  if (peek === "unavailable") return { robots: { index: false } };
   const from = peek?.sender_name ? `จาก ${peek.sender_name}` : "";
   const to = peek?.recipient_name ? `ถึง ${peek.recipient_name} ` : "";
   return {

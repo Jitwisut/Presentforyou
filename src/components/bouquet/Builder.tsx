@@ -798,7 +798,7 @@ function SendStep(props: {
       </Group>
 
       <div className="sticker-sm bg-butter p-3 text-sm">
-        <b>ลิงก์ยาวขึ้น 30 วัน / 1 ปี</b> — เร็ว ๆ นี้
+        <b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้
       </div>
     </>
   );

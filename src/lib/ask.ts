@@ -67,6 +67,8 @@ export interface AskDoc {
   /** the last spread, after Yes */
   done: { title: string; body: string };
   ticket: Ticket;
+  /** Draft preferences only. Access is determined by the server's ask_plan. */
+  dateOptions?: { title: string; note: string }[];
   card: { to: string; from: string };
   media: { voice: string | null; music: string | null };
   /** ask the recipient (opt-in) to send back a short front-camera clip of them answering */
@@ -470,6 +472,9 @@ export function normalizeAsk(d: Partial<AskDoc> | null | undefined): AskDoc {
       voice: typeof d.media?.voice === "string" ? d.media.voice : null,
       music: typeof d.media?.music === "string" ? d.media.music : null,
     },
+    dateOptions: Array.isArray(d.dateOptions)
+      ? d.dateOptions.slice(0, 3).map(o => ({ title: str(o?.title, 24), note: str(o?.note, 80) }))
+      : undefined,
     clip: d.clip !== false,
   };
 }
@@ -477,7 +482,7 @@ export function normalizeAsk(d: Partial<AskDoc> | null | undefined): AskDoc {
 /** Swap the story for another template, keeping who it's for, the look the sender picked and their media. */
 export function withTemplate(cur: AskDoc, id: TemplateId): AskDoc {
   const t = TEMPLATE_BY_ID[id].make();
-  return { ...t, card: cur.card, media: cur.media, clip: cur.clip };
+  return { ...t, card: cur.card, media: cur.media, clip: cur.clip, dateOptions: cur.dateOptions };
 }
 
 /** All spreads of the book in order: the story pages, the question, then the page after Yes. */

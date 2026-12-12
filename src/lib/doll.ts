@@ -2,7 +2,8 @@
 // A doll is assembled from parts (animal + yarn colours + face + clothes + accessories), so every
 // combination stays cute; nothing is free-drawn.
 
-export type AnimalId = "bear" | "bunny" | "cat" | "puppy" | "frog" | "chick" | "piggy" | "penguin" | "dino" | "sheep";
+export type AnimalId = "bear" | "bunny" | "cat" | "puppy" | "frog" | "chick" | "piggy" | "penguin" | "dino" | "sheep"
+  | "panda" | "hamster" | "cow" | "duck" | "seal" | "fox" | "otter" | "lion" | "elephant" | "giraffe" | "deer" | "koala" | "hedgehog" | "squirrel" | "sloth" | "turtle" | "octopus" | "whale" | "unicorn" | "capybara";
 export type Stuffing = "slim" | "round" | "chubby";
 export type EyeKind = "button" | "sparkle" | "bead" | "oval" | "happy" | "sleepy" | "wink" | "heart";
 export type MouthKind = "none" | "smile" | "w" | "open" | "tongue";
@@ -13,7 +14,16 @@ export type GlassesKind = "none" | "round" | "heart" | "star";
 export type HoldKind = "none" | "heart" | "flower" | "balloon" | "letter" | "boba" | "wand" | "carrot" | "fish" | "gift";
 export type BackKind = "none" | "backpack" | "angel" | "butterfly" | "cape";
 
+export const POSES = [
+  { id: "sit", th: "นั่ง" }, { id: "stand", th: "ยืน" },
+  { id: "nap", th: "นอน" }, { id: "hug", th: "กอดหัวใจ" },
+] as const;
+
 export interface DollDoc {
+  name: string;
+  pose: typeof POSES[number]["id"];
+  partner: AnimalId | null;
+  partnerName: string;
   v: 1;
   animal: AnimalId;
   stuffing: Stuffing;
@@ -47,19 +57,40 @@ export const EYE_COLORS = ["#2B2233", "#5A3A2E", "#2F4A7A", "#3E6B48"];
 export const CHEEK_COLORS = ["#FF9FB8", "#FFB38A", "#E7A6FF", "#FF7F7F"];
 export const DOLL_BGS = ["#FFF1E6", "#FDE8EF", "#EAF4FF", "#EEF8E8", "#F3EDFF", "#FFF8D9", "#FFFFFF", "#F2E6DA"];
 
-export interface AnimalDef { id: AnimalId; th: string; emoji: string; color: string; accent: string }
+export interface AnimalDef { feature?: string; id: AnimalId; th: string; color: string; accent: string }
 export const ANIMALS: AnimalDef[] = [
-  { id: "bear", th: "หมี", emoji: "🐻", color: "#D9A877", accent: "#FFF8EE" },
-  { id: "bunny", th: "กระต่าย", emoji: "🐰", color: "#FFF8EE", accent: "#FFC8D6" },
-  { id: "cat", th: "แมว", emoji: "🐱", color: "#FFA552", accent: "#FFF8EE" },
-  { id: "puppy", th: "หมา", emoji: "🐶", color: "#F6D7B0", accent: "#A87452" },
-  { id: "frog", th: "กบ", emoji: "🐸", color: "#9CCF7A", accent: "#FFF8EE" },
-  { id: "chick", th: "ลูกเจี๊ยบ", emoji: "🐥", color: "#FFE08A", accent: "#FFA552" },
-  { id: "piggy", th: "หมู", emoji: "🐷", color: "#FFC8D6", accent: "#FF8FAB" },
-  { id: "penguin", th: "เพนกวิน", emoji: "🐧", color: "#4A4458", accent: "#FFFFFF" },
-  { id: "dino", th: "ไดโน", emoji: "🦖", color: "#7FC8A9", accent: "#FFE08A" },
-  { id: "sheep", th: "แกะ", emoji: "🐑", color: "#FFFFFF", accent: "#6B4A3A" },
+  { id: "bear", th: "หมี", color: "#D9A877", accent: "#FFF8EE" },
+  { id: "bunny", th: "กระต่าย", color: "#FFF8EE", accent: "#FFC8D6" },
+  { id: "cat", th: "แมว", color: "#FFA552", accent: "#FFF8EE" },
+  { id: "puppy", th: "หมา", color: "#F6D7B0", accent: "#A87452" },
+  { id: "frog", th: "กบ", color: "#9CCF7A", accent: "#FFF8EE" },
+  { id: "chick", th: "ลูกเจี๊ยบ", color: "#FFE08A", accent: "#FFA552" },
+  { id: "piggy", th: "หมู", color: "#FFC8D6", accent: "#FF8FAB" },
+  { id: "penguin", th: "เพนกวิน", color: "#4A4458", accent: "#FFFFFF" },
+  { id: "dino", th: "ไดโน", color: "#7FC8A9", accent: "#FFE08A" },
+  { id: "sheep", th: "แกะ", color: "#FFFFFF", accent: "#6B4A3A" },
+  { id: "panda", th: "แพนด้า", color: "#FFF8EE", accent: "#413747" },
+  { id: "hamster", th: "แฮมสเตอร์", color: "#F4B879", accent: "#FFF8EE" },
+  { id: "cow", th: "วัว", color: "#FFF8EE", accent: "#624454" },
+  { id: "duck", th: "เป็ด", color: "#FFF4C7", accent: "#FFA552" },
+  { id: "seal", th: "แมวน้ำ", color: "#E0E6F1", accent: "#FFF8EE" },
+  { id: "fox", th: "จิ้งจอก", color: "#EF8654", accent: "#FFF3D9", feature: "หางฟูปลายครีม" },
+  { id: "otter", th: "นาก", color: "#B17B59", accent: "#FFE3BF", feature: "เปลือกหอยมุก" },
+  { id: "lion", th: "สิงโต", color: "#FFD383", accent: "#C36A3B", feature: "แผงคอทานตะวัน" },
+  { id: "elephant", th: "ช้าง", color: "#A2B6E1", accent: "#FFCBD8", feature: "งวงโค้งกับงาจิ๋ว" },
+  { id: "giraffe", th: "ยีราฟ", color: "#FFD580", accent: "#B86E48", feature: "คอยาวลายคาราเมล" },
+  { id: "deer", th: "กวาง", color: "#D9946B", accent: "#FFE3C8", feature: "เขาแตกกิ่งติดดอกไม้" },
+  { id: "koala", th: "โคอาลา", color: "#ABB6C8", accent: "#FFF8EE", feature: "หูปุยกับใบยูคา" },
+  { id: "hedgehog", th: "เม่น", color: "#C18A69", accent: "#FFE3C8", feature: "หนามนุ่มปลายมน" },
+  { id: "squirrel", th: "กระรอก", color: "#D88153", accent: "#FFE4BD", feature: "หางม้วนกับลูกโอ๊ก" },
+  { id: "sloth", th: "สลอธ", color: "#B68B70", accent: "#FFE7C8", feature: "แขนยาวกับใบไม้" },
+  { id: "turtle", th: "เต่า", color: "#86C7A2", accent: "#FFE3A2", feature: "กระดองลายดอกไม้" },
+  { id: "octopus", th: "หมึก", color: "#EDA3C2", accent: "#FFE2DE", feature: "หนวดแปดเส้นกับไข่มุก" },
+  { id: "whale", th: "วาฬ", color: "#80BDE2", accent: "#E3FAFF", feature: "ครีบหางกับน้ำพุ" },
+  { id: "unicorn", th: "ยูนิคอร์น", color: "#FFF5F1", accent: "#D9AEF6", feature: "เขาทองกับแผงคอรุ้ง" },
+  { id: "capybara", th: "คาปิบารา", color: "#C68A57", accent: "#865438", feature: "ส้มแมนดารินบนหัว" },
 ];
+export const FREE_ANIMALS = ANIMALS.filter(a => !a.feature);
 export const ANIMAL_BY_ID = Object.fromEntries(ANIMALS.map((a) => [a.id, a])) as Record<AnimalId, AnimalDef>;
 
 export const STUFFINGS: { id: Stuffing; th: string }[] = [
@@ -148,6 +179,7 @@ export const MINI_HATS: HeadKind[] = ["none", "beanie", "bow", "party", "crown",
 export function newDoll(): DollDoc {
   return {
     v: 1,
+    name: "", pose: "sit", partner: null, partnerName: "",
     animal: "bear",
     stuffing: "round",
     color: "#D9A877",
@@ -189,6 +221,9 @@ export function normalizeDoll(p: Partial<DollDoc> | null | undefined): DollDoc {
   const card = sub("card"), media = sub("media");
   return {
     v: 1,
+    name: str(o.name, 20), partnerName: str(o.partnerName, 20),
+    pose: pick<DollDoc["pose"]>(POSES, o.pose, "sit"),
+    partner: ANIMALS.find(a => a.id === o.partner)?.id ?? null,
     animal: pick(ANIMALS, o.animal, b.animal),
     stuffing: pick(STUFFINGS, o.stuffing, b.stuffing),
     color: col(o.color, b.color),
@@ -292,19 +327,25 @@ export const TEMPLATES: { id: string; th: string; make: () => DollDoc }[] = [
   },
 ];
 
-export function randomDoll(): DollDoc {
+export function randomDoll(allowSpecial = false): DollDoc {
   const r = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
   const some = <T extends string>(items: ItemDef<T>[], p: number) => (Math.random() < p ? r(items.slice(1)) : items[0]);
-  const d = withAnimal(newDoll(), r(ANIMALS).id);
+  const d = withAnimal(newDoll(), r(allowSpecial ? ANIMALS : FREE_ANIMALS).id);
+  const palette = r([
+    ["#EF6B89", "#FFC8D6", "#FFF8EE", "#B84960"],
+    ["#709ED8", "#FFF8EE", "#FFDA88", "#6083C0"],
+    ["#7FC8A9", "#FFF8EE", "#F6D7B0", "#4C9476"],
+    ["#9C80D7", "#F5BBDC", "#FFF8EE", "#C3A6FF"],
+  ]);
   const top = some(TOPS, 0.6), neck = some(NECKS, 0.45), head = some(HEADS, 0.6), gl = some(GLASSES, 0.2), hold = some(HOLDS, 0.7), back = some(BACKS, 0.3);
   d.stuffing = r(STUFFINGS).id;
   d.face = { eyes: r(EYES).id, mouth: r(MOUTHS.slice(1)).id, cheeks: Math.random() < 0.8 ? r(CHEEK_COLORS) : null, eyeColor: "#2B2233" };
-  d.top = { kind: top.id, color: r(YARN), color2: r(YARN), stripes: Math.random() < 0.4 };
-  d.neck = { kind: neck.id, color: r(YARN) };
-  d.head = { kind: head.id, color: head.noColor ? head.color : r(YARN) };
+  d.top = { kind: top.id, color: r(palette), color2: r(palette), stripes: Math.random() < 0.4 };
+  d.neck = { kind: neck.id, color: r(palette) };
+  d.head = { kind: head.id, color: head.noColor ? head.color : r(palette) };
   d.glasses = { kind: gl.id, color: gl.color };
-  d.hold = { kind: hold.id, color: hold.noColor ? hold.color : r(YARN) };
-  d.back = { kind: back.id, color: r(YARN) };
+  d.hold = { kind: hold.id, color: hold.noColor ? hold.color : r(palette) };
+  d.back = { kind: back.id, color: r(palette) };
   d.background = r(DOLL_BGS);
   return d;
 }
@@ -323,7 +364,7 @@ export interface DollFriend {
 export function normalizeFriend(f: unknown): DollFriend | null {
   if (!f || typeof f !== "object" || (f as { kind?: unknown }).kind !== "doll") return null;
   const o = f as Record<string, unknown>;
-  const animal = pick(ANIMALS, o.animal, "bear");
+  const animal = pick(FREE_ANIMALS, o.animal, "bear");
   const a = ANIMAL_BY_ID[animal];
   return { kind: "doll", animal, color: col(o.color, a.color), accent: col(o.accent, a.accent), hat: pick(MINI_HATS, o.hat, "none") };
 }

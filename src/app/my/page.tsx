@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
+import { ASK_PLANS } from "@/lib/askPlans";
 import Header from "@/components/Header";
 import { currentUserId, supabase } from "@/lib/supabase";
 import { giftStatus, giftUrl, type GiftRow } from "@/lib/gifts";
@@ -80,7 +82,7 @@ export default function MyGifts() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
-                      {TYPE_TH[g.type] ?? "ของขวัญ"}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
+                      {TYPE_TH[g.type] ?? "ของขวัญ"}{isDollPlan(g.doll_plan) && ` · ${DOLL_PLANS[g.doll_plan].name}`}{g.ask_plan && g.ask_plan !== "free" && ` · ${ASK_PLANS[g.ask_plan].name}`}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-white">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
@@ -106,7 +108,7 @@ export default function MyGifts() {
                 </div>
 
                 {g.type === "ask" && g.status === "sent" && (
-                  <AskResult giftId={g.id} payload={g.payload} answer={ans} expiresAt={g.expires_at}
+                  <AskResult giftId={g.id} plan={g.ask_plan} payload={g.payload} answer={ans} expiresAt={g.expires_at}
                     onClipGone={() => setRows((rs) => rs?.map((x) => (x.id === g.id && ans ? { ...x, answers: { ...ans, clip_path: null } } : x)) ?? null)} />
                 )}
 

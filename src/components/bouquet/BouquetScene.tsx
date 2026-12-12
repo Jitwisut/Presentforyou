@@ -5,7 +5,7 @@ import { OrbitControls } from "@react-three/drei";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { BouquetPayload, Stem } from "@/lib/bouquet";
-import { Mat, PostFX, SELECT_GLOW, SoftShadow, StudioLights, canvasGl, noRaycast, useLowPower } from "../three/look";
+import { Mat, PostFX, SELECT_GLOW, SoftShadow, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
 import {
   basketGeometry, bowGeometry, exposedStemGeometry, flowerParts, frontWrapGeometry, paperTexture, wrapGeometry,
 } from "./geometry";
@@ -284,7 +284,7 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
 export default function BouquetScene(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spin = useRef({ active: false, angle: 0 });
-  const low = useLowPower();
+  const { low, ref, dpr } = useSceneQuality();
   const { style, size } = props.bouquet.wrap;
   const layout = LAYOUT[style];
 
@@ -321,10 +321,11 @@ export default function BouquetScene(props: Props) {
   return (
     <Canvas
       className={props.className}
-      dpr={low ? [1, 1.5] : [1, 2]}
+      ref={ref}
+      dpr={dpr}
       flat
       camera={{ position: [0, 0.9, 5.2], fov: 38 }}
-      gl={canvasGl({ fx: true })}
+      gl={canvasGl({ fx: !low })}
       onCreated={({ gl }) => {
         canvasRef.current = gl.domElement;
       }}
@@ -342,7 +343,7 @@ export default function BouquetScene(props: Props) {
         maxPolarAngle={1.75}
         target={[0, layout.targetY, 0]}
       />
-      <PostFX low={low} />
+      {!low && <PostFX />}
     </Canvas>
   );
 }

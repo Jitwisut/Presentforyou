@@ -558,8 +558,8 @@ export async function loadFont(id: FontId) {
   const { fam, weight } = fontFamily(id);
   const body = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim();
   await Promise.all([
-    document.fonts?.load(`${weight} 64px ${fam}`, "ก"),
-    body ? document.fonts?.load(`600 64px ${body}`, "ก") : null,
+    document.fonts?.load(`${weight} 64px ${fam}`, "กA1"),
+    ...[500, 600, 700].map(w => body && document.fonts?.load(`${w} 64px ${body}`, "กA1")),
   ]).catch(() => {});
 }
 
@@ -598,10 +598,12 @@ function textBlock(ctx: CanvasRenderingContext2D, text: string, opt: {
 }) {
   if (!text.trim()) return opt.y;
   let size = opt.size, lines: string[] = [];
-  for (; size >= opt.min; size -= 4) {
+  for (;; size = Math.max(opt.min, size - 4)) {
     ctx.font = `${opt.weight} ${size}px ${opt.font}`;
     lines = wrapText(ctx, text, opt.w);
-    if (lines.length <= opt.maxLines) break;
+    // Keep the question mark with the last word when the title almost fits.
+    const orphan = lines.length > 1 && /^[?!]+$/.test(lines[lines.length - 1]);
+    if (size <= opt.min || (lines.length <= opt.maxLines && !orphan)) break;
   }
   if (lines.length > opt.maxLines) {
     lines = lines.slice(0, opt.maxLines);
@@ -647,9 +649,10 @@ export type WallContent =
 export function wallTexture(doc: AskDoc, content: WallContent) {
   const W = 1024, H = 1024;
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  const size = window.matchMedia("(pointer: coarse)").matches ? 768 : W;
+  c.width = c.height = size;
   const ctx = c.getContext("2d")!;
+  ctx.scale(size / W, size / H);
   const cover = COVER_BY_ID[doc.cover.color];
   const accent = cover.color === "#FFF3DC" ? cover.accent : cover.color;
   paperBase(ctx, W, H, doc.paper, accent);
@@ -665,16 +668,16 @@ export function wallTexture(doc: AskDoc, content: WallContent) {
       ctx.beginPath();
       ctx.roundRect(x - 90, 78, 180, 56, 28);
       ctx.fill();
-      ctx.font = `700 34px ${body}`;
-      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `700 38px ${body}`;
+      ctx.fillStyle = INK;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("ควิซ ♡", x, 107);
       y = 160;
-      textBlock(ctx, p.title || "คำถาม?", { x, y, w, size: 84, min: 48, maxLines: 3, font: fam, weight, color: INK });
-      ctx.font = `600 34px ${body}`;
-      ctx.fillStyle = "rgba(59,47,74,0.55)";
-      ctx.fillText("แตะคำตอบที่ป๊อปขึ้นมาข้างล่าง", x, 520);
+      const bottom = textBlock(ctx, p.title || "คำถาม?", { x, y, w, size: 84, min: 48, maxLines: 3, font: fam, weight, color: INK });
+      ctx.font = `600 44px ${body}`;
+      ctx.fillStyle = "rgba(59,47,74,0.85)";
+      ctx.fillText("แตะคำตอบที่ป๊อปขึ้นมาข้างล่าง", x, Math.max(520, bottom + 50), w);
     } else if (p.kind === "count") {
       y = textBlock(ctx, p.title, { x, y, w, size: 64, min: 40, maxLines: 2, font: fam, weight, color: INK });
       const n = daysSince(p.since);
@@ -696,10 +699,10 @@ export function wallTexture(doc: AskDoc, content: WallContent) {
       textBlock(ctx, p.body, { x, y: y + 300, w, size: 42, min: 30, maxLines: 2, font: body, weight: 500, color: "rgba(59,47,74,0.8)" });
     } else {
       y = textBlock(ctx, p.title, { x, y, w, size: 88, min: 50, maxLines: 3, font: fam, weight, color: INK });
-      textBlock(ctx, p.body, { x, y: y + 24, w: w - 40, size: 46, min: 32, maxLines: 4, font: body, weight: 500, color: "rgba(59,47,74,0.8)" });
+      textBlock(ctx, p.body, { x, y: y + 24, w: w - 40, size: 54, min: 32, maxLines: 4, font: body, weight: 500, color: INK });
     }
-    ctx.font = `600 30px ${body}`;
-    ctx.fillStyle = "rgba(59,47,74,0.4)";
+    ctx.font = `600 36px ${body}`;
+    ctx.fillStyle = "rgba(59,47,74,0.7)";
     ctx.textAlign = "center";
     ctx.fillText(`${content.num} / ${content.total}`, x, H - 70);
   } else if (content.kind === "question") {
@@ -762,9 +765,10 @@ function pattern(ctx: CanvasRenderingContext2D, id: PatternId, W: number, H: num
 export function coverTexture(doc: AskDoc) {
   const W = 1024, H = 1024;
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  const size = window.matchMedia("(pointer: coarse)").matches ? 768 : W;
+  c.width = c.height = size;
   const ctx = c.getContext("2d")!;
+  ctx.scale(size / W, size / H);
   const cv = COVER_BY_ID[doc.cover.color];
   ctx.fillStyle = cv.color;
   ctx.fillRect(0, 0, W, H);
@@ -821,50 +825,44 @@ export function fitBox<T extends THREE.Texture>(t: T, w: number, h: number): T {
 
 /** Label text centred in its box (textBlock draws from the top; this wraps it to sit in the middle). */
 export function centeredLabel(text: string, opts: { bg: string; color: string; font: FontId; w: number; h: number; border?: string }) {
-  const key = `clabel:${text}|${opts.bg}|${opts.color}|${opts.font}|${opts.w}x${opts.h}|${opts.border ?? ""}`;
-  let t = texCache.get(key);
-  if (!t) {
-    const S = 512;
-    const c = document.createElement("canvas");
-    c.width = S;
-    c.height = Math.round((S * opts.h) / opts.w);
-    const ctx = c.getContext("2d")!;
-    ctx.fillStyle = opts.bg;
-    ctx.fillRect(0, 0, c.width, c.height);
-    if (opts.border) {
-      ctx.setLineDash([14, 10]);
-      ctx.strokeStyle = opts.border;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.roundRect(16, 16, c.width - 32, c.height - 32, Math.min(c.width, c.height) * 0.26);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    const { fam, weight } = fontFamily(opts.font);
-    const max = Math.min(110, c.height * 0.4);
-    let size = max, lines: string[] = [];
-    // Prefer one line at a reasonable size; fall back to two smaller lines.
-    for (; size >= max * 0.62; size -= 4) {
+  const S = 512;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = Math.round((S * opts.h) / opts.w);
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = opts.bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+  if (opts.border) {
+    ctx.setLineDash([14, 10]);
+    ctx.strokeStyle = opts.border;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(16, 16, c.width - 32, c.height - 32, Math.min(c.width, c.height) * 0.26);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const { fam, weight } = fontFamily(opts.font);
+  const max = Math.min(110, c.height * 0.4);
+  let size = max, lines: string[] = [];
+  // Prefer one line at a reasonable size; fall back to two smaller lines.
+  for (; size >= max * 0.62; size -= 4) {
+    ctx.font = `${weight} ${size}px ${fam}`;
+    lines = wrapText(ctx, text, c.width - 80);
+    if (lines.length === 1) break;
+  }
+  if (lines.length !== 1) {
+    for (size = max; size >= 28; size -= 4) {
       ctx.font = `${weight} ${size}px ${fam}`;
       lines = wrapText(ctx, text, c.width - 80);
-      if (lines.length === 1) break;
+      if (lines.length <= 2 && lines.length * size * 1.3 <= c.height - 50) break;
     }
-    if (lines.length !== 1) {
-      for (size = max; size >= 28; size -= 4) {
-        ctx.font = `${weight} ${size}px ${fam}`;
-        lines = wrapText(ctx, text, c.width - 80);
-        if (lines.length <= 2 && lines.length * size * 1.3 <= c.height - 50) break;
-      }
-    }
-    const lh = size * 1.3;
-    ctx.fillStyle = opts.color;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, c.width / 2, c.height / 2 + (i - (Math.min(2, lines.length) - 1) / 2) * lh));
-    t = fitBox(finish(c), opts.w, opts.h);
-    texCache.set(key, t);
   }
-  return t;
+  const lh = size * 1.3;
+  ctx.fillStyle = opts.color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, c.width / 2, c.height / 2 + (i - (Math.min(2, lines.length) - 1) / 2) * lh));
+  return fitBox(finish(c), opts.w, opts.h);
 }
 
 /* ------------------------------------------------------------------ polaroids */
@@ -880,7 +878,9 @@ export function loadImage(url: string) {
       img.onerror = () => res(null);
       img.src = url;
     });
+    // Share concurrent loads without retaining full-size decoded photos after drawing.
     imgCache.set(url, p);
+    void p.finally(() => imgCache.delete(url));
   }
   return p;
 }

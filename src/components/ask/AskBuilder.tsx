@@ -25,8 +25,10 @@ const BookScene = dynamic(() => import("./BookScene"), {
 const DRAFT_KEY = "pfy:ask-draft";
 const STEPS = ["เรื่อง", "หน้าตา", "ฉาก", "คำถาม", "เพลง", "ส่ง"] as const;
 
-export default function AskBuilder({ editId }: { editId?: string | null }) {
+export default function AskBuilder({ editId, paymentsEnabled }: { editId?: string | null; paymentsEnabled: boolean }) {
   const scene = useRef<BookHandle | null>(null);
+  const [preview, setPreview] = useState<"book" | "extras" | null>(null);
+  const [simple, setSimple] = useState(false);
   const [step, setStep] = useState(0);
   const [doc, setDocState] = useState<AskDoc>(newAsk);
   const docRef = useRef(doc);
@@ -98,6 +100,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   const nSpreads = doc.pages.length + 2;
   const qIndex = doc.pages.length;
   const goStep = (s: number) => {
+    setPreview(null);
     setStep(s);
     setPicks({});
     if (s === 0 || s === 1) setView(-1);
@@ -158,8 +161,9 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
       <Header compact />
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative h-[54dvh] min-h-[360px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
-          {ready && (
+          {ready && !(step === 5 && preview) && (
             <BookScene
+              onFallback={() => setSimple(true)}
               handle={scene}
               doc={doc}
               spread={view}
@@ -384,7 +388,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
               </>
             )}
 
-            {step === 5 && <AskSend doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
+            {step === 5 && <AskSend simple={simple} preview={preview} setPreview={(value) => { setSimple(false); setPreview(value); }} paymentsEnabled={paymentsEnabled} setDates={dateOptions => live(d => ({ ...d, dateOptions }))} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
           </div>
         </aside>
       </div>

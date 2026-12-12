@@ -1,0 +1,61 @@
+import { createClient } from "@supabase/supabase-js";
+import promptpay from "promptpay-qr";
+import QRCode from "qrcode";
+import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
+import { ASK_PLANS, isPaidPlan } from "@/lib/askPlans";
+import { paymentConfig, checkSlip } from "@/lib/slip2go";
+import { serverSupabase } from "@/lib/supabase-server";
+
+const products = { ...ASK_PLANS, ...DOLL_PLANS };
+const validPlan = (plan: unknown) => isPaidPlan(plan) || isDollPlan(plan);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const fail = (error: string, status = 400) => reply({ error }, status);
+
+export async function POST(req: Request) {
+  const config = paymentConfig();
+  if (!config) return fail("ยังไม่เปิดรับชำระเงิน คุณลองดูตัวอย่างหรือส่งแบบฟรีได้", 503);
+  const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
+  if (!token) return fail("กรุณาเปิดร่างในเบราว์เซอร์เดิม", 401);
+  const { data: { user } } = await serverSupabase().auth.getUser(token);
+  if (!user) return fail("กรุณาเปิดร่างในเบราว์เซอร์เดิม", 401);
+  const length = Number(req.headers.get("content-length"));
+  if (!Number.isSafeInteger(length) || length <= 0 || length > 4_100_000) return fail("ขนาดไฟล์ต้องไม่เกิน 4 MB", 413);
+  const db = createClient(process.env.SUPABASE_INTERNAL_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const type = req.headers.get("content-type") ?? "";
+  if (type.startsWith("application/json") && length < 1024) {
+    const body = await req.json().catch(() => null);
+    if (!validPlan(body?.plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");
+    const plan = body.plan as keyof typeof products;
+    const amount = products[plan].price;
+    const { data, error } = await db.rpc("ask_checkout", {
+      p_owner: user.id, p_gift: body.giftId, p_plan: plan, p_baht: amount,
+    });
+    if (error || !data?.id) return fail("เปิดรายการไม่ได้ กรุณาเช็กสถานะร่างในของขวัญของฉัน", 409);
+    const qr = await QRCode.toDataURL(promptpay(config.receiver.accountNumber, { amount }), { width: 600, margin: 4 });
+    return reply({ id: data.id, plan, amount, qr, name: config.receiver.accountNameTH,
+      expires: new Date(Date.parse(data.created_at) + 86400000).toISOString() });
+  }
+  if (!type.startsWith("multipart/form-data")) return fail("รูปแบบไม่ถูกต้อง");
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  const id = form?.get("id");
+  if (typeof id !== "string" || !uuid.test(id)) return fail("ไม่พบรายการ");
+  if (!(file instanceof File) || !file.size || file.size > 4_000_000 || !["image/jpeg", "image/png"].includes(file.type))
+    return fail("กรุณาเลือกรูปสลิป JPG หรือ PNG ไม่เกิน 4 MB");
+  const { data: order, error } = await db.rpc("ask_begin_check", { p_owner: user.id, p_order: id });
+  if (error || !order?.id || !validPlan(order.plan) || products[order.plan as keyof typeof products].price !== order.baht)
+    return fail("ตรวจสถานะรายการในของขวัญของฉัน หากเพิ่งส่งสลิป กรุณารออย่างน้อย 10 วินาทีก่อนลองอีกครั้ง", 409);
+  try {
+    const slip = await checkSlip(file, order.baht, order.created_at, config);
+    if (!slip.hash) return fail(slip.error ?? "ตรวจสอบสลิปไม่ได้", 422);
+    const paid = await db.rpc("ask_redeem", {
+      p_order: id, p_owner: user.id, p_hash: slip.hash, p_transferred: slip.transferred,
+    });
+    if (paid.error || paid.data !== true) return fail("ยังยืนยันสิทธิ์ไม่ได้ กรุณาเก็บสลิปและเลขรายการไว้ติดต่อผู้ดูแล", 409);
+    return reply({ paid: true });
+  } catch {
+    return fail("บริการตรวจสลิปยังไม่ตอบกลับ โปรดเช็กสถานะและลองส่งสลิปเดิมภายหลัง", 503);
+  }
+}

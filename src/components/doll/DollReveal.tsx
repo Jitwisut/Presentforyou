@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,7 @@ const KNIT_MS = 6500;
 
 /** Accessories pop on in the order buildDoll lists them. */
 function extraCount(d: DollDoc) {
-  return [d.back.kind, d.neck.kind, d.glasses.kind, d.hold.kind, d.head.kind].filter((k) => k !== "none").length;
+  return [d.back.kind, d.neck.kind, d.glasses.kind, d.pose === "hug" ? "heart" : d.hold.kind, d.head.kind].filter((k) => k !== "none").length;
 }
 
 let ac: AudioContext | null = null;
@@ -227,7 +228,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
               {doc.floating ? (
                 <p className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.floating}</p>
               ) : (
-                <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{animal.th}ถักของคุณ {animal.emoji}</h1>
+                <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.name || animal.th}{doc.partner ? " กับ " + (doc.partnerName || ANIMAL_BY_ID[doc.partner].th) : "ถักของคุณ"}</h1>
               )}
               <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">{squeezes ? `บีบไปแล้ว ${squeezes} ครั้ง 💗` : `แตะเพื่อบีบ${doc.media.voice ? " มันจะพูดกับคุณ" : ""}`}</p>
             </>
@@ -253,7 +254,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
             <h2 className="font-display text-xl font-bold">ตุ๊กตาจิ๋วจากเพื่อน ๆ</h2>
             {notes.map((f, i) => (
               <div id={`friend-${i}`} key={i} className={`sticker-sm pop-in flex gap-3 p-3 transition ${active === i ? "bg-butter" : "bg-white"}`} style={{ animationDelay: `${i * 0.1}s` }}>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink text-lg" style={{ background: f.flower.color }}>{ANIMAL_BY_ID[f.flower.animal].emoji}</span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-ink text-lg" style={{ background: f.flower.color }}><Image src={`/dolls/${f.flower.animal}.webp`} width={32} height={32} alt={ANIMAL_BY_ID[f.flower.animal].th} unoptimized /></span>
                 <div>
                   <b>{f.name}</b>
                   {f.message && <p className="whitespace-pre-wrap text-sm">{f.message}</p>}

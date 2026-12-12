@@ -45,7 +45,7 @@ interface Options<P> {
   step: number;
   sentStep: number;
   editStep?: number;
-  normalize?: (doc: P) => P;
+  normalize?: (doc: P, row: GiftRow<P> | null) => P;
   serialize?: (doc: P) => P;
   restore: (doc: P) => void;
   setStep: (step: number) => void;
@@ -89,7 +89,7 @@ export function useGiftDraft<P>({
       if (!active) return;
 
       if (editId && row) {
-        restore(normalize ? normalize(row.payload) : row.payload);
+        restore(normalize ? normalize(row.payload, row) : row.payload);
         setGift(row);
         setStep(row.status === "sent" ? sentStep : editStep);
       } else if (editId) {
@@ -97,7 +97,7 @@ export function useGiftDraft<P>({
       } else if (row?.status === "sent") {
         clearSentDraft(key, row.id);
       } else if (draft?.doc) {
-        restore(normalize ? normalize(draft.doc) : draft.doc);
+        restore(normalize ? normalize(draft.doc, row) : draft.doc);
         setStep(Math.min(draft.step ?? 0, sentStep - 1));
         setGift(row);
         // Retain the server identity if the lookup failed temporarily.
@@ -123,7 +123,7 @@ export function useGiftDraft<P>({
       const row = await saveGift(giftId.current, type, payload, extra, draftOnly);
       if (row.status === "sent" && draftOnly) {
         // A previous request or another tab already published this draft.
-        restore(normalize ? normalize(row.payload) : row.payload);
+        restore(normalize ? normalize(row.payload, row) : row.payload);
         setStep(sentStep);
       } else if (row.status === "draft" && !editId) {
         // Save the id before the caller starts publishing over the network.

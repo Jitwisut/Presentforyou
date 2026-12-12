@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 /** Anonymous server client: only calls the public, side-effect-free RPCs (peek_gift, get_group). */
@@ -21,8 +22,9 @@ export interface GiftPeek {
   server_now: string;
 }
 
-export async function peekGift(slug: string): Promise<GiftPeek | null> {
+// Metadata and page share one lookup within this request only.
+export const peekGift = cache(async (slug: string): Promise<GiftPeek | null | "unavailable"> => {
   const { data, error } = await serverSupabase().rpc("peek_gift", { p_slug: slug });
-  if (error) return null;
+  if (error) return "unavailable";
   return (data as GiftPeek) ?? null;
-}
+});

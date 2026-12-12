@@ -1,10 +1,11 @@
 "use client";
+import Image from "next/image";
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { ANIMALS, ANIMAL_BY_ID, HEADS, MINI_HATS, YARN, miniDoc, normalizeFriend, type AnimalId, type DollFriend, type HeadKind } from "@/lib/doll";
+import { FREE_ANIMALS, ANIMAL_BY_ID, HEADS, MINI_HATS, YARN, miniDoc, normalizeFriend, type AnimalId, type DollFriend, type HeadKind } from "@/lib/doll";
 import { BearDoodle, LogoMark } from "../Doodles";
 
 const DollScene = dynamic(() => import("./DollScene"), {
@@ -56,7 +57,7 @@ export default function DollJoin({ token, group }: { token: string; group: Group
         <div className="sticker-sm bg-white p-3 text-sm">
           <b>มาร่วมแล้ว {others.length} ตัว:</b>{" "}
           {others.map((o, i) => (
-            <span key={i} className="mr-2 inline-flex items-center gap-1">{ANIMAL_BY_ID[o.f.animal].emoji} {o.name}</span>
+            <span key={i} className="mr-2 inline-flex items-center gap-1">{ANIMAL_BY_ID[o.f.animal].th} {o.name}</span>
           ))}
         </div>
       )}
@@ -65,7 +66,7 @@ export default function DollJoin({ token, group }: { token: string; group: Group
         <p className="sticker bg-butter p-5 text-center">ตุ๊กตาส่งถึง{who}แล้ว ร่วมเพิ่มไม่ได้แล้วนะ</p>
       ) : state === "done" ? (
         <div className="sticker pop-in bg-mint p-6 text-center">
-          <h2 className="font-display text-2xl font-bold">ส่งตุ๊กตาจิ๋วแล้ว! {ANIMAL_BY_ID[animal].emoji}</h2>
+          <h2 className="font-display text-2xl font-bold">ส่ง{ANIMAL_BY_ID[animal].th}จิ๋วแล้ว</h2>
           <p className="mt-1 text-sm">{who}จะเห็นตุ๊กตาของคุณนั่งอยู่ข้างตัวหลัก และอ่านข้อความของคุณได้</p>
           <Link href="/crochet" className="btn btn-ghost mt-4">ถักตุ๊กตาของคุณเองบ้าง</Link>
         </div>
@@ -80,9 +81,9 @@ export default function DollJoin({ token, group }: { token: string; group: Group
           <div>
             <p className="mb-2 text-sm font-semibold">ตัวอะไรดี</p>
             <div className="grid grid-cols-5 gap-2">
-              {ANIMALS.map((a) => (
+              {FREE_ANIMALS.map((a) => (
                 <button key={a.id} className={`sticker-sm flex flex-col items-center px-1 py-1.5 text-[11px] font-bold ${animal === a.id ? "bg-pink" : "bg-white"}`} onClick={() => { setAnimal(a.id); setColor(a.color); }}>
-                  <span className="text-xl leading-6">{a.emoji}</span>{a.th}
+                  <Image src={`/dolls/${a.id}.webp`} width={56} height={56} alt="" unoptimized />{a.th}
                 </button>
               ))}
             </div>

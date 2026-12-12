@@ -1,3 +1,4 @@
+import { ASK_PLANS } from "@/lib/askPlans";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Sparkle } from "@/components/Doodles";
@@ -5,7 +6,7 @@ import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Spark
 const PRODUCTS = [
   { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้ 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
   { href: "/cake", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
-  { href: "/crochet", title: "ตุ๊กตาถัก", desc: "เลือกตัว สีไหมพรม หน้าตา เสื้อผ้า ให้เขาดูตุ๊กตาถูกถักขึ้นมาทีละแถว บีบแล้วพูดด้วยเสียงคุณ", Doodle: BearDoodle, bg: "bg-peach", ready: true },
+  { href: "/crochet", title: "ตุ๊กตาถัก", desc: "สัตว์ถัก 30 แบบ ตั้งชื่อ แต่งตัว เลือกท่า หรือจับคู่ให้เขา บีบแล้วพูดด้วยเสียงคุณ", Doodle: BearDoodle, bg: "bg-peach", ready: true },
   { href: "/photobooth", title: "โฟโต้บูธ", desc: "เข้าตู้ 3D ถ่ายแถบรูป ใส่ฟิล์ม สติกเกอร์ ตรายาง ชวนเพื่อนที่อยู่คนละที่มาถ่ายลงแถบเดียวกัน", Doodle: BoothDoodle, bg: "bg-sky", ready: true },
   { href: "/ask", title: "บอกรัก", desc: "เล่าเรื่องของเราเป็นหนังสือป๊อปอัพ 3D แล้วถามคำถามสำคัญ ปุ่ม \"ไม่\" กดยังไงก็ไม่โดน", Doodle: LetterDoodle, bg: "bg-lilac", ready: true },
 ];
@@ -21,7 +22,7 @@ const PERKS = [
 
 const FAQ = [
   ["ต้องสมัครสมาชิกไหม", "ไม่ต้อง ทั้งคนส่งและคนรับ ระบบจะจำของขวัญของคุณไว้ในเครื่องนี้ให้อัตโนมัติ ดูได้ที่หน้า \"ของขวัญของฉัน\""],
-  ["ลิงก์เปิดได้นานแค่ไหน", "ลิงก์ฟรีเปิดได้ 24 ชั่วโมง นับจากเวลาที่ของขวัญเริ่มเปิดได้ (ถ้าตั้งเวลาส่ง จะนับจากเวลานั้น) แพ็กเกจลิงก์ยาว 30 วันและ 1 ปีจะเปิดให้บริการเร็ว ๆ นี้"],
+  ["ลิงก์เปิดได้นานแค่ไหน", "ลิงก์ฟรีเปิดได้ 24 ชั่วโมง นับจากเวลาที่ของขวัญเริ่มเปิดได้ (ถ้าตั้งเวลาส่ง จะนับจากเวลานั้น) หนังสือบอกรักมีตัวเลือก 7 วัน 15 วัน และ 30 วัน"],
   ["ส่งไปแล้วแก้ได้ไหม", "แก้ได้ที่ลิงก์เดิมจนกว่าผู้รับจะเปิดดู"],
   ["ช่วยกันทำหลายคนยังไง", "ตอนจัดช่อ เปิดโหมด \"ชวนเพื่อนช่วยกัน\" แล้วส่งลิงก์ชวนให้เพื่อน แต่ละคนเลือกดอกไม้และเขียนข้อความของตัวเองได้ ผู้รับจะเห็นว่าดอกไหนมาจากใคร"],
   ["ตั้งเวลาส่งทำงานยังไง", "เลือกวันเวลาที่ต้องการ ถ้าผู้รับเปิดลิงก์ก่อนเวลา จะเห็นนับถอยหลังแทน ของขวัญจะเปิดได้เมื่อถึงเวลาตามนาฬิกาของเซิร์ฟเวอร์"],
@@ -125,19 +126,14 @@ export default function Home() {
         {/* pricing */}
         <section className="py-12">
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sticker bg-mint p-5">
-              <h3 className="font-display text-xl font-bold">ฟรี</h3>
-              <p className="mt-1 text-sm">ลิงก์เปิดได้ 24 ชั่วโมง ทุกฟีเจอร์ใช้ได้ครบ</p>
-            </div>
-            <div className="sticker bg-white p-5 opacity-80">
-              <h3 className="font-display text-xl font-bold">ลิงก์ 30 วัน</h3>
-              <p className="mt-1 text-sm">เร็ว ๆ นี้</p>
-            </div>
-            <div className="sticker bg-white p-5 opacity-80">
-              <h3 className="font-display text-xl font-bold">ลิงก์ 1 ปี</h3>
-              <p className="mt-1 text-sm">เร็ว ๆ นี้ เก็บไว้เปิดดูซ้ำได้ทั้งปี</p>
-            </div>
+          <p className="mb-4 text-sm">ส่งฟรีได้ทุกโหมด · แพ็กเกจพิเศษสำหรับหนังสือบอกรัก จ่ายครั้งเดียวต่อเล่ม</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Object.values(ASK_PLANS).map(item => (
+              <Link key={item.name} href="/ask" className={`sticker p-5 ${item.price ? "bg-white" : "bg-mint"}`}>
+                <h3 className="font-display text-xl font-bold">{item.name} · {item.price ? item.price + " ฿" : "ฟรี"}</h3>
+                <p className="mt-1 text-sm">{item.duration} · {item.details}</p>
+              </Link>
+            ))}
           </div>
         </section>
 

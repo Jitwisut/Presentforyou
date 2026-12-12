@@ -25,6 +25,7 @@ const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
 const AskReveal = dynamic(() => import("./ask/AskReveal"), { ssr: false });
 
 export interface Opened<P = unknown> {
+  ask_plan?: import("@/lib/askPlans").AskPlan;
   type: string;
   payload: P;
   sender_name: string | null;
@@ -40,40 +41,58 @@ export interface Opened<P = unknown> {
 
 type Stage = "envelope" | "card" | "gift";
 
-export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek | null }) {
+export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek | null | "unavailable" }) {
+  const [openError, setOpenError] = useState(false);
   const [stage, setStage] = useState<Stage>("envelope");
   const [gift, setGift] = useState<Opened | null>(null);
   const [opening, setOpening] = useState(false);
   const [lockedUntil, setLockedUntil] = useState<{ at: number; skew: number } | null>(() =>
-    peek?.locked ? { at: new Date(peek.unlock_at).getTime(), skew: new Date(peek.server_now).getTime() - Date.now() } : null,
+    peek !== "unavailable" && peek?.locked ? { at: new Date(peek.unlock_at).getTime(), skew: new Date(peek.server_now).getTime() - Date.now() } : null,
   );
-  const [expired, setExpired] = useState(!!peek?.expired);
+  const [expired, setExpired] = useState(peek !== "unavailable" && !!peek?.expired);
 
+  if (peek === "unavailable") return (
+    <Shell>
+      <div className="space-y-4 text-center">
+        <p role="alert">โหลดของขวัญไม่สำเร็จ ลองอีกครั้งนะ</p>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>ลองอีกครั้ง</button>
+      </div>
+    </Shell>
+  );
   if (!peek) return <Shell><Notice title="ไม่พบของขวัญนี้" body="ลิงก์อาจพิมพ์ผิด หรือผู้ส่งลบไปแล้ว" /></Shell>;
   if (expired) return <Shell><Notice title="ลิงก์นี้หมดอายุแล้ว" body={`ลองบอก${peek.sender_name ? ` ${peek.sender_name} ` : "ผู้ส่ง"}ให้ส่งมาใหม่นะ`} /></Shell>;
 
   const open = async () => {
     setOpening(true);
-    const { data } = await supabase().rpc("open_gift", { p_slug: slug });
-    setOpening(false);
-    const g = data as Opened | null;
-    if (!g) return;
-    if (g.locked && g.unlock_at && g.server_now) {
-      setLockedUntil({ at: new Date(g.unlock_at).getTime(), skew: new Date(g.server_now).getTime() - Date.now() });
-      return;
+    setOpenError(false);
+    try {
+      const { data, error } = await supabase().rpc("open_gift", { p_slug: slug });
+      if (error || !data) return setOpenError(true);
+      const g = data as Opened;
+      if (g.locked && g.unlock_at && g.server_now) {
+        setLockedUntil({ at: new Date(g.unlock_at).getTime(), skew: new Date(g.server_now).getTime() - Date.now() });
+        return;
+      }
+      if (g.expired) return setExpired(true);
+      if (g.type === "bouquet") g.payload = { ...emptyBouquet(), ...(g.payload as BouquetPayload) };
+      setGift(g);
+      const card = (g.payload as { card?: { text?: string } })?.card;
+      // the photobooth shows its letter on the back of the strip instead
+      setStage(card?.text && g.type === "bouquet" ? "card" : "gift");
+    } catch {
+      setOpenError(true);
+    } finally {
+      setOpening(false);
     }
-    if (g.expired) return setExpired(true);
-    if (g.type === "bouquet") g.payload = { ...emptyBouquet(), ...(g.payload as BouquetPayload) };
-    setGift(g);
-    const card = (g.payload as { card?: { text?: string } })?.card;
-    // the photobooth shows its letter on the back of the strip instead
-    setStage(card?.text && g.type === "bouquet" ? "card" : "gift");
   };
 
   if (stage === "envelope" || !gift) {
     return (
       <Shell>
-        <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} />
+        <div>
+          <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} />
+          {openError && <p role="alert" className="mt-3 text-center">เปิดไม่สำเร็จ ลองแตะเปิดอีกครั้งนะ</p>}
+        </div>
       </Shell>
     );
   }
@@ -104,7 +123,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     );
   }
   if (gift.type === "ask") {
-    return <AskReveal doc={normalizeAsk(gift.payload as Partial<AskDoc>)} senderName={gift.sender_name} slug={slug} expiresAt={gift.expires_at} />;
+    return <AskReveal plan={gift.ask_plan} doc={normalizeAsk(gift.payload as Partial<AskDoc>)} senderName={gift.sender_name} slug={slug} expiresAt={gift.expires_at} />;
   }
   const bouquet = gift as Opened<BouquetPayload>;
   if (stage === "card") return <Shell><Card payload={bouquet.payload} onNext={() => setStage("gift")} /></Shell>;

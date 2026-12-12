@@ -11,7 +11,7 @@ import {
   type CakeDoc, type CandleGift, type Piping, type SprinkleKind, type SprinkleSpray, type TipKind, type TopperKind,
 } from "@/lib/cake";
 import { bowGeometry, paperTexture } from "../bouquet/geometry";
-import { ClipCtx, Mat, PostFX, SoftShadow, StudioLights, canvasGl, useLowPower, type Clip } from "../three/look";
+import { ClipCtx, Mat, PostFX, SoftShadow, StudioLights, canvasGl, useSceneQuality, type Clip } from "../three/look";
 import CakeModel, { CutFaces } from "./CakeModel";
 import { TIP_SPACING, crossSectionTexture } from "./parts";
 
@@ -500,13 +500,14 @@ export default function CakeScene(props: Props) {
   }));
 
   const box = props.box && props.box !== "gone";
-  const low = useLowPower();
+  const { low, ref, dpr } = useSceneQuality();
   // post-processing would flatten the alpha channel, so the see-through "photo with the cake" canvas skips it
-  const fx = !props.transparent;
+  const fx = !low && !props.transparent;
   return (
     <Canvas
       className={props.className}
-      dpr={low ? [1, 1.5] : [1, 2]}
+      ref={ref}
+      dpr={dpr}
       flat
       camera={{ position: [0, 2.4, 4.6], fov: 36 }}
       gl={canvasGl({ fx, alpha: !!props.transparent })}
@@ -521,7 +522,7 @@ export default function CakeScene(props: Props) {
       <Cake props={props} spin={spin} low={low} />
       <OrbitControls makeDefault enablePan={false} minDistance={2} maxDistance={14} minPolarAngle={0.2} maxPolarAngle={1.45} />
       <FitCamera doc={props.doc} box={!!box} cut={props.cut === "served"} />
-      {fx && <PostFX low={low} />}
+      {fx && <PostFX />}
     </Canvas>
   );
 }
