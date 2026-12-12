@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import BoothPreview, { PRINT_MS } from "./BoothPreview";
 import { useEffect, useMemo, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
 import { MusicPlayer } from "../MediaFields";
@@ -11,15 +11,24 @@ import { readyDoc, renderStrip } from "@/lib/stripRender";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
 import { shareOrDownload } from "@/lib/media";
 
-const BoothScene = dynamic(() => import("./BoothScene"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-ink-soft">กำลังเปิดตู้…</div> });
-
-type Stage = "booth" | "printing" | "strip";
-
 export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened<StripDoc> }) {
   const doc = useMemo(() => mergeShots(gift.payload, gift.contributions), [gift]);
   const booth = BOOTH_BY_ID[doc.booth] ?? BOOTH_BY_ID.candy;
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const [stage, setStage] = useState<Stage>("booth");
+  const [printStarted, setPrintStarted] = useState<number | null>(null);
+  const [printed, setPrinted] = useState(false);
+  const stage = printed ? "strip" : printStarted !== null ? "printing" : "booth";
+  const print = () => {
+    if (canvas && printStarted === null) setPrintStarted(performance.now());
+  };
+
+  // A slow or lost GPU must never block the actual gift.
+  useEffect(() => {
+    if (printStarted === null) return;
+    const timer = window.setTimeout(() => setPrinted(true), PRINT_MS + 600);
+    return () => window.clearTimeout(timer);
+  }, [printStarted]);
+
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const floaters = useFloaters();
@@ -57,20 +66,15 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
     <main className="min-h-dvh" style={{ background: `linear-gradient(${booth.curtain}33, #FFF9F4 60%)` }}>
       {stage !== "strip" ? (
         <section className="relative h-[78dvh] min-h-[420px]">
-          <BoothScene
-            booth={doc.booth}
-            stripCanvas={canvas}
-            printing={stage === "printing"}
-            onTap={() => canvas && stage === "booth" && setStage("printing")}
-            onPrinted={() => setTimeout(() => setStage("strip"), 600)}
-            className="h-full w-full"
-          />
+          <div className="absolute inset-x-0 top-20 bottom-24">
+            <BoothPreview booth={booth.id} stripCanvas={canvas} printStarted={printStarted} onTap={print} />
+          </div>
           <div className="pointer-events-none absolute inset-x-0 top-6 text-center">
             <p className="text-sm text-ink-soft">{gift.sender_name ? `${gift.sender_name} ถ่ายรูปไว้ให้คุณ` : "มีคนถ่ายรูปไว้ให้คุณ"}</p>
             <h1 className="font-display text-2xl font-bold">{booth.th}</h1>
           </div>
           {stage === "booth" && (
-            <button className="btn btn-primary absolute bottom-8 left-1/2 -translate-x-1/2 px-8 py-3 text-lg" disabled={!canvas} onClick={() => setStage("printing")}>
+            <button className="btn btn-primary absolute bottom-8 left-1/2 -translate-x-1/2 px-8 py-3 text-lg" disabled={!canvas} onClick={print}>
               {canvas ? "กดพิมพ์รูป 📸" : "กำลังเตรียมรูป…"}
             </button>
           )}

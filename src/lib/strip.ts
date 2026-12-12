@@ -4,8 +4,9 @@ export type ShapeId = "rect" | "round" | "oval" | "heart" | "arch";
 export type FilterId = "none" | "mono" | "warm" | "faded" | "rosy" | "cool" | "vintage" | "dreamy";
 export type PatternId = "none" | "dots" | "grid" | "stripes" | "gingham" | "hearts" | "confetti" | "stars";
 export type EdgeId = "plain" | "rounded" | "scallop" | "zigzag" | "torn" | "stamp";
-export type LayoutId = "strip4" | "strip3" | "grid4" | "polaroids" | "film" | "ticket" | "heart" | "postcard";
-export type BoothId = "candy" | "retro" | "garden" | "cloud" | "arcade";
+export type LayoutId = "strip4" | "strip3" | "grid4" | "polaroids" | "film" | "ticket" | "heart" | "postcard"
+  | "solo" | "duo" | "cover" | "grid6" | "arches" | "cinema" | "diary" | "orbit";
+export type BoothId = "candy" | "retro" | "garden" | "cloud" | "arcade" | "instant" | "cafe" | "cat" | "rocket" | "castle";
 
 export interface SlotDef { x: number; y: number; w: number; h: number; rot?: number; shape?: ShapeId; frame?: "polaroid" | "tape" | "none" }
 export interface LayoutDef {
@@ -96,6 +97,61 @@ export const LAYOUTS: LayoutDef[] = [
     ],
     caption: { x: 1220, y: 960, w: 460, size: 50 },
   },
+  {
+    id: "solo", th: "ภาพเดี่ยว", W: 1080, H: 1350,
+    slots: [{ x: 60, y: 60, w: 960, h: 1020 }],
+    caption: { x: 540, y: 1200, w: 930, size: 72 },
+  },
+  {
+    id: "duo", th: "คู่บนล่าง", W: 800, H: 1440,
+    slots: [50, 675].map(y => ({ x: 50, y, w: 700, h: 590, shape: "round" })),
+    caption: { x: 400, y: 1345, w: 700, size: 52 },
+  },
+  {
+    id: "cover", th: "ปกอัลบั้ม", W: 1080, H: 1350,
+    slots: [
+      { x: 50, y: 50, w: 980, h: 780 },
+      ...[50, 385, 720].map(x => ({ x, y: 855, w: 310, h: 310 })),
+    ],
+    caption: { x: 540, y: 1250, w: 980, size: 58 },
+  },
+  {
+    id: "grid6", th: "มินิ 6 ช่อง", W: 1080, H: 1620,
+    slots: Array.from({ length: 6 }, (_, i) => ({
+      x: 50 + (i % 2) * 505, y: 50 + Math.floor(i / 2) * 475, w: 475, h: 445, shape: "round",
+    })),
+    caption: { x: 540, y: 1520, w: 980, size: 56 },
+  },
+  {
+    id: "arches", th: "ซุ้มคู่", W: 1500, H: 1050,
+    slots: [60, 770].map(x => ({ x, y: 55, w: 670, h: 810, shape: "arch" })),
+    caption: { x: 750, y: 950, w: 1380, size: 56 },
+  },
+  {
+    id: "cinema", th: "ซีนหนัง", W: 1080, H: 1920,
+    slots: [48, 633, 1218].map(y => ({ x: 48, y, w: 984, h: 554 })),
+    caption: { x: 540, y: 1838, w: 980, size: 48 },
+  },
+  {
+    id: "diary", th: "ไดอารี่", W: 1080, H: 1620,
+    slots: [
+      { x: 65, y: 80, w: 450, h: 420, rot: -4, frame: "tape" },
+      { x: 565, y: 80, w: 450, h: 420, rot: 4, frame: "tape" },
+      { x: 55, y: 550, w: 970, h: 420, shape: "round" },
+      { x: 65, y: 1030, w: 450, h: 420, rot: 3, frame: "tape" },
+      { x: 565, y: 1030, w: 450, h: 420, rot: -3, frame: "tape" },
+    ],
+    caption: { x: 540, y: 1535, w: 960, size: 50 },
+  },
+  {
+    id: "orbit", th: "วงโคจร", W: 1080, H: 1350,
+    slots: [
+      { x: 60, y: 50, w: 660, h: 660, shape: "oval" },
+      { x: 630, y: 560, w: 400, h: 400, shape: "oval" },
+      { x: 150, y: 750, w: 420, h: 420, shape: "oval" },
+    ],
+    caption: { x: 540, y: 1250, w: 950, size: 54 },
+  },
 ];
 export const LAYOUT_BY_ID = Object.fromEntries(LAYOUTS.map((l) => [l.id, l])) as Record<LayoutId, LayoutDef>;
 
@@ -125,6 +181,26 @@ export const BOOTHS: BoothDef[] = [
   {
     id: "arcade", th: "ตู้เกมกระต่าย", tagline: "ม่วงนีออน พิกเซล", body: "#3B2F6B", trim: "#FF6FB5", curtain: "#9F86E8", sign: "#1E1A33", accent: "#5CE1E6",
     defaults: { layout: "grid4", filter: "cool", paper: { color: "#2A2350", pattern: "grid", patternColor: "#4B3F86", edge: "stamp" }, caption: { font: "mono", color: "#5CE1E6" } },
+  },
+  {
+    id: "instant", th: "ตู้กล้อง", tagline: "พีชครีม เลนส์กลม", body: "#FF9B91", trim: "#FFF3DB", curtain: "#8DD8CC", sign: "#FFDB86", accent: "#B34254",
+    defaults: { layout: "solo", filter: "vintage", paper: { color: "#FFF6EC", pattern: "none", patternColor: "#FFD0C5", edge: "plain" }, caption: { font: "caveat", color: "#924442", date: true } },
+  },
+  {
+    id: "cafe", th: "ตู้คาเฟ่", tagline: "กันสาดลายทาง", body: "#FFC798", trim: "#FFF4D5", curtain: "#89C9B0", sign: "#FFF4D5", accent: "#BD534B",
+    defaults: { layout: "diary", filter: "warm", paper: { color: "#FFF3DE", pattern: "gingham", patternColor: "#FFCFB2", edge: "torn" }, caption: { font: "itim", color: "#884532" } },
+  },
+  {
+    id: "cat", th: "ตู้แมว", tagline: "ม่วงนม อุ้งเท้านุ่ม", body: "#D4B2F0", trim: "#FFF2FA", curtain: "#FFB0BD", sign: "#FFEEE0", accent: "#784C93",
+    defaults: { layout: "duo", filter: "rosy", paper: { color: "#F7ECFF", pattern: "hearts", patternColor: "#E3C3F9", edge: "scallop" }, caption: { font: "mali", color: "#714090" } },
+  },
+  {
+    id: "rocket", th: "ตู้จรวด", tagline: "ท่องอวกาศ", body: "#769BEB", trim: "#FFECC6", curtain: "#374884", sign: "#283869", accent: "#FF805C",
+    defaults: { layout: "orbit", filter: "cool", paper: { color: "#202E57", pattern: "stars", patternColor: "#5979BC", edge: "rounded" }, caption: { font: "plex", color: "#FFDE89" } },
+  },
+  {
+    id: "castle", th: "ตู้ปราสาท", tagline: "หอคอยสีชมพู", body: "#FFB6DA", trim: "#FFF4D9", curtain: "#A18ADC", sign: "#FFE6AD", accent: "#973E79",
+    defaults: { layout: "arches", filter: "dreamy", paper: { color: "#FFECF2", pattern: "confetti", patternColor: "#E6B9DD", edge: "stamp" }, caption: { font: "chonburi", color: "#934774" } },
   },
 ];
 export const BOOTH_BY_ID = Object.fromEntries(BOOTHS.map((b) => [b.id, b])) as Record<BoothId, BoothDef>;
@@ -187,9 +263,11 @@ export function newStrip(booth: BoothId): StripDoc {
 export function applyBooth(doc: StripDoc, booth: BoothId): StripDoc {
   const fresh = newStrip(booth);
   const photos = doc.slots.filter((s) => s.photo);
+  const keepLayout = photos.length > fresh.slots.length;
   return {
     ...fresh,
-    slots: fresh.slots.map((s, i) => photos[i] ?? s),
+    layout: keepLayout ? doc.layout : fresh.layout,
+    slots: keepLayout ? doc.slots : emptySlots(fresh.layout, photos),
     items: doc.items,
     caption: { ...fresh.caption, text: doc.caption.text },
     card: doc.card,

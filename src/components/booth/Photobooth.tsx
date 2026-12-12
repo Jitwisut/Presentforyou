@@ -4,11 +4,12 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
+import BoothPreview, { BoothSketch } from "./BoothPreview";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import StripEditor, { type Tool } from "./StripEditor";
 import {
   BOOTHS, BOOTH_BY_ID, EDGES, FILTERS, FONTS, INK_COLORS, LAYOUTS, LAYOUT_BY_ID, PAPER_COLORS, PATTERNS, STAMP_SHAPES, STAMP_WORDS,
-  applyBooth, applyLayout, itemId, mergeShots, newStrip, type BoothId, type StripDoc,
+  applyBooth, applyLayout, itemId, mergeShots, newStrip, type StripDoc,
 } from "@/lib/strip";
 import { STICKERS, STICKER_PACKS, stickerDataUrl } from "@/lib/stickers";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
@@ -20,7 +21,6 @@ import { useGiftDraft } from "@/lib/useGiftDraft";
 import { GiftEditorPending, GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { resizeImage, shareOrDownload } from "@/lib/media";
 
-const BoothScene = dynamic(() => import("./BoothScene"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังจัดตู้…</div> });
 const Camera = dynamic(() => import("./Camera"), { ssr: false });
 
 const DRAFT_KEY = "pfy:booth-draft";
@@ -43,6 +43,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const [hist, setHist] = useState({ p: 0, f: 0 });
   const syncHist = () => setHist({ p: past.current.length, f: future.current.length });
   const [tab, setTab] = useState<Tab>("photo");
+  const [layoutCount, setLayoutCount] = useState(0);
   const [slot, setSlot] = useState<number | null>(0);
   const [item, setItem] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>({ kind: "select" });
@@ -157,9 +158,9 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
-    let at = slot ?? 0;
+    let at = activeSlot;
     for (const f of Array.from(files)) {
-      const target = docRef.current.slots[at]?.photo ? nextEmpty(at) : at;
+      const target = nextEmpty(at);
       if (target === null) break;
       await placePhoto(await resizeImage(f, 1400), target);
       at = target + 1;
@@ -171,9 +172,26 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const L = LAYOUT_BY_ID[doc.layout];
   const filled = doc.slots.filter((s) => s.photo).length;
   const firstEmpty = doc.slots.findIndex((s) => !s.photo);
-  const activeSlot = slot ?? (firstEmpty >= 0 ? firstEmpty : 0);
-  const shotsLeft = doc.slots.filter((s) => !s.photo).length;
-  const camAspect = L.slots[activeSlot] ? L.slots[activeSlot].w / L.slots[activeSlot].h : 1;
+  const activeSlot = slot !== null && doc.slots[slot] ? slot : Math.max(0, firstEmpty);
+  const shotsLeft = doc.slots.length - filled;
+  const nextShot = doc.slots.findIndex((s, i) => i >= activeSlot && !s.photo);
+  const cameraSlot = nextShot >= 0 ? nextShot : firstEmpty >= 0 ? firstEmpty : activeSlot;
+  const camAspect = L.slots[cameraSlot].w / L.slots[cameraSlot].h;
+
+  const selectedBooth = BOOTH_BY_ID[doc.booth];
+  const changeBooth = (id: StripDoc["booth"]) => {
+    if (id === doc.booth) return;
+    commit(applyBooth(docRef.current, id));
+    setLayoutCount(0);
+    setSlot(0);
+  };
+  const changeLayout = (id: StripDoc["layout"]) => {
+    if (id === doc.layout) return;
+    const count = LAYOUT_BY_ID[id].slots.length;
+    if (filled > count && !confirm(`แบบนี้เก็บได้ ${count} รูป จะนำ ${filled - count} รูปท้ายออกจากแถบ เปลี่ยนแบบไหม?`)) return;
+    update(d => applyLayout(d, id));
+    setSlot(0);
+  };
 
   const stepNav = (
     <nav className="grid grid-cols-4 gap-2">
@@ -192,32 +210,38 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
       <div className="flex min-h-dvh flex-col">
         <Header compact />
         <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_420px]">
-          <section className="relative h-[56dvh] min-h-[360px] lg:h-auto" style={{ background: `radial-gradient(circle at 50% 40%, ${BOOTH_BY_ID[doc.booth].curtain}55, #FFF9F4 70%)` }}>
-            <BoothScene booth={doc.booth} className="h-full w-full" />
+          <section className="relative h-[40dvh] min-h-[240px] lg:sticky lg:top-0 lg:h-[calc(100dvh-48px)] lg:min-h-[580px]" style={{ background: `radial-gradient(circle at 50% 40%, ${selectedBooth.curtain}55, #FFF9F4 70%)` }}>
+            <BoothPreview booth={doc.booth} />
           </section>
-          <aside className="min-w-0 space-y-4 border-t-2 border-ink p-4 lg:border-l-2 lg:border-t-0">
+          <aside className="min-w-0 space-y-3 border-t-2 border-ink p-3 lg:space-y-4 lg:border-l-2 lg:border-t-0 lg:p-4">
             {stepNav}
             <div>
-              <h1 className="font-display text-2xl font-bold">เลือกตู้ถ่ายรูป</h1>
-              <p className="text-sm text-ink-soft">แต่ละตู้มีแบบ ฟิล์ม และกระดาษเป็นของตัวเอง เปลี่ยนทีหลังได้ รูปไม่หาย</p>
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="font-display text-xl font-bold lg:text-2xl">เลือกตู้ถ่ายรูป</h1>
+                <span className="text-sm text-ink-soft">{BOOTHS.length} ตู้ · {LAYOUTS.length} แบบ</span>
+              </div>
+              <p className="mt-1 text-sm text-ink-soft" aria-live="polite">{selectedBooth.th} · {L.th} · {L.slots.length} รูป</p>
             </div>
-            <ul className="space-y-2">
+            <ul className="grid grid-cols-5 gap-1.5 lg:grid-cols-2 lg:gap-2.5">
               {BOOTHS.map((b) => (
                 <li key={b.id}>
                   <button
-                    className={`sticker-sm flex w-full items-center gap-3 p-3 text-left ${doc.booth === b.id ? "bg-pink" : "bg-white"}`}
-                    onClick={() => commit(applyBooth(docRef.current, b.id as BoothId))}
+                    aria-pressed={doc.booth === b.id}
+                    aria-label={b.th}
+                    className={`sticker-sm flex h-full w-full flex-col items-center justify-center gap-1 py-1.5 lg:flex-row lg:justify-start lg:gap-2 lg:px-2 lg:text-left ${doc.booth === b.id ? "bg-pink" : "bg-white hover:bg-butter"}`}
+                    onClick={() => changeBooth(b.id)}
                   >
-                    <span className="h-8 w-8 shrink-0 rounded-full border-2 border-ink" style={{ background: `linear-gradient(135deg, ${b.body} 50%, ${b.curtain} 50%)` }} />
+                    <BoothSketch booth={b.id} small />
                     <span>
-                      <b>{b.th}</b>
-                      <span className="block text-xs text-ink-soft">{b.tagline}</span>
+                      <b className="hidden text-sm lg:block">{b.th}</b>
+                      <span className="hidden text-xs text-ink-soft lg:block">{b.tagline}</span>
+                      <b className="block text-[11px] lg:hidden">{b.id === "arcade" ? "กระต่าย" : b.id === "garden" ? "สวน" : b.th.slice(3)}</b>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
-            <button className="btn btn-primary w-full py-3 text-lg" onClick={() => setStep(1)}>เข้าตู้{BOOTH_BY_ID[doc.booth].th.replace("ตู้", "")} →</button>
+            <button className="btn btn-primary w-full py-3 text-lg" onClick={() => setStep(1)}>เข้า{selectedBooth.th} →</button>
           </aside>
         </div>
       </div>
@@ -249,10 +273,10 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               <Camera
                 filter={doc.filter}
                 aspect={camAspect}
-                shots={Math.max(1, shotsLeft || 1)}
-                label={`ช่อง ${activeSlot + 1} / ${doc.slots.length}`}
+                shots={Math.max(1, shotsLeft)}
+                label={`ช่อง ${cameraSlot + 1} / ${doc.slots.length}`}
                 onShot={async (blob) => {
-                  const target = docRef.current.slots[activeSlot]?.photo && shotsLeft ? nextEmpty(activeSlot) ?? activeSlot : (nextEmpty(activeSlot) ?? activeSlot);
+                  const target = nextEmpty(activeSlot) ?? activeSlot;
                   setSlot(target);
                   await placePhoto(blob, target);
                 }}
@@ -265,7 +289,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               onLive={setLive}
               onCheckpoint={checkpoint}
               onCommit={commit}
-              selectedSlot={step === 1 && tab === "photo" ? slot : null}
+              selectedSlot={step === 1 && tab === "photo" && slot !== null ? activeSlot : null}
               onSelectSlot={(i) => {
                 setSlot(i);
                 if (i !== null) setTab("photo");
@@ -306,11 +330,21 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
           <div className="space-y-5 p-4">
             {step === 1 && tab === "layout" && (
               <>
-                <Title t="เลือกแบบ" d="เปลี่ยนแบบได้ รูปที่ถ่ายไว้จะย้ายไปช่องใหม่ตามลำดับ" />
+                <Title t="เลือกแบบ" d="เลือกรูปแบบตามจำนวนภาพที่อยากใส่" />
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="กรองตามจำนวนรูป">
+                  {[0, 1, 2, 3, 4, 5, 6].map(count => (
+                    <button key={count} className="chip text-sm" aria-pressed={layoutCount === count}
+                      aria-label={count ? `${count} รูป` : "ทั้งหมด"} onClick={() => setLayoutCount(count)}>
+                      {count || "ทั้งหมด"}
+                    </button>
+                  ))}
+                </div>
                 <div className="grid grid-cols-4 gap-2">
-                  {LAYOUTS.map((l) => (
-                    <button key={l.id} className={`sticker-sm flex flex-col items-center gap-1 p-2 text-[11px] font-bold ${doc.layout === l.id ? "bg-pink" : "bg-white"}`} onClick={() => update((d) => applyLayout(d, l.id))}>
-                      <LayoutThumb id={l.id} />
+                  {LAYOUTS.filter(l => !layoutCount || l.slots.length === layoutCount).map((l) => (
+                    <button key={l.id} aria-pressed={doc.layout === l.id}
+                      className={`sticker-sm flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[11px] font-bold ${doc.layout === l.id ? "bg-pink" : "bg-white hover:bg-butter"}`}
+                      onClick={() => changeLayout(l.id)}>
+                      <span className="grid h-14 w-full place-items-center"><LayoutThumb id={l.id} /></span>
                       {l.th}
                       <span className="font-normal text-ink-soft">{l.slots.length} รูป</span>
                     </button>
@@ -319,7 +353,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                 <Title t="ตู้" d="เปลี่ยนธีมทั้งชุด รูปยังอยู่" />
                 <div className="flex flex-wrap gap-2">
                   {BOOTHS.map((b) => (
-                    <button key={b.id} className="chip text-sm" aria-pressed={doc.booth === b.id} onClick={() => commit(applyBooth(docRef.current, b.id))}>{b.th}</button>
+                    <button key={b.id} className="chip text-sm" aria-pressed={doc.booth === b.id} onClick={() => changeBooth(b.id)}>{b.th}</button>
                   ))}
                 </div>
               </>
@@ -696,9 +730,15 @@ function LayoutThumb({ id }: { id: StripDoc["layout"] }) {
   const L = LAYOUT_BY_ID[id];
   const s = 56 / Math.max(L.W, L.H);
   return (
-    <svg width={L.W * s} height={L.H * s} className="rounded border border-ink/40 bg-paper">
-      {L.slots.map((sl, i) => (
-        <rect key={i} x={sl.x * s} y={sl.y * s} width={sl.w * s} height={sl.h * s} rx={sl.shape && sl.shape !== "rect" ? 3 : 0} fill="#F48FB1" opacity={0.7} transform={`rotate(${sl.rot ?? 0} ${(sl.x + sl.w / 2) * s} ${(sl.y + sl.h / 2) * s})`} />
+    <svg aria-hidden="true" width={L.W * s} height={L.H * s} viewBox={`0 0 ${L.W} ${L.H}`}
+      className="max-w-full rounded border border-ink/40 bg-paper">
+      {L.slots.map(({ x, y, w, h, shape, rot }, i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${rot ?? 0} ${w / 2} ${h / 2})`} fill="#F48FB1" opacity={0.8}>
+          {shape === "oval" ? <ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} />
+            : shape === "arch" ? <path d={`M0 ${h}V${w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${h}Z`} />
+            : shape === "heart" ? <path transform={`scale(${w} ${h})`} d="M.5 1C-0.15 .62 .02 -.05 .5 .22C.98 -.05 1.15 .62 .5 1" />
+            : <rect width={w} height={h} rx={shape === "round" ? Math.min(w, h) * 0.12 : 0} />}
+        </g>
       ))}
     </svg>
   );

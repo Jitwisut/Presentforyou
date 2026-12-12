@@ -42,6 +42,7 @@ export default function Camera({ filter, aspect, shots, onShot, onClose, syncedS
   const [count, setCount] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [running, setRunning] = useState(false);
+  const [total, setTotal] = useState(shots);
   const [taken, setTaken] = useState(0);
   const filterRef = useRef(filter);
   useEffect(() => {
@@ -113,6 +114,12 @@ export default function Camera({ filter, aspect, shots, onShot, onClose, syncedS
     return new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
   }, [aspect, facing]);
 
+  // Each shot can have a different crop, e.g. a wide cover followed by three squares.
+  const currentGrab = useRef(grab);
+  useEffect(() => {
+    currentGrab.current = grab;
+  }, [grab]);
+
   const countdown = async (startAt?: number) => {
     if (startAt) await wait(Math.max(0, startAt - Date.now()));
     for (const n of [3, 2, 1]) {
@@ -123,12 +130,14 @@ export default function Camera({ filter, aspect, shots, onShot, onClose, syncedS
     setCount(null);
     beep(1320, 140);
     setFlash(true);
-    const blob = await grab();
+    const blob = await currentGrab.current();
     setTimeout(() => setFlash(false), 220);
     return blob;
   };
 
   const run = async () => {
+    setTotal(shots);
+    setTaken(0);
     setRunning(true);
     for (let i = 0; i < shots; i++) {
       const blob = await countdown(i === 0 && syncedStartAt ? syncedStartAt : undefined);
@@ -189,7 +198,7 @@ export default function Camera({ filter, aspect, shots, onShot, onClose, syncedS
         <button className="rounded-full px-3 py-2 text-sm text-white underline" onClick={onClose} disabled={running}>ปิดกล้อง</button>
         {!syncedStartAt && (
           <button className="grid h-16 w-16 place-items-center rounded-full border-4 border-white bg-pink-deep text-sm font-bold text-white disabled:opacity-50" onClick={run} disabled={running} aria-label="ถ่าย">
-            {running ? `${taken}/${shots}` : "ถ่าย"}
+            {running ? `${taken}/${total}` : "ถ่าย"}
           </button>
         )}
         {syncedStartAt && <span className="text-sm text-white">{running ? "กำลังถ่ายพร้อมกัน…" : "รอสัญญาณจากเจ้าของตู้"}</span>}
