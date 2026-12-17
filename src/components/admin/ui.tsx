@@ -44,3 +44,12 @@ export function TableWrap({ children, min = "min-w-[640px]" }: { children: React
 }
 export const th = "border-b-2 border-ink px-2 py-2 text-xs font-bold text-ink-soft whitespace-nowrap";
 export const td = "border-b border-ink/15 px-2 py-2.5 align-middle";
+
+export function ErrorPanel({ message }: { message: string }) {
+  return (
+    <div role="alert" className="sticker bg-pink p-4 text-sm">
+      <b>แสดงข้อมูลไม่ได้</b>
+      <p className="mt-1">{message}</p>
+    </div>
+  );
+}

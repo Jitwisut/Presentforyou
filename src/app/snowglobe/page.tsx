@@ -1,4 +1,4 @@
-import { paymentConfig } from "@/lib/slip2go";
+import { livePaymentConfig } from "@/lib/payments";
 import Builder from "@/components/globe/Builder";
 export const metadata = { title: "ลูกแก้วหิมะ 3D — presentforyou" };
 export default async function Page({
@@ -8,5 +8,5 @@ export default async function Page({
 }) {
   const { edit } = await searchParams;
   const id = typeof edit === "string" ? edit : null;
-  return <Builder key={id ?? "new"} editId={id} enabled={!!paymentConfig()} />;
+  return <Builder key={id ?? "new"} editId={id} enabled={!!(await livePaymentConfig())} />;
 }

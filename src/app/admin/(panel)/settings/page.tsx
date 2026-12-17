@@ -1,0 +1,57 @@
+import { Badge, ErrorPanel, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
+import { requireAdmin } from "@/lib/adminAuth";
+import { loadAdmins, loadAudit } from "@/lib/adminData";
+import { fmtTime } from "@/lib/adminLabels";
+
+const ACTION_TH: Record<string, string> = {
+  "payment_account.add": "เพิ่มบัญชีรับเงิน", "payment_account.primary": "เปลี่ยนบัญชีหลัก", "payment_account.active": "เปิด/ปิดบัญชี",
+  "payment_account.remove": "ลบบัญชีรับเงิน", "payments.enabled": "เปิด/ปิดรับชำระเงิน",
+  "showcase.hide": "ซ่อนเค้กในตู้โชว์", "showcase.unhide": "คืนการแสดงเค้ก", "showcase.clear_reports": "ปัดตกรายงาน",
+};
+
+export default async function Page() {
+  await requireAdmin({ page: true });
+  const [admins, audit] = await Promise.all([loadAdmins(), loadAudit(30)]);
+  return (
+    <>
+      <PageTitle title="ผู้ดูแลและบันทึกการใช้งาน" sub="ใครเข้าแผงนี้ได้ และสิ่งที่ถูกเปลี่ยนล่าสุด" />
+      <div className="space-y-5">
+        <Panel title="ผู้ดูแลระบบ" sub="เจ้าของแก้ค่าได้ · ดูอย่างเดียวเห็นข้อมูลแต่แก้ไม่ได้">
+          {!admins.ok ? <ErrorPanel message={admins.error} /> : (
+            <ul className="divide-y divide-ink/15">
+              {admins.data.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <div className="min-w-0"><b className="break-all">{a.email}</b><div className="text-xs text-ink-soft">เพิ่มเมื่อ {fmtTime(a.created)}</div></div>
+                  <Badge bg={a.role === "owner" ? "bg-butter" : "bg-lilac"}>{a.role === "owner" ? "เจ้าของ" : "ดูอย่างเดียว"}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-ink-soft">เพิ่มผู้ดูแลโดยสร้างผู้ใช้ใน Supabase Auth แล้วเพิ่มแถวในตาราง admins ตามวิธีใน README</p>
+        </Panel>
+
+        <Panel title="บันทึกการเปลี่ยนแปลง (audit log)" sub="30 รายการล่าสุด">
+          {!audit.ok ? <ErrorPanel message={audit.error} /> : audit.data.length === 0 ? <p className="text-sm text-ink-soft">ยังไม่มีการเปลี่ยนแปลง</p> : (
+            <TableWrap min="min-w-[460px]">
+              <thead><tr><th className={th}>เวลา</th><th className={th}>การกระทำ</th><th className={th}>รายละเอียด</th></tr></thead>
+              <tbody>
+                {audit.data.map((a) => (
+                  <tr key={a.id}>
+                    <td className={`${td} whitespace-nowrap`}>{fmtTime(a.at)}</td><td className={td}>{ACTION_TH[a.action] ?? a.action}</td>
+                    <td className={`${td} font-mono text-xs`}>{Object.entries(a.detail).map(([k, v]) => `${k}: ${String(v)}`).join(" · ") || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          )}
+        </Panel>
+
+        <Panel title="งานอัตโนมัติ">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div><code className="font-mono font-bold">/api/cron/purge-clips</code><div className="text-ink-soft">ลบคลิปหน้าผู้รับที่หมดอายุ ทุกวัน 19:00 UTC (02:00 น. ไทย) ตั้งใน vercel.json</div></div>
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+}

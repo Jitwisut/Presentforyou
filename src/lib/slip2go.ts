@@ -6,13 +6,17 @@ interface Receiver {
   accountNameTH: string;
 }
 
-export function paymentConfig() {
-  const id = process.env.PROMPTPAY_ID?.trim().replace(/[ -]/g, "") ?? "";
-  const name = process.env.PROMPTPAY_NAME_TH?.trim();
+/** Values saved in the admin panel. They win over the env vars; null/undefined falls back to env. */
+export interface PaymentOverride { enabled?: boolean | null; id?: string | null; name?: string | null }
+
+export function paymentConfig(override: PaymentOverride = {}) {
+  const id = (override.id ?? process.env.PROMPTPAY_ID ?? "").trim().replace(/[ -]/g, "");
+  const name = (override.name ?? process.env.PROMPTPAY_NAME_TH)?.trim();
+  const enabled = override.enabled ?? process.env.ASK_PAYMENTS_ENABLED === "true";
   const key = process.env.SLIP2GO_SECRET_KEY?.trim();
   const origin = process.env.SLIP2GO_API_URL?.trim().replace(/\/$/, "") ?? "";
   const type = id.length === 13 ? "02003" : "02001";
-  if (process.env.ASK_PAYMENTS_ENABLED !== "true" || !key || !name || !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  if (!enabled || !key || !name || !process.env.SUPABASE_SERVICE_ROLE_KEY ||
       !/^https:\/\/[a-z0-9-]+\.slip2go\.com$/.test(origin) ||
       !/^(0[689]\d{8}|\d{13})$/.test(id)) return null;
   return { key, origin, receiver: { accountNumber: id, accountNameTH: name, accountType: type } };

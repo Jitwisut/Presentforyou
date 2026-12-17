@@ -1,0 +1,114 @@
+import "server-only";
+import { adminDb } from "./adminAuth";
+import type { GiftType } from "./gifts";
+import { productOfPlan } from "./adminLabels";
+
+/** Every loader returns data or a readable error, so a missing migration shows a message instead of a crash. */
+export type Loaded<T> = { ok: true; data: T } | { ok: false; error: string };
+async function load<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
+  try {
+    return { ok: true, data: await fn() };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, error: /relation|function|schema cache|does not exist/i.test(msg) ? "ยังไม่ได้ลง migration 20261218000000_admin.sql ในฐานข้อมูลนี้" : `อ่านข้อมูลไม่สำเร็จ: ${msg}` };
+  }
+}
+function must<T>(r: { data: T | null; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+}
+
+// ---------------------------------------------------------------- dashboard
+export interface Dashboard {
+  revenue30: number[]; revenueMonth: number; revenuePrev: number; ordersMonth: number; ordersPrev: number;
+  sentMonth: number; sentPrev: number; opened: number; sentTotal: number; byType: { type: GiftType; count: number }[];
+  pendingOrders: number; reportsOpen: number;
+}
+export const loadDashboard = () => load<Dashboard>(async () => {
+  const d = must(await adminDb().rpc("admin_dashboard")) as Record<string, number> & { revenue_30: number[]; by_type: Record<string, number> };
+  const byType = Object.entries(d.by_type ?? {}).map(([type, count]) => ({ type: type as GiftType, count: Number(count) }));
+  return {
+    revenue30: d.revenue_30 ?? [], revenueMonth: d.revenue_month, revenuePrev: d.revenue_prev,
+    ordersMonth: d.orders_month, ordersPrev: d.orders_prev, sentMonth: d.sent_month, sentPrev: d.sent_prev,
+    opened: d.opened, sentTotal: d.sent_total, byType: byType.sort((a, b) => b.count - a.count),
+    pendingOrders: d.pending_orders, reportsOpen: d.reports_open,
+  };
+});
+
+// ---------------------------------------------------------------- orders
+export type OrderStatus = "paid" | "waiting" | "retry" | "expired";
+export interface OrderRow { id: string; at: string; product: GiftType; plan: string; amount: number; attempts: number; status: OrderStatus }
+export const loadOrders = (limit = 200) => load<OrderRow[]>(async () => {
+  const rows = must(await adminDb().from("ask_orders")
+    .select("id,plan,baht,created_at,paid_at,attempts").order("created_at", { ascending: false }).limit(limit)) as
+    { id: string; plan: string; baht: number; created_at: string; paid_at: string | null; attempts: number }[];
+  const now = Date.now();
+  return rows.map((r) => {
+    const fresh = now - Date.parse(r.created_at) < 86_400_000;
+    return {
+      id: r.id, at: r.created_at, product: productOfPlan(r.plan), plan: r.plan, amount: r.baht, attempts: r.attempts,
+      status: r.paid_at ? "paid" : !fresh ? "expired" : r.attempts > 0 ? "retry" : "waiting",
+    };
+  });
+});
+
+// ---------------------------------------------------------------- gifts
+export type GiftStatus = "live" | "scheduled" | "expired" | "draft";
+export interface GiftListRow { slug: string; type: GiftType; created: string; unlock: string | null; expires: string | null; opened: boolean; status: GiftStatus; plan: string }
+export const loadGifts = (limit = 200) => load<GiftListRow[]>(async () => {
+  const rows = must(await adminDb().from("gifts")
+    .select("slug,type,status,created_at,unlock_at,expires_at,opened_at,ask_plan,doll_plan,tier").order("created_at", { ascending: false }).limit(limit)) as unknown as
+    { slug: string; type: GiftType; status: "draft" | "sent"; created_at: string; unlock_at: string | null; expires_at: string | null; opened_at: string | null; ask_plan: string | null; doll_plan: string | null; tier: string }[];
+  const now = Date.now();
+  return rows.map((g) => ({
+    slug: g.slug, type: g.type, created: g.created_at, unlock: g.unlock_at, expires: g.expires_at, opened: !!g.opened_at,
+    plan: g.type === "ask" && g.ask_plan && g.ask_plan !== "free" ? g.ask_plan : g.type === "crochet" && g.doll_plan && g.doll_plan !== "free" ? g.doll_plan : g.tier === "free" ? "free" : g.tier,
+    status: g.status === "draft" ? "draft" : g.expires_at && Date.parse(g.expires_at) < now ? "expired" : g.unlock_at && Date.parse(g.unlock_at) > now ? "scheduled" : "live",
+  }));
+});
+
+// ---------------------------------------------------------------- reports (cake showcase)
+export interface ReportRow { id: string; title: string; reports: number; likes: number; hidden: boolean; created: string }
+export const loadReports = () => load<ReportRow[]>(async () => {
+  const rows = must(await adminDb().from("cake_showcase").select("id,title,reports,likes,hidden,created_at")
+    .gt("reports", 0).order("reports", { ascending: false }).limit(100)) as { id: string; title: string; reports: number; likes: number; hidden: boolean; created_at: string }[];
+  return rows.map((r) => ({ id: r.id, title: r.title, reports: r.reports, likes: r.likes, hidden: r.hidden, created: r.created_at }));
+});
+
+// ---------------------------------------------------------------- payments + settings
+export interface AccountRow { id: string; label: string; holder: string; kind: "phone" | "taxid"; number: string; primary: boolean; active: boolean }
+export interface PaymentState {
+  accounts: AccountRow[]; enabled: boolean | null;
+  env: { key: string; ok: boolean; note: string }[];
+}
+export const loadPayments = () => load<PaymentState>(async () => {
+  const db = adminDb();
+  const accounts = must(await db.from("payment_accounts").select("id,label,holder_name,kind,number,is_primary,active").order("created_at")) as
+    { id: string; label: string; holder_name: string; kind: "phone" | "taxid"; number: string; is_primary: boolean; active: boolean }[];
+  const setting = must(await db.from("site_settings").select("value").eq("key", "payments_enabled").maybeSingle()) as { value: unknown } | null;
+  const set = (k: string) => !!process.env[k]?.trim();
+  return {
+    accounts: accounts.map((a) => ({ id: a.id, label: a.label, holder: a.holder_name, kind: a.kind, number: a.number, primary: a.is_primary, active: a.active })),
+    enabled: typeof setting?.value === "boolean" ? setting.value : null,
+    env: [
+      { key: "SLIP2GO_API_URL", ok: /^https:\/\/[a-z0-9-]+\.slip2go\.com$/.test(process.env.SLIP2GO_API_URL?.trim().replace(/\/$/, "") ?? ""), note: "https://ชื่อ.slip2go.com เฉพาะโฮสต์" },
+      { key: "SLIP2GO_SECRET_KEY", ok: set("SLIP2GO_SECRET_KEY"), note: "คีย์ลับสำหรับตรวจสลิป ตั้งในตัวแปรเซิร์ฟเวอร์เท่านั้น" },
+      { key: "SUPABASE_SERVICE_ROLE_KEY", ok: set("SUPABASE_SERVICE_ROLE_KEY"), note: "ใช้บันทึกรายการโอนฝั่งเซิร์ฟเวอร์" },
+    ],
+  };
+});
+
+export interface AdminListRow { id: string; role: string; created: string; email: string }
+export const loadAdmins = () => load<AdminListRow[]>(async () => {
+  const db = adminDb();
+  const rows = must(await db.from("admins").select("user_id,role,created_at").order("created_at")) as { user_id: string; role: string; created_at: string }[];
+  const emails = await Promise.all(rows.map(async (r) => (await db.auth.admin.getUserById(r.user_id)).data.user?.email ?? "—"));
+  return rows.map((r, i) => ({ id: r.user_id, role: r.role, created: r.created_at, email: emails[i] }));
+});
+
+export interface AuditRow { id: number; at: string; action: string; detail: Record<string, unknown> }
+export const loadAudit = (limit = 20) => load<AuditRow[]>(async () => {
+  const rows = must(await adminDb().from("admin_audit").select("id,created_at,action,detail").order("created_at", { ascending: false }).limit(limit)) as
+    { id: number; created_at: string; action: string; detail: Record<string, unknown> }[];
+  return rows.map((r) => ({ id: r.id, at: r.created_at, action: r.action, detail: r.detail }));
+});

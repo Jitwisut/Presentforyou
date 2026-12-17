@@ -1,4 +1,4 @@
-import { paymentConfig } from "@/lib/slip2go";
+import { livePaymentConfig } from "@/lib/payments";
 import type { Metadata } from "next";
 import DollBuilder from "@/components/doll/DollBuilder";
 
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 export default async function CrochetPage({ searchParams }: PageProps<"/crochet">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <DollBuilder paymentsEnabled={!!paymentConfig()} key={edit ?? "new"} editId={edit} />;
+  return <DollBuilder paymentsEnabled={!!(await livePaymentConfig())} key={edit ?? "new"} editId={edit} />;
 }

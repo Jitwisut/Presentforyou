@@ -4,7 +4,8 @@ import QRCode from "qrcode";
 import { globePlan } from "@/lib/globe";
 import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS, isPaidPlan } from "@/lib/askPlans";
-import { paymentConfig, checkSlip } from "@/lib/slip2go";
+import { checkSlip } from "@/lib/slip2go";
+import { livePaymentConfig } from "@/lib/payments";
 import { serverSupabase } from "@/lib/supabase-server";
 
 const products = { ...ASK_PLANS, ...DOLL_PLANS, snowglobe: globePlan };
@@ -14,7 +15,7 @@ const reply = (body: object, status = 200) => Response.json(body, { status, head
 const fail = (error: string, status = 400) => reply({ error }, status);
 
 export async function POST(req: Request) {
-  const config = paymentConfig();
+  const config = await livePaymentConfig();
   if (!config) return fail("ยังไม่เปิดรับชำระเงิน คุณลองดูตัวอย่างหรือส่งแบบฟรีได้", 503);
   const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
   if (!token) return fail("กรุณาเปิดร่างในเบราว์เซอร์เดิม", 401);

@@ -1,7 +1,9 @@
 import { Badge, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
-import { PLAN_GROUPS, baht } from "@/lib/adminMock";
+import { requireAdmin } from "@/lib/adminAuth";
+import { PLAN_GROUPS, baht } from "@/lib/adminLabels";
 
-export default function Page() {
+export default async function Page() {
+  await requireAdmin({ page: true });
   return (
     <>
       <PageTitle title="แพ็กเกจและราคา" sub="ราคาและอายุลิงก์ที่ใช้อยู่จริงในโค้ด (askPlans / dollPlans) · หน้านี้แสดงอย่างเดียว" />
