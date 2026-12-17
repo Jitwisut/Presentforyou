@@ -1,0 +1,23 @@
+import Link from "next/link";
+import ChristmasBuilder from "@/components/christmas/ChristmasBuilder";
+
+export const metadata = { title: "ต้นคริสต์มาสซ่อนคำอวยพร — presentforyou" };
+
+export default async function ChristmasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string | string[] }>;
+}) {
+  const { edit } = await searchParams;
+  const id = typeof edit === "string" ? edit : null;
+  return (
+    <>
+      <div className="bg-sky p-2 text-center text-sm">
+        <Link href="/snowglobe" className="font-bold underline">
+          ลองแต่งลูกแก้วหิมะ 3D · ส่ง 39 บาท
+        </Link>
+      </div>
+      <ChristmasBuilder key={id ?? "new"} editId={id} />
+    </>
+  );
+}

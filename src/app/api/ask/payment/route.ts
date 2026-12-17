@@ -1,13 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import promptpay from "promptpay-qr";
 import QRCode from "qrcode";
+import { globePlan } from "@/lib/globe";
 import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS, isPaidPlan } from "@/lib/askPlans";
 import { paymentConfig, checkSlip } from "@/lib/slip2go";
 import { serverSupabase } from "@/lib/supabase-server";
 
-const products = { ...ASK_PLANS, ...DOLL_PLANS };
-const validPlan = (plan: unknown) => isPaidPlan(plan) || isDollPlan(plan);
+const products = { ...ASK_PLANS, ...DOLL_PLANS, snowglobe: globePlan };
+const validPlan = (plan: unknown) => plan === "snowglobe" || isPaidPlan(plan) || isDollPlan(plan);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (error: string, status = 400) => reply({ error }, status);

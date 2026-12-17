@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { globePlan } from "@/lib/globe";
 import { DOLL_PLANS, isDollPlan, type DollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS, type PaidPlan } from "@/lib/askPlans";
 import type { GiftRow } from "@/lib/gifts";
@@ -14,7 +15,7 @@ interface Order {
   expires: string;
 }
 
-async function request(body: FormData | { plan: PaidPlan | DollPlan; giftId: string }) {
+async function request(body: FormData | { plan: PaidPlan | DollPlan | "snowglobe"; giftId: string }) {
   const { data } = await supabase().auth.getSession();
   if (!data.session) throw new Error("เปิดร่างในเบราว์เซอร์เดิมเพื่อตรวจสอบสถานะ");
   const headers = new Headers({ Authorization: "Bearer " + data.session.access_token });
@@ -28,17 +29,17 @@ async function request(body: FormData | { plan: PaidPlan | DollPlan; giftId: str
 }
 
 export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setGift, run, busy }: {
-  plan: PaidPlan | DollPlan; enabled: boolean; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
+  plan: PaidPlan | DollPlan | "snowglobe"; enabled: boolean; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
   run: (label: string, action: () => Promise<void>) => Promise<void>; busy: string | null;
 }) {
   const [order, setOrder] = useState<(Order & { giftId: string }) | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
-  const product = isDollPlan(plan) ? DOLL_PLANS[plan] : ASK_PLANS[plan];
+  const product = plan === "snowglobe" ? globePlan : isDollPlan(plan) ? DOLL_PLANS[plan] : ASK_PLANS[plan];
 
   const start = () => run("order", async () => {
     const row = await persist();
-    const current = isDollPlan(plan) ? row.doll_plan : row.ask_plan;
+    const current = plan === "snowglobe" ? row.tier : isDollPlan(plan) ? row.doll_plan : row.ask_plan;
     if (row.status !== "draft" || (current && current !== "free")) return;
     const result: Order = await request({ giftId: row.id, plan });
     setFile(null);
@@ -59,7 +60,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
         await request(form);
       }
       const { data } = await supabase().from("gifts").select("*").eq("id", order.giftId).single();
-      if (!data || (isDollPlan(plan) ? data.doll_plan : data.ask_plan) !== plan) throw new Error("ยังไม่พบการปลดล็อกแพ็กเกจ");
+      if (!data || (plan === "snowglobe" ? data.type !== "snowglobe" || data.tier !== "days_7" : (isDollPlan(plan) ? data.doll_plan : data.ask_plan) !== plan)) throw new Error("ยังไม่พบการปลดล็อกแพ็กเกจ");
       setGift(data as GiftRow<P>);
       setOrder(null);
     } catch (e) {
@@ -72,7 +73,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled || !enabled} onClick={start}>
         {busy === "order" ? "กำลังสร้าง QR…" : `ชำระด้วย PromptPay · ${product.price} บาท`}
       </button>
-      {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน ลองดูตัวอย่างแพ็กเกจได้ หรือเลือก Free เพื่อส่งฟรี</p>}
+      {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">{plan === "snowglobe" ? "ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี" : "ยังไม่เปิดรับโอน ลองดูตัวอย่างแพ็กเกจได้ หรือเลือก Free เพื่อส่งฟรี"}</p>}
       {order && (
         <div className="fixed inset-0 z-[80] overflow-y-auto bg-ink/50 p-3" role="dialog" aria-modal="true" aria-label="ชำระด้วย PromptPay">
           <div className="sticker mx-auto my-3 max-w-sm space-y-3 bg-white p-4 text-center">

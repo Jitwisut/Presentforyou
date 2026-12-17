@@ -1,0 +1,12 @@
+import { paymentConfig } from "@/lib/slip2go";
+import Builder from "@/components/globe/Builder";
+export const metadata = { title: "ลูกแก้วหิมะ 3D — presentforyou" };
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string | string[] }>;
+}) {
+  const { edit } = await searchParams;
+  const id = typeof edit === "string" ? edit : null;
+  return <Builder key={id ?? "new"} editId={id} enabled={!!paymentConfig()} />;
+}

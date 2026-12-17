@@ -1,9 +1,14 @@
 import { ASK_PLANS } from "@/lib/askPlans";
+import GlobeIcon from "@/components/globe/Icon";
+import { globePlan } from "@/lib/globe";
+import Tree from "@/components/christmas/Tree";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Sparkle } from "@/components/Doodles";
 
 const PRODUCTS = [
+  { href: "/snowglobe", title: "ลูกแก้วหิมะ 3D", desc: "ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · แต่งฟรี ส่ง 39 บาท", Doodle: GlobeIcon, bg: "bg-sky", ready: true },
+  { href: "/christmas", title: "ต้นคริสต์มาสซ่อนคำอวยพร", desc: "แต่งต้นไม้แล้วซ่อนคำอวยพร 6 ชิ้น ให้คนรับเปิดไฟทั้งต้นด้วยตัวเอง", Doodle: Tree, bg: "bg-mint", ready: true },
   { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้ 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
   { href: "/cake", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
   { href: "/crochet", title: "ตุ๊กตาถัก", desc: "สัตว์ถัก 30 แบบ ตั้งชื่อ แต่งตัว เลือกท่า หรือจับคู่ให้เขา บีบแล้วพูดด้วยเสียงคุณ", Doodle: BearDoodle, bg: "bg-peach", ready: true },
@@ -50,6 +55,7 @@ export default function Home() {
               จัดช่อดอกไม้ 3D ด้วยตัวเอง ใส่การ์ด รูป และเสียงของคุณ แล้วส่งเป็นลิงก์หรือ QR ผู้รับเปิดได้ทันที และตอบกลับหาคุณได้ด้วย
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/christmas" className="btn btn-ghost">แต่งต้นคริสต์มาส</Link>
               <Link href="/bouquet" className="btn btn-primary text-lg">เริ่มจัดช่อดอกไม้ — ฟรี</Link>
               <Link href="/bouquet?group=1" className="btn btn-ghost">ชวนเพื่อนช่วยกันทำ</Link>
             </div>
@@ -78,7 +84,7 @@ export default function Home() {
                   {ready && <span className="btn btn-ghost mt-3 w-full">เริ่มทำ →</span>}
                 </>
               );
-              const cls = `sticker ${bg} flex flex-col p-5 ${i === 0 ? "lg:row-span-2 lg:justify-between" : ""} ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
+              const cls = `sticker ${bg} flex flex-col p-5 ${i === 0 ? "ring-2 ring-emerald-700" : ""} ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
               return ready ? (
                 <Link key={title} href={href} className={cls}>{inner}</Link>
               ) : (
@@ -126,8 +132,9 @@ export default function Home() {
         {/* pricing */}
         <section className="py-12">
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
-          <p className="mb-4 text-sm">ส่งฟรีได้ทุกโหมด · แพ็กเกจพิเศษสำหรับหนังสือบอกรัก จ่ายครั้งเดียวต่อเล่ม</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="mb-4 text-sm">ต้นคริสต์มาสส่งฟรี · ลูกแก้วหิมะและแพ็กพิเศษคิดราคาต่อของขวัญ ผู้รับเปิดฟรี</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Link href="/snowglobe" className="sticker bg-sky p-5"><h3 className="font-display text-xl font-bold">{globePlan.name} · {globePlan.price} ฿</h3><p>{globePlan.duration} · ลองแต่งและใส่รูปได้ฟรี</p></Link>
             {Object.values(ASK_PLANS).map(item => (
               <Link key={item.name} href="/ask" className={`sticker p-5 ${item.price ? "bg-white" : "bg-mint"}`}>
                 <h3 className="font-display text-xl font-bold">{item.name} · {item.price ? item.price + " ฿" : "ฟรี"}</h3>

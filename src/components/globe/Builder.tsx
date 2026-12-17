@@ -1,0 +1,209 @@
+"use client";
+import { useState } from "react";
+import Header from "../Header";
+import GiftCheckout from "../GiftCheckout";
+import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
+import { useGiftDraft } from "@/lib/useGiftDraft";
+import { giftUrl } from "@/lib/gifts";
+import { uploadMedia } from "@/lib/supabase";
+import { resizeImage } from "@/lib/media";
+import { newGlobe, normalizeGlobe, skies, globePlan, type GlobeDoc } from "@/lib/globe";
+import Globe from "./Globe";
+import Reveal from "./Reveal";
+
+export default function Builder({ editId, enabled }: { editId: string | null; enabled: boolean }) {
+  const [doc, setDoc] = useState(newGlobe);
+  const [preview, setPreview] = useState(false);
+  const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [warning, setWarning] = useState("");
+  const { ready, gift, setGift, loadError, save, startNew } = useGiftDraft<GlobeDoc>({
+    type: "snowglobe",
+    key: "pfy:globe",
+    path: "/snowglobe",
+    editId,
+    doc,
+    step,
+    setStep,
+    sentStep: 1,
+    restore: setDoc,
+    normalize: normalizeGlobe,
+  });
+  const paid = gift?.tier === "days_7",
+    sent = gift?.status === "sent";
+  async function persist() {
+    let payload = doc;
+    if (doc.photo.startsWith("data:image/jpeg;base64,")) {
+      const blob = await (await fetch(doc.photo)).blob();
+      payload = { ...doc, photo: await uploadMedia(blob, "jpg") };
+      setDoc(payload);
+    }
+    return save(payload, { sender_name: doc.from.trim(), recipient_name: doc.to.trim(), group_mode: false });
+  }
+  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  async function photo(file: File) {
+    setLoading(true);
+    setWarning("");
+    try {
+      if (file.size > 15_000_000) throw Error();
+      const blob = await resizeImage(file, 960, "#fff1e4");
+      const reader = new FileReader();
+      const data = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      if (data.length > 1500000) throw Error();
+      setDoc((d) => ({ ...d, photo: data }));
+    } catch {
+      setWarning("อ่านรูปไม่ได้ ลองเลือกรูป JPG หรือ PNG ขนาดไม่เกิน 15 MB");
+    } finally {
+      setLoading(false);
+    }
+  }
+  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (preview) return <Reveal doc={doc} close={() => setPreview(false)} />;
+  const valid = !!doc.message.trim() && !loading;
+  return (
+    <>
+      <Header compact />
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-4">
+        <h1 className="text-center font-display text-3xl font-bold">ลูกแก้วหิมะ 3D</h1>
+        <p className="mb-5 mt-2 text-center text-sm">
+          {paid ? "ชำระแล้ว" : "แต่งฟรี · ส่ง " + globePlan.price + " บาท"} · ผู้รับเปิดฟรี{" "}
+          {globePlan.duration}
+        </p>
+        <div className="grid items-start gap-5 md:grid-cols-2">
+          <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
+            <Globe doc={doc} />
+          </div>
+          <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
+            <fieldset className="min-w-0 space-y-4" disabled={!!busy || loading}>
+              <legend className="mb-2 font-display text-xl font-bold">แต่งโลกใบเล็ก</legend>
+              <div className="flex flex-wrap gap-2">
+                {skies.map((s, i) => (
+                  <button
+                    className="chip inline-flex min-h-11 items-center gap-1 text-sm"
+                    key={s.name}
+                    aria-pressed={doc.theme === i}
+                    onClick={() => setDoc({ ...doc, theme: i })}
+                  >
+                    <span
+                      className="size-4 rounded-full border border-white"
+                      style={{ background: s.glow }}
+                    />
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              <div className="rounded-2xl bg-paper p-3">
+                <label className="block text-sm font-bold">
+                  {loading ? "กำลังเตรียมรูป…" : "ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ)"}
+                  <input
+                    className="mt-2 block w-full text-xs file:mr-2 file:rounded-xl file:bg-mint file:px-3 file:py-3"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) void photo(f);
+                    }}
+                  />
+                </label>
+                {doc.photo && (
+                  <button className="mt-2 text-sm underline" onClick={() => setDoc({ ...doc, photo: "" })}>
+                    เอารูปออก
+                  </button>
+                )}
+                <p className="mt-2 text-xs text-ink-soft">
+                  กรอบรูปจะแสดงส่วนกลางภาพแบบจัตุรัส เมื่อเริ่มชำระเงินหรือบันทึก
+                  รูปจะอัปโหลดไปยังพื้นที่สาธารณะ ผู้ที่มี URL รูปเปิดดูได้
+                </p>
+                {warning && <p role="alert">{warning}</p>}
+              </div>
+              <div className="flex gap-3">
+                {(["to", "from"] as const).map((k) => (
+                  <label key={k} className="min-w-0 flex-1 font-bold">
+                    {k === "to" ? "ถึง" : "จาก"}
+                    <input
+                      className="field mt-1"
+                      maxLength={60}
+                      value={doc[k]}
+                      onChange={(e) => setDoc({ ...doc, [k]: e.target.value })}
+                      placeholder="ไม่บังคับ"
+                    />
+                  </label>
+                ))}
+              </div>
+              <label className="block font-bold">
+                ข้อความเมื่อหิมะโปรย
+                <textarea
+                  className="field mt-1 block font-normal"
+                  rows={3}
+                  maxLength={400}
+                  value={doc.message}
+                  onChange={(e) => setDoc({ ...doc, message: e.target.value })}
+                />
+              </label>
+              <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => setPreview(true)}>
+                ดูแบบที่ผู้รับจะเห็น
+              </button>
+              {paid && !sent && (
+                <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
+              )}
+            </fieldset>
+            {!paid ? (
+              <GiftCheckout
+                plan="snowglobe"
+                enabled={enabled}
+                disabled={!valid}
+                persist={persist}
+                setGift={setGift}
+                run={run}
+                busy={busy}
+              />
+            ) : (
+              <button
+                className="btn btn-primary w-full"
+                disabled={!!busy || !valid || !!gift.opened_at}
+                onClick={send}
+              >
+                {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ของขวัญ"}
+              </button>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {sent && gift && (
+              <>
+                {JSON.stringify(normalizeGlobe(gift.payload)) === JSON.stringify(doc) ? (
+                  <GiftShare
+                    link={giftUrl(gift.slug)}
+                    text="ลูกแก้วหิมะของคุณ"
+                    lineText="ลองเขย่าลูกแก้วหิมะดูนะ มีข้อความซ่อนอยู่"
+                  />
+                ) : (
+                  <p>บันทึกการแก้ไขก่อนแชร์</p>
+                )}
+                {gift.expires_at && (
+                  <p className="text-sm">เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH")}</p>
+                )}
+                <button
+                  disabled={!!busy || loading}
+                  className="underline"
+                  onClick={() =>
+                    startNew(() => {
+                      setDoc(newGlobe());
+                      setWhen("now");
+                      setStep(0);
+                    })
+                  }
+                >
+                  ทำลูกแก้วใหม่
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+      </main>
+    </>
+  );
+}

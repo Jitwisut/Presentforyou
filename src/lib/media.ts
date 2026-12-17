@@ -1,13 +1,19 @@
 "use client";
 
 /** Downscale a photo to max `max` px on the long edge, JPEG — keeps uploads small for LINE users on mobile data. */
-export async function resizeImage(file: File, max = 1280): Promise<Blob> {
+export async function resizeImage(file: File, max = 1280, matte?: string): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  const ctx = c.getContext("2d")!;
+  if (matte) {
+    ctx.fillStyle = matte;
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("resize failed"))), "image/jpeg", 0.85));
 }
 

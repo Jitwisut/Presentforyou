@@ -1,0 +1,115 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1/0.99;
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #fff4;
+}
+.stars,
+.flurry {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, white 1px, transparent 1.7px),
+    radial-gradient(circle, #ffe2a6 1.4px, transparent 2px),
+    radial-gradient(circle, #fff9 0.8px, transparent 1.2px);
+  background-size:
+    83px 67px,
+    127px 149px,
+    43px 51px;
+}
+.orb {
+  position: absolute;
+  top: 4%;
+  left: 9%;
+  width: 82%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid #fffe;
+  background: linear-gradient(#ffffff2b, #fff1 58%, #a6ddffc9);
+  touch-action: pan-y;
+  cursor: grab;
+  box-shadow: 0 0 40px #caf3ff33;
+}
+.orb:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 8% 17% at 20% 20%, #fffc, transparent 95%),
+    radial-gradient(ellipse 3% 10% at 91% 61%, #fff7, transparent);
+  box-shadow:
+    inset 0 0 5px white,
+    inset -6px -7px 19px #c7faffaa,
+    inset 10px 6px 22px #fff5;
+}
+.base {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 7%;
+  left: 19%;
+  width: 62%;
+  height: 16%;
+  border-radius: 50% / 18%;
+  background: linear-gradient(90deg, #683224, #aa5d3c 16%, #d08b5a 36%, #944526 82%, #54251c);
+  border-block: 4px solid #f0c784;
+  box-shadow:
+    0 6px 0 #653023,
+    0 9px 0 #edae67,
+    0 13px 22px #0006;
+}
+.base span {
+  background: linear-gradient(120deg, #eaba69, #ffe9b8, #df9c4f);
+  border: 1px solid #ffd791;
+  color: #642e20;
+  font-family: var(--font-display);
+  font-weight: bold;
+  font-size: clamp(12px, 3vw, 18px);
+  padding: 1% 7%;
+  max-width: 89%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 9px;
+}
+.still {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.still > * {
+  width: 62%;
+  max-height: 67%;
+  object-fit: contain;
+  background: #fff1;
+  border: 5px solid ivory;
+}
+.primary {
+  background: #a12540;
+  color: white;
+  border-radius: 30px;
+  padding: 10px 23px;
+  font-weight: 700;
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flurry {
+    animation: snow 2s ease-out forwards;
+  }
+}
+@keyframes snow {
+  from {
+    background-position: 0 0;
+    opacity: 1;
+  }
+  to {
+    background-position: 120px 210px;
+    opacity: 0;
+  }
+}

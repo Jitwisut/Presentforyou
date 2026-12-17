@@ -20,8 +20,8 @@ interface Row extends GiftRow {
   answers: AnswerRow | AnswerRow[] | null;
 }
 
-const TYPE_TH: Record<string, string> = { photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
-const EDIT_PATH: Record<string, string> = { photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
+const TYPE_TH: Record<string, string> = { snowglobe: "ลูกแก้วหิมะ 3D", christmas: "ต้นคริสต์มาส", photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
+const EDIT_PATH: Record<string, string> = { snowglobe: "snowglobe", christmas: "christmas", photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
 
 export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -86,7 +86,7 @@ export default function MyGifts() {
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-white">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
-                      {g.type === "ask"
+                      {g.type === "snowglobe" ? (g.tier === "days_7" ? "ชำระแล้ว · 7 วัน" : "รอชำระเงิน") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
                         ? `${normalizeAsk(g.payload as unknown as AskDoc).pages.length} หน้า · “${normalizeAsk(g.payload as unknown as AskDoc).question.text || "คำถาม"}”`
                         : g.type === "photobooth"
                         ? `${(g.payload as unknown as { slots?: { photo: string | null }[] }).slots?.filter((s) => s.photo).length ?? 0} รูป${g.contributions.length ? ` + เพื่อน ${g.contributions.length} รูป` : ""}`
