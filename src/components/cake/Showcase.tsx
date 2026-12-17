@@ -96,7 +96,7 @@ export default function Showcase() {
         </ul>
 
         <div className="mt-8 text-center">
-          <Link href="/cake" className="btn btn-primary">แต่งเค้กของคุณมาวางในตู้ 🎂</Link>
+          <Link href="/cake" className="btn btn-primary">แต่งเค้กของคุณมาวางในตู้</Link>
         </div>
       </main>
 

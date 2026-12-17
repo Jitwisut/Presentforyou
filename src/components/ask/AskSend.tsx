@@ -75,10 +75,10 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
       </section>}
       {paid && <p className="sticker-sm bg-mint p-3 text-sm font-bold">✓ ชำระแล้ว · {product.name}{!sent && ` · ${product.duration} · พร้อมสร้างลิงก์`}</p>}
       {plan !== "free" && !gift?.opened_at && <details className="sticker-sm bg-white p-3">
-        <summary className="cursor-pointer text-sm font-bold">🎟 แต่งตัวเลือกเดต 3 แบบ</summary>
+        <summary className="cursor-pointer text-sm font-bold">แต่งตัวเลือกเดต 3 แบบ</summary>
         <p className="mt-2 text-xs text-ink-soft">ใช้วัน เวลา และสถานที่จากตั๋วในขั้นคำถาม เว้นว่างเพื่อใช้ข้อความเริ่มต้น</p>
         {dates.map((o,i) => <div key={i} className="mt-3 space-y-1">
-          <label className="text-xs font-bold">{DATE_OPTIONS[i].icon} กิจกรรมที่ {i+1}
+          <label className="text-xs font-bold">กิจกรรมที่ {i+1}
             <input className="field" value={o.title} placeholder={DATE_OPTIONS[i].title} maxLength={24} onChange={e => setDates(dates.map((d,j) => i === j ? {...d,title:e.target.value} : d))} />
           </label>
           <input className="field" aria-label={`ข้อความเซอร์ไพรส์ที่ ${i+1}`} value={o.note} placeholder={DATE_OPTIONS[i].note} maxLength={80} onChange={e => setDates(dates.map((d,j) => i === j ? {...d,note:e.target.value} : d))} />
@@ -86,8 +86,8 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
       </details>}
       {plan === "ultimate" && <p className="text-xs text-ink-soft">ตู้ใช้รูปจากฉากในเล่มสูงสุด 4 รูป ถ้าไม่มีรูป ผู้รับเลือกรูปในเครื่องเองได้</p>}
       {(plan === "forever" || plan === "ultimate") && !doc.media.voice && <p className="text-xs text-ink-soft">เพิ่มเสียงพูดให้สมุดความทรงจำได้ในขั้นเพลง</p>}
-      <button className="btn btn-ghost w-full" onClick={() => setPreview("book")}>👀 ดูแบบที่ผู้รับจะเห็น</button>
-      {plan !== "free" && <button className="btn btn-ghost w-full" onClick={() => setPreview("extras")}>✨ ลองของแถม {product.name}</button>}
+      <button className="btn btn-ghost w-full" onClick={() => setPreview("book")}>ดูแบบที่ผู้รับจะเห็น</button>
+      {plan !== "free" && <button className="btn btn-ghost w-full" onClick={() => setPreview("extras")}>ลองของแถม {product.name}</button>}
 
       {missing && !sent && <p className="sticker-sm bg-pink p-3 text-sm">ยังไม่ได้ใส่คำถาม — กลับไปขั้น “คำถาม” ก่อนนะ</p>}
 
@@ -102,7 +102,7 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
 
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
-          <GiftShare link={link} text="มีหนังสือเล่มเล็ก ๆ มาให้ 📖" lineText="มีหนังสือเล่มเล็ก ๆ มาให้ 📖 เปิดอ่านทีละหน้านะ" />
+          <GiftShare link={link} text="มีหนังสือเล่มเล็ก ๆ มาให้" lineText="มีหนังสือเล่มเล็ก ๆ มาให้ เปิดอ่านทีละหน้านะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูคำตอบที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>

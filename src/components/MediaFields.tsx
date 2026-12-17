@@ -131,7 +131,7 @@ export function VoiceRecorder({ value, onChange }: { value: string | null; onCha
     <Group title="ข้อความเสียง (สูงสุด 1 นาที)">
       <div className="flex flex-wrap items-center gap-3">
         <button className={`btn ${recording ? "bg-pink-deep text-white" : "btn-ghost"}`} onClick={toggle} disabled={uploading}>
-          {recording ? "● หยุดอัด" : value ? "อัดใหม่" : "🎙 อัดเสียง"}
+          {recording ? "● หยุดอัด" : value ? "อัดใหม่" : "อัดเสียง"}
         </button>
         {value && !recording && (
           <>

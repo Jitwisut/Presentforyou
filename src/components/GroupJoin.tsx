@@ -78,7 +78,7 @@ export default function GroupJoin({ token }: { token: string }) {
             <p className="sticker bg-butter p-5 text-center">ของขวัญชิ้นนี้ส่งถึงผู้รับแล้ว ใส่ดอกไม้เพิ่มไม่ได้แล้วนะ</p>
           ) : state === "done" ? (
             <div className="sticker pop-in bg-mint p-6 text-center">
-              <h2 className="font-display text-2xl font-bold">ใส่ดอกไม้แล้ว! 🌷</h2>
+              <h2 className="font-display text-2xl font-bold">ใส่ดอกไม้แล้ว!</h2>
               <p className="mt-1 text-sm">{group.recipient_name || "ผู้รับ"}จะเห็นดอกไม้และข้อความของคุณตอนเปิดของขวัญ</p>
               <Link href="/bouquet" className="btn btn-ghost mt-4">ทำช่อของคุณเองบ้าง</Link>
             </div>

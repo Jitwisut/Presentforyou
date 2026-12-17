@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const EMOJIS = ["❤️", "🥹", "😍", "🌷", "🙏", "🎉"];
+const EMOJIS = ["♥", "★", "✿", "✦", "☺", "♪"];
 
 /** Recipient → sender: emoji reactions (with floating animation) and a thank-you note. */
 export default function ReplyPanel({ slug, senderName, onFloat }: { slug: string; senderName: string | null; onFloat?: (emoji: string) => void }) {
@@ -41,7 +41,7 @@ export default function ReplyPanel({ slug, senderName, onFloat }: { slug: string
         ))}
       </div>
       {sentReply ? (
-        <p className="pop-in mt-4 font-bold">ส่งข้อความขอบคุณแล้ว 💌</p>
+        <p className="pop-in mt-4 font-bold">ส่งข้อความขอบคุณแล้ว</p>
       ) : (
         <div className="mt-4 flex gap-2">
           <input className="field" maxLength={500} placeholder="เขียนขอบคุณกลับไป…" value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => e.key === "Enter" && reply()} />

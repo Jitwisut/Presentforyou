@@ -59,7 +59,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
         {!sent && <p className="text-sm text-ink-soft">ผู้รับจะแกะกล่อง อธิษฐาน เป่าเทียน แล้วตัดเค้กดูไส้ข้างใน</p>}
       </div>
 
-      <button className="btn btn-ghost w-full" onClick={() => setPreview(true)}>👀 ดูแบบที่ผู้รับจะเห็น</button>
+      <button className="btn btn-ghost w-full" onClick={() => setPreview(true)}>ดูแบบที่ผู้รับจะเห็น</button>
 
       {/* --- friends' candles */}
       {!sent && (
@@ -94,7 +94,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
 
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
-          <GiftShare link={link} text="มีเค้กมาส่ง 🎂" lineText="มีเค้กมาส่ง 🎂 อธิษฐานแล้วเป่าเทียนนะ" />
+          <GiftShare link={link} text="มีเค้กมาส่ง" lineText="มีเค้กมาส่ง อธิษฐานแล้วเป่าเทียนนะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลาที่เหลือ</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
@@ -190,7 +190,7 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
       <p className="text-xs">จะโชว์แค่<b>หน้าตาเค้ก</b> — ไม่มีตัวหนังสือบนเค้ก ป้ายคุกกี้ รูป การ์ด เพลง หรือชื่อใคร คนอื่นกดหัวใจให้ได้ และเอาออกได้ทุกเมื่อ</p>
       {entry ? (
         <>
-          <p className="text-sm">อยู่ในตู้แล้วชื่อ <b>{entry.title}</b> · ❤ {entry.likes}{entry.hidden && " · ถูกซ่อนเพราะมีคนรายงาน"}</p>
+          <p className="text-sm">อยู่ในตู้แล้วชื่อ <b>{entry.title}</b> · ♥ {entry.likes}{entry.hidden && " · ถูกซ่อนเพราะมีคนรายงาน"}</p>
           <div className="grid grid-cols-2 gap-2">
             <button className="btn btn-ghost" disabled={busy || !title.trim()} onClick={publish}>{busy ? "…" : "อัปเดตในตู้"}</button>
             <button className="btn btn-ghost" disabled={busy} onClick={remove}>เอาออก</button>

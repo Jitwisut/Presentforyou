@@ -142,13 +142,13 @@ export function newPage(kind: PageKind, patch: Partial<AskPage> = {}): AskPage {
     body: "",
     photos: [],
     props: kind === "words" ? ["heart"] : [],
-    quiz: kind === "quiz" ? { choices: ["", ""], answer: 0, right: "ใช่เลย! 💗", wrong: "ผิดน้า ลองใหม่" } : null,
+    quiz: kind === "quiz" ? { choices: ["", ""], answer: 0, right: "ใช่เลย!", wrong: "ผิดน้า ลองใหม่" } : null,
     since: null,
     ...patch,
   };
 }
 
-const DEFAULT_PLEAS = ["แน่ใจเหรอ?", "คิดอีกทีสิ", "จริงดิ 🥺", "ใจร้ายอะ", "กดไม่โดนหรอก", "ลองปุ่มข้าง ๆ ดู", "นะ นะ นะ", "ไม่ยอมแพ้ใช่ไหม"];
+const DEFAULT_PLEAS = ["แน่ใจเหรอ?", "คิดอีกทีสิ", "จริงดิ", "ใจร้ายอะ", "กดไม่โดนหรอก", "ลองปุ่มข้าง ๆ ดู", "นะ นะ นะ", "ไม่ยอมแพ้ใช่ไหม"];
 
 export const emptyTicket = (on = false, title = "ตั๋วนัด"): Ticket => ({ on, title, date: "", time: "", at: null, place: "", note: "" });
 
@@ -212,7 +212,7 @@ export const TEMPLATES: TemplateDef[] = [
         newPage("quiz", { title: "ชอบอะไรในตัวเธอที่สุด?", quiz: { choices: ["ตอนยิ้ม", "ทุกอย่างเลย", "ตอนบ่น"], answer: 1, right: "ถูกต้อง! ชอบทุกอย่างจริง ๆ", wrong: "ใกล้แล้ว แต่ยังไม่ใช่" } }),
         newPage("count", { title: "เรารู้จักกันมาแล้ว", body: "และอยากนับต่อไปเรื่อย ๆ", props: ["hearts"] }),
       ],
-      question: q("เป็นแฟนกันนะ?", "ตกลง 💗", "ไม่เอา", ["heart", "flower"]),
+      question: q("เป็นแฟนกันนะ?", "ตกลง", "ไม่เอา", ["heart", "flower"]),
       done: { title: "เย้! เป็นแฟนกันแล้วนะ", body: "สัญญาว่าจะดูแลอย่างดีเลย" },
       ticket: emptyTicket(true, "เดทแรกของแฟนใหม่"),
     }),
@@ -242,7 +242,7 @@ export const TEMPLATES: TemplateDef[] = [
         newPage("words", { title: "สัญญาว่าจะปรับปรุง", body: "จะฟังให้มากขึ้น จะใจเย็นให้มากขึ้น", props: ["letter", "heart"] }),
         newPage("words", { title: "เก็บรอยยิ้มไว้ให้หน่อยนะ", body: "เพราะมันคือสิ่งที่ชอบที่สุดในวันนี้", props: ["sun", "rainbow"] }),
       ],
-      question: q("หายงอนได้หรือยัง?", "หายแล้ว", "ยัง", ["rainbow", "heart"], ["ยังจริงเหรอ", "ขอโทษนะ 🥺", "นิดนึงก็ได้", "ใจอ่อนหน่อยน้า", "ซื้อชานมให้นะ", "ลองปุ่มข้าง ๆ สิ", "กดไม่ได้หรอก"]),
+      question: q("หายงอนได้หรือยัง?", "หายแล้ว", "ยัง", ["rainbow", "heart"], ["ยังจริงเหรอ", "ขอโทษนะ", "นิดนึงก็ได้", "ใจอ่อนหน่อยน้า", "ซื้อชานมให้นะ", "ลองปุ่มข้าง ๆ สิ", "กดไม่ได้หรอก"]),
       done: { title: "เย้! หายงอนแล้ว", body: "รักนะ จะไม่ทำแบบนั้นอีกแล้ว" },
     }),
   },
@@ -286,7 +286,7 @@ export const TEMPLATES: TemplateDef[] = [
         newPage("quiz", { title: "ดอกไม้ที่เหมือนเธอที่สุดคือ", quiz: { choices: ["กุหลาบ", "ทานตะวัน", "ทุกดอกเลย"], answer: 2, right: "เพราะเธอน่ารักทุกแบบ", wrong: "ใกล้แล้ว ลองอีกที" } }),
       ],
       question: q("เป็นวาเลนไทน์ของเรานะ?", "เป็นสิ", "ไม่", ["heart", "tulip"]),
-      done: { title: "Happy Valentine's 💘", body: "ปีนี้มีเราสองคนนะ" },
+      done: { title: "Happy Valentine's", body: "ปีนี้มีเราสองคนนะ" },
       ticket: emptyTicket(true, "เดทวาเลนไทน์"),
     }),
   },
@@ -386,7 +386,7 @@ export const TEMPLATES: TemplateDef[] = [
         newPage("photo", { title: "ทุกความทรงจำของเรา", body: "", props: [] }),
         newPage("words", { title: "มีคำถามหนึ่งข้อ", body: "คิดมานานมาก และแน่ใจที่สุดในชีวิต", props: ["ring", "sparkle"] }),
       ],
-      question: q("แต่งงานกันนะ?", "ยินดี 💍", "ขอคิดก่อน", ["ring", "flower"], ["คิดนานไม่ได้นะ", "แหวนเตรียมแล้ว", "นะ 🥺", "ตอบใจตัวเองสิ", "ปุ่มข้าง ๆ เลย"]),
+      question: q("แต่งงานกันนะ?", "ยินดี", "ขอคิดก่อน", ["ring", "flower"], ["คิดนานไม่ได้นะ", "แหวนเตรียมแล้ว", "นะ", "ตอบใจตัวเองสิ", "ปุ่มข้าง ๆ เลย"]),
       done: { title: "ตลอดไปนะ", body: "ขอบคุณที่ตอบตกลง" },
     }),
   },

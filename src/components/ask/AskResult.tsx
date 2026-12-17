@@ -31,7 +31,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
   if (!answer) {
     return (
       <p className="mt-3 rounded-2xl bg-lilac/60 p-3 text-sm">
-        ยังไม่ได้ตอบ “{doc.question.text || "คำถาม"}” — รอลุ้นอยู่นะ 🤞
+        ยังไม่ได้ตอบ “{doc.question.text || "คำถาม"}” — รอลุ้นอยู่นะ
       </p>
     );
   }
@@ -78,7 +78,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
 
   return (
     <div className="mt-3 space-y-2 rounded-2xl bg-pink/50 p-3">
-      <p className="font-display text-lg font-bold">💗 ตอบว่า “{doc.question.yes || "ใช่"}” แล้ว!</p>
+      <p className="font-display text-lg font-bold">ตอบว่า “{doc.question.yes || "ใช่"}” แล้ว!</p>
       <div className="flex flex-wrap gap-1.5 text-xs">
         <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">
           {answer.no_attempts ? `พยายามกด “${doc.question.no || "ไม่"}” ${answer.no_attempts} ครั้ง` : `ไม่แตะปุ่ม “${doc.question.no || "ไม่"}” เลย`}
@@ -88,12 +88,12 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
       </div>
       <p className="text-[11px] text-ink-soft">ตอบเมื่อ {formatThaiDate(answer.answered_at)}</p>
       {doc.ticket.on && (
-        <p className="text-sm">🎟 ได้ตั๋ว “{doc.ticket.title}”{doc.ticket.at ? ` · ${new Date(doc.ticket.at).toLocaleString("th-TH", { dateStyle: "medium", ...(doc.ticket.time ? { timeStyle: "short" } : {}) })}` : ""}{doc.ticket.place ? ` · ${doc.ticket.place}` : ""}</p>
+        <p className="text-sm">ได้ตั๋ว “{doc.ticket.title}”{doc.ticket.at ? ` · ${new Date(doc.ticket.at).toLocaleString("th-TH", { dateStyle: "medium", ...(doc.ticket.time ? { timeStyle: "short" } : {}) })}` : ""}{doc.ticket.place ? ` · ${doc.ticket.place}` : ""}</p>
       )}
 
       {answer.clip_path && !expired && (
         <div className="space-y-2 rounded-xl bg-white p-2">
-          <p className="text-sm font-bold">📹 คลิปตอนเขาตอบ</p>
+          <p className="text-sm font-bold">คลิปตอนเขาตอบ</p>
           {clip ? <video src={clip.url} controls playsInline className="mx-auto max-h-[60dvh] w-full rounded-xl border-2 border-ink bg-ink object-contain" /> : (
             <button className="btn btn-primary w-full" disabled={!!busy} onClick={watch}>{busy === "watch" ? "กำลังเปิด…" : "ดูคลิป"}</button>
           )}

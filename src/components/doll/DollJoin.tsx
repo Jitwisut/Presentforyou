@@ -101,7 +101,7 @@ export default function DollJoin({ token, group }: { token: string; group: Group
             <div className="flex flex-wrap gap-2">
               {MINI_HATS.map((h) => {
                 const it = HEADS.find((x) => x.id === h)!;
-                return <button key={h} className="chip text-sm" aria-pressed={hat === h} onClick={() => setHat(h)}>{it.emoji} {it.th}</button>;
+                return <button key={h} className="chip text-sm" aria-pressed={hat === h} onClick={() => setHat(h)}>{it.th}</button>;
               })}
             </div>
           </div>

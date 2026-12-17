@@ -74,10 +74,10 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
           </div>
           {stage === "booth" && (
             <button className="btn btn-primary absolute bottom-8 left-1/2 -translate-x-1/2 px-8 py-3 text-lg" disabled={!canvas} onClick={print}>
-              {canvas ? "กดพิมพ์รูป 📸" : "กำลังเตรียมรูป…"}
+              {canvas ? "กดพิมพ์รูป" : "กำลังเตรียมรูป…"}
             </button>
           )}
-          {stage === "printing" && <p className="absolute bottom-10 w-full text-center font-bold">กำลังพิมพ์… ✨</p>}
+          {stage === "printing" && <p className="absolute bottom-10 w-full text-center font-bold">กำลังพิมพ์…</p>}
         </section>
       ) : (
         <section className="relative flex flex-col items-center px-4 pb-6 pt-8">
@@ -89,13 +89,13 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
               )}
               <div className="absolute inset-0 flex flex-col justify-center rounded-2xl border-2 border-ink bg-white p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
                 {doc.card.to && <p className="font-display text-lg font-bold">ถึง {doc.card.to}</p>}
-                <p className="font-display mt-2 whitespace-pre-wrap text-lg leading-8">{doc.card.text || "ด้านหลังว่างไว้… แต่ใจเต็ม 💗"}</p>
+                <p className="font-display mt-2 whitespace-pre-wrap text-lg leading-8">{doc.card.text || "ด้านหลังว่างไว้… แต่ใจเต็ม"}</p>
                 {doc.card.from && <p className="font-display mt-3 text-right font-bold">— {doc.card.from}</p>}
               </div>
             </div>
             {floaters.layer}
           </div>
-          <button className="btn btn-ghost mt-4" onClick={() => setFlipped((f) => !f)}>{flipped ? "ดูด้านหน้า" : doc.card.text ? "พลิกอ่านจดหมายด้านหลัง ✉️" : "พลิกดูด้านหลัง"}</button>
+          <button className="btn btn-ghost mt-4" onClick={() => setFlipped((f) => !f)}>{flipped ? "ดูด้านหน้า" : doc.card.text ? "พลิกอ่านจดหมายด้านหลัง" : "พลิกดูด้านหลัง"}</button>
         </section>
       )}
 
@@ -115,7 +115,7 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์"}</button>
           </div>
-          <Link href="/photobooth" className="btn btn-primary w-full">ถ่ายแถบรูปตอบกลับ 📸</Link>
+          <Link href="/photobooth" className="btn btn-primary w-full">ถ่ายแถบรูปตอบกลับ</Link>
           <p className="text-center text-xs text-ink-soft">
             เปิดดูได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}
           </p>

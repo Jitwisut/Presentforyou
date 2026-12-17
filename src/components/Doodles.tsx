@@ -3,14 +3,14 @@ const ink = "#3B2F4A";
 const S = { stroke: ink, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 export function LogoMark({ size = 36 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <rect x="7" y="20" width="34" height="22" rx="5" fill="#FFD9E2" {...S} />
-      <rect x="4" y="14" width="40" height="9" rx="4" fill="#F48FB1" {...S} />
-      <path d="M24 14v28" {...S} />
-      <path d="M24 14c-4-9-14-8-11-2 2 3 7 3 11 2zM24 14c4-9 14-8 11-2-2 3-7 3-11 2z" fill="#E7DEFF" {...S} />
-    </svg>
-  );
+  // presentforyou brand mark (gift box + bear); width follows the artwork's aspect ratio
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.4)} height={size} style={{ height: size, width: "auto" }} />;
+}
+
+export function LogoFull({ width = 160, className }: { width?: number; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/logo.png" alt="presentforyou" width={width} height={Math.round(width * 0.826)} className={className} style={{ width, height: "auto" }} />;
 }
 
 export function BouquetDoodle({ className }: { className?: string }) {

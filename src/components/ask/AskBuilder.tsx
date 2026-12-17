@@ -210,7 +210,6 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                         setSel(0);
                         setView(-1);
                       }}>
-                      <span className="text-2xl leading-7">{t.emoji}</span>
                       <span>
                         <b className="block text-sm">{t.th}</b>
                         <span className="block text-[11px] leading-4 text-ink-soft">{t.blurb}</span>
@@ -344,7 +343,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                 <div className="sticker space-y-3 bg-butter p-4">
                   <label className="flex cursor-pointer items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.ticket.on} onChange={(e) => { update((d) => ({ ...d, ticket: { ...d.ticket, on: e.target.checked } })); if (e.target.checked) setView(qIndex + 1); }} />
-                    <span><b>🎟 ตั๋วนัดเมื่อตอบใช่</b><span className="block text-sm text-ink-soft">ตั๋วเด้งขึ้นจากหน้าสุดท้าย ผู้รับเซฟเป็นรูปหรือเพิ่มลงปฏิทินได้</span></span>
+                    <span><b>ตั๋วนัดเมื่อตอบใช่</b><span className="block text-sm text-ink-soft">ตั๋วเด้งขึ้นจากหน้าสุดท้าย ผู้รับเซฟเป็นรูปหรือเพิ่มลงปฏิทินได้</span></span>
                   </label>
                   {doc.ticket.on && (
                     <div className="space-y-2">
@@ -363,7 +362,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                   <label className="flex cursor-pointer items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.clip} onChange={(e) => update((d) => ({ ...d, clip: e.target.checked }))} />
                     <span>
-                      <b>📹 ขอดูหน้าเขาตอนตอบ</b>
+                      <b>ขอดูหน้าเขาตอนตอบ</b>
                       <span className="block text-sm text-ink-soft">ก่อนถึงคำถาม ผู้รับจะถูกถามว่าอยากให้กล้องหน้าอัดคลิปสั้น ๆ ตอนตอบไหม เขาดูคลิปก่อนแล้วเลือกเองว่าจะส่งหรือไม่ · คุณดูได้คนเดียวที่ &quot;ของขวัญของฉัน&quot; และคลิปจะหมดอายุพร้อมลิงก์</span>
                     </span>
                   </label>
@@ -378,7 +377,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                 <Title t="เพลงและเสียง" d="ไม่บังคับ" />
                 <MusicPicker value={doc.media.music} onChange={(music) => update((d) => ({ ...d, media: { ...d.media, music } }))} />
                 <div className="sticker space-y-1 bg-peach p-4">
-                  <p className="font-bold">🎙 อัดเสียงอ่านให้ฟัง</p>
+                  <p className="font-bold">อัดเสียงอ่านให้ฟัง</p>
                   <p className="text-sm">ผู้รับกดฟังได้ระหว่างเปิดหนังสือ</p>
                   <div className="pt-2">
                     <VoiceRecorder value={doc.media.voice} onChange={(voice) => update((d) => ({ ...d, media: { ...d.media, voice } }))} />
@@ -526,7 +525,7 @@ function PropPicker({ label, value, onChange, max }: { label: string; value: Pro
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={thumbs[p.id]} alt="" className="h-[82%] w-[82%]" />
               ) : (
-                <span className="text-lg">{p.emoji}</span>
+                <span className="px-1 text-[10px] font-bold leading-tight">{p.th}</span>
               )}
               {on && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-ink text-[9px] text-white">{value.indexOf(p.id) + 1}</span>}
             </button>

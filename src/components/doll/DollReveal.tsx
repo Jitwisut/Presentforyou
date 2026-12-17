@@ -153,9 +153,9 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
       v.currentTime = 0;
       void v.play().catch(() => squeak());
     } else squeak();
-    floaters.add(squeezes % 3 === 2 ? "💞" : "💗");
+    floaters.add("♥");
     setSqueezes((n) => n + 1);
-  }, [stage, floaters, squeezes]);
+  }, [stage, floaters]);
 
   const onFriendTap = (i: number) => {
     setActive(i);
@@ -186,7 +186,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
             <p className="font-display mt-3 whitespace-pre-wrap text-lg leading-8">{doc.card.text}</p>
             {doc.card.from && <p className="font-display mt-4 text-right text-lg font-bold">— {doc.card.from}</p>}
           </div>
-          <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={() => setStage("yarn")}>ไปดูของขวัญ 🧶</button>
+          <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={() => setStage("yarn")}>ไปดูของขวัญ</button>
         </div>
       </main>
     );
@@ -217,7 +217,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
           {stage === "yarn" && (
             <>
               <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">{senderName ? `${senderName} ถักอะไรมาให้นะ?` : "มีไหมพรมม้วนหนึ่งมาถึงคุณ"}</h1>
-              <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={startKnit}>เริ่มถัก 🧶</button>
+              <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={startKnit}>เริ่มถัก</button>
             </>
           )}
           {stage === "knit" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">กำลังถัก… {pct}%</h1>}
@@ -229,16 +229,16 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
               ) : (
                 <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.name || animal.th}{doc.partner ? " กับ " + (doc.partnerName || ANIMAL_BY_ID[doc.partner].th) : "ถักของคุณ"}</h1>
               )}
-              <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">{squeezes ? `บีบไปแล้ว ${squeezes} ครั้ง 💗` : `แตะเพื่อบีบ${doc.media.voice ? " มันจะพูดกับคุณ" : ""}`}</p>
+              <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">{squeezes ? `บีบไปแล้ว ${squeezes} ครั้ง` : `แตะเพื่อบีบ${doc.media.voice ? " มันจะพูดกับคุณ" : ""}`}</p>
             </>
           )}
         </div>
 
         <div className="absolute inset-x-0 bottom-5 flex flex-wrap items-center justify-center gap-2 px-4">
-          {(stage === "knit" || stage === "dress") && <button className="btn btn-ghost bg-white" onClick={skip}>ข้าม ⏭</button>}
+          {(stage === "knit" || stage === "dress") && <button className="btn btn-ghost bg-white" onClick={skip}>ข้าม</button>}
           {done && (
             <>
-              <button className="btn btn-primary" onClick={() => setSelfie(true)}>📸 ถ่ายรูปคู่ตุ๊กตา</button>
+              <button className="btn btn-primary" onClick={() => setSelfie(true)}>ถ่ายรูปคู่ตุ๊กตา</button>
               <button className="btn btn-ghost bg-white" onClick={startKnit}>ถักให้ดูอีกรอบ</button>
             </>
           )}
@@ -291,7 +291,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
             </div>
-            {!preview && <Link href="/crochet" className="btn btn-primary w-full">ถักตุ๊กตาตอบกลับ 🧶</Link>}
+            {!preview && <Link href="/crochet" className="btn btn-primary w-full">ถักตุ๊กตาตอบกลับ</Link>}
             {expiresAt && (
               <p className="text-center text-xs text-ink-soft">
                 เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}

@@ -56,7 +56,7 @@ export default function CakeJoin({ token, group }: { token: string; group: Group
         <p className="sticker bg-butter p-5 text-center">เค้กส่งถึง{who}แล้ว ปักเทียนเพิ่มไม่ได้แล้วนะ</p>
       ) : state === "done" ? (
         <div className="sticker pop-in bg-mint p-6 text-center">
-          <h2 className="font-display text-2xl font-bold">ปักเทียนแล้ว! 🕯</h2>
+          <h2 className="font-display text-2xl font-bold">ปักเทียนแล้ว!</h2>
           <p className="mt-1 text-sm">{who}จะเห็นเทียนของคุณบนเค้ก และอ่านคำอวยพรหลังเป่าเทียน</p>
           <Link href="/cake" className="btn btn-ghost mt-4">แต่งเค้กของคุณเองบ้าง</Link>
         </div>

@@ -766,7 +766,7 @@ function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookPr
         <p className="text-xs text-ink-soft">โหมดอ่านแบบประหยัดหน่วยความจำ</p>
         <h2 className="font-display text-xl font-bold">{title}</h2>
         {spread < 0 ? (
-          <button className="btn btn-ghost" onClick={onCover}>{doc.card.to ? `ถึง ${doc.card.to}` : "เปิดอ่าน"} 💌</button>
+          <button className="btn btn-ghost" onClick={onCover}>{doc.card.to ? `ถึง ${doc.card.to}` : "เปิดอ่าน"}</button>
         ) : page ? (
           <>
             {days !== null && <strong>{days} วัน</strong>}

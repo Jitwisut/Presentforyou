@@ -157,9 +157,9 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
   };
 
   const BOX_STEP: Record<BoxStage, [string, string]> = {
-    closed: ["มีเค้กมาส่งถึงคุณ", "1. แกะโบว์ 🎀"],
+    closed: ["มีเค้กมาส่งถึงคุณ", "1. แกะโบว์"],
     untied: ["อีกนิด…", "2. ยกฝาออก"],
-    lidoff: ["พร้อมแล้ว", "3. เปิดกล่อง 🎂"],
+    lidoff: ["พร้อมแล้ว", "3. เปิดกล่อง"],
     open: ["ว้าว!", ""],
     gone: ["", ""],
   };
@@ -173,7 +173,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
             <p className="font-display mt-3 whitespace-pre-wrap text-lg leading-8">{doc.card.text}</p>
             {doc.card.from && <p className="font-display mt-4 text-right text-lg font-bold">— {doc.card.from}</p>}
           </div>
-          <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={() => setStage("box")}>เปิดกล่องเค้ก 🎂</button>
+          <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={() => setStage("box")}>เปิดกล่องเค้ก</button>
         </div>
       </main>
     );
@@ -209,8 +209,8 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
             </>
           )}
           {stage !== "box" && doc.floating && <p className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.floating}</p>}
-          {stage === "wish" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">อธิษฐานแล้วเป่าเทียนเลย 🕯</h1>}
-          {stage === "blown" && <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">สุขสันต์วันเกิด! 🎉</h1>}
+          {stage === "wish" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">อธิษฐานแล้วเป่าเทียนเลย</h1>}
+          {stage === "blown" && <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">สุขสันต์วันเกิด!</h1>}
           {stage === "cut" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">ตัดชิ้นนี้นะ?</h1>}
           {served && <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">ข้างในเป็น {flavorOf(doc.flavor).th} · ไส้{fillingOf(doc.filling).th}</p>}
         </div>
@@ -230,19 +230,19 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
                 onPointerCancel={() => { holding.current = false; blow.hold(false); }}
                 onContextMenu={(e) => e.preventDefault()}
               >
-                💨 แตะค้างเพื่อเป่า
+                แตะค้างเพื่อเป่า
               </button>
               {blow.mic !== "on" && blow.mic !== "denied" && (
-                <button className="btn btn-ghost bg-white" onClick={() => blow.start()}>{blow.mic === "asking" ? "รอไมค์…" : "🎤 เป่าใส่ไมค์จริง"}</button>
+                <button className="btn btn-ghost bg-white" onClick={() => blow.start()}>{blow.mic === "asking" ? "รอไมค์…" : "เป่าใส่ไมค์จริง"}</button>
               )}
-              {blow.mic === "on" && <span className="sticker-sm bg-mint px-3 py-1 text-sm">🎤 ฟังอยู่ เป่าเบา ๆ ใส่ไมค์ได้เลย</span>}
+              {blow.mic === "on" && <span className="sticker-sm bg-mint px-3 py-1 text-sm">ฟังอยู่ เป่าเบา ๆ ใส่ไมค์ได้เลย</span>}
               {blow.mic === "denied" && <span className="sticker-sm bg-white px-3 py-1 text-xs">ใช้ไมค์ไม่ได้ แตะค้างแทนนะ</span>}
               <span className="w-full text-center text-xs font-bold text-ink-soft drop-shadow-[0_1px_0_white]">เหลือ {lit.size}/{candles.length} เล่ม</span>
             </>
           )}
           {stage === "blown" && (
             <>
-              <button className="btn btn-primary px-6 py-3 text-lg" onClick={() => { setCut("marked"); setStage("cut"); }}>🔪 ตัดเค้ก ดูข้างใน</button>
+              <button className="btn btn-primary px-6 py-3 text-lg" onClick={() => { setCut("marked"); setStage("cut"); }}>ตัดเค้ก ดูข้างใน</button>
               {candles.length > 0 && <button className="btn btn-ghost bg-white" onClick={relight}>จุดเทียนอีกครั้ง</button>}
             </>
           )}
@@ -254,7 +254,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
           )}
           {served && (
             <>
-              <button className="btn btn-primary" onClick={() => setSelfie(true)}>📸 ถ่ายรูปกับเค้ก</button>
+              <button className="btn btn-primary" onClick={() => setSelfie(true)}>ถ่ายรูปกับเค้ก</button>
               {candles.length > 0 && <button className="btn btn-ghost bg-white" onClick={relight}>จุดเทียนอีกครั้ง</button>}
             </>
           )}
@@ -307,7 +307,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
             </div>
-            {!preview && <Link href="/cake" className="btn btn-primary w-full">แต่งเค้กตอบกลับ 🎂</Link>}
+            {!preview && <Link href="/cake" className="btn btn-primary w-full">แต่งเค้กตอบกลับ</Link>}
             {expiresAt && (
               <p className="text-center text-xs text-ink-soft">
                 เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลา

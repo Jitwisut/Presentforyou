@@ -26,9 +26,9 @@ const Camera = dynamic(() => import("./Camera"), { ssr: false });
 const DRAFT_KEY = "pfy:booth-draft";
 const STEPS = ["เลือกตู้", "แต่ง", "ข้อความ", "ส่ง"] as const;
 type Tab = "layout" | "photo" | "film" | "sticker" | "stamp" | "paper" | "text";
-const TABS: [Tab, string, string][] = [
-  ["layout", "แบบ", "▦"], ["photo", "รูป", "📷"], ["film", "ฟิล์ม", "🎞"], ["sticker", "สติกเกอร์", "★"],
-  ["stamp", "ตรายาง", "✿"], ["paper", "กระดาษ", "▤"], ["text", "ข้อความ", "Aa"],
+const TABS: [Tab, string][] = [
+  ["layout", "แบบ"], ["photo", "รูป"], ["film", "ฟิล์ม"], ["sticker", "สติกเกอร์"],
+  ["stamp", "ตรายาง"], ["paper", "กระดาษ"], ["text", "ข้อความ"],
 ];
 
 /** Drop session-only blob: URLs before saving a draft (they don't survive a reload). */
@@ -310,16 +310,15 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             {stepNav}
             {step === 1 && (
               <div className="flex gap-1 overflow-x-auto">
-                {TABS.map(([id, label, icon]) => (
+                {TABS.map(([id, label]) => (
                   <button
                     key={id}
                     onClick={() => {
                       setTab(id);
                       if (id !== "stamp") setTool({ kind: "select" });
                     }}
-                    className={`flex min-w-14 flex-col items-center rounded-xl px-2 py-1 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}
+                    className={`flex min-w-14 flex-col items-center rounded-xl px-3 py-2 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}
                   >
-                    <span className="text-base leading-5">{icon}</span>
                     {label}
                   </button>
                 ))}
@@ -376,9 +375,9 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button className="btn btn-primary" onClick={() => setCamera(true)}>📷 เปิดกล้อง</button>
+                  <button className="btn btn-primary" onClick={() => setCamera(true)}>เปิดกล้อง</button>
                   <label className="btn btn-ghost cursor-pointer">
-                    🖼 เลือกรูป
+                    เลือกรูป
                     <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                   </label>
                 </div>
@@ -491,7 +490,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             {step === 1 && tab === "text" && (
               <>
                 <Title t="ข้อความบนแถบ" />
-                <input className="field" maxLength={40} placeholder="เช่น ครบรอบ 1 ปี 💗" value={doc.caption.text}
+                <input className="field" maxLength={40} placeholder="เช่น ครบรอบ 1 ปี" value={doc.caption.text}
                   onFocus={() => checkpoint(docRef.current)}
                   onChange={(e) => setLive({ ...docRef.current, caption: { ...docRef.current.caption, text: e.target.value } })} />
                 <Field label="ฟอนต์">
@@ -567,7 +566,7 @@ function StampPanel({ tool, setTool }: { tool: Tool; setTool: (t: Tool) => void 
       <Field label="สีหมึก">
         <Swatches colors={INK_COLORS} value={color} onChange={(c) => { setColor(c); if (tool.kind === "stamp") setTool({ ...tool, color: c }); }} />
       </Field>
-      <button className="chip" aria-pressed={tool.kind === "erase"} onClick={() => setTool(tool.kind === "erase" ? { kind: "select" } : { kind: "erase" })}>🧽 ยางลบ</button>
+      <button className="chip" aria-pressed={tool.kind === "erase"} onClick={() => setTool(tool.kind === "erase" ? { kind: "select" } : { kind: "erase" })}>ยางลบ</button>
     </>
   );
 }
@@ -629,7 +628,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
 
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
-          <GiftShare link={link} text="ถ่ายรูปไว้ให้นะ 📸" lineText="ถ่ายรูปไว้ให้นะ 📸" />
+          <GiftShare link={link} text="ถ่ายรูปไว้ให้นะ" lineText="ถ่ายรูปไว้ให้นะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
@@ -718,7 +717,7 @@ const FILTER_SWATCH: Record<string, string> = {
   faded: "linear-gradient(135deg,#C9C2D6,#F1EDE6)", rosy: "linear-gradient(135deg,#5C2C60,#FFD6E2)", cool: "linear-gradient(135deg,#6FA8F5,#DDF3E8)",
   vintage: "linear-gradient(135deg,#7A5A3A,#E9D3A8)", dreamy: "linear-gradient(135deg,#E7DEFF,#FFF2F8)",
 };
-const SHAPE_ICON: Record<string, string> = { "s:heart": "♥", "s:star": "★", "s:flower": "✿", "s:sparkle": "✦", "s:smile": "☺", "s:paw": "🐾" };
+const SHAPE_ICON: Record<string, string> = { "s:heart": "♥", "s:star": "★", "s:flower": "✿", "s:sparkle": "✦", "s:smile": "☺", "s:paw": "●" };
 
 function swapSlots(d: StripDoc, a: number, b: number): StripDoc {
   const slots = d.slots.slice();

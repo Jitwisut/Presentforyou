@@ -84,7 +84,7 @@ function SurpriseBox({ doc }: { doc: AskDoc }) {
     <section className="sticker space-y-3 bg-white p-4 text-center">
       <h3 className="font-display text-xl font-bold">กล่องเซอร์ไพรส์{doc.card.to && "ของ" + doc.card.to}</h3>
       <div className="flex flex-wrap justify-center gap-2">
-        {["💐 ช่อดอกไม้","🐰 ตุ๊กตา","📸 Photo Booth"].map((label,i) => (
+        {["ช่อดอกไม้","ตุ๊กตา","Photo Booth"].map((label,i) => (
           <button key={label} className="chip text-sm" aria-pressed={gift === i} onClick={() => choose(gift === i ? -1 : i)}>{label}</button>
         ))}
       </div>
@@ -106,7 +106,7 @@ export default function AskExtras({ doc, ultimate, voice }: { doc: AskDoc; ultim
         <h3 className="font-display text-xl font-bold">สมุดความทรงจำ</h3>
         <div key={index} className="pop-in rounded-xl bg-white p-4 shadow-sm">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {current.photo ? <img src={current.photo} alt={current.title} className="mx-auto mb-3 max-h-64 rounded-lg" /> : <p className="my-3 text-4xl">💌</p>}
+          {current.photo ? <img src={current.photo} alt={current.title} className="mx-auto mb-3 max-h-64 rounded-lg" /> : null}
           <p className="font-display text-lg font-bold">{current.title}</p>
           <p className="whitespace-pre-line text-sm">{current.body}</p>
         </div>

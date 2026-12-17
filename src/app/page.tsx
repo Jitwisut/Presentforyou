@@ -5,7 +5,7 @@ import { globePlan } from "@/lib/globe";
 import Tree from "@/components/christmas/Tree";
 import Link from "next/link";
 import Header from "@/components/Header";
-import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Sparkle } from "@/components/Doodles";
+import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, LogoFull, Sparkle } from "@/components/Doodles";
 
 const PRODUCTS = [
   { href: "/snowglobe", title: "ลูกแก้วหิมะ 3D", desc: "ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · แต่งฟรี ส่ง 39 บาท", Doodle: GlobeIcon, bg: "bg-sky", ready: true },
@@ -167,7 +167,8 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="border-t-2 border-dashed border-ink/30 py-6 text-center text-sm text-ink-soft">
+      <footer className="border-t-2 border-dashed border-ink/30 flex flex-col items-center gap-2 py-6 text-center text-sm text-ink-soft">
+        <LogoFull width={120} />
         presentforyou · ทำด้วยใจ ส่งด้วยลิงก์
       </footer>
     </>

@@ -991,10 +991,10 @@ export function drawTicket(ctx: CanvasRenderingContext2D, W: number, H: number, 
   while (ctx.measureText(t.title || "ตั๋วนัด").width > mw && size > H * 0.08) { size -= 2; ctx.font = `${weight} ${size}px ${fam}`; }
   ctx.fillText(t.title || "ตั๋วนัด", L, H * 0.37);
   ctx.font = `600 ${H * 0.085}px ${body}`;
-  ctx.fillText(`📅 ${when.day}`, L, H * 0.56);
-  if (when.time) ctx.fillText(`🕒 ${when.time}`, L, H * 0.69);
+  ctx.fillText(`${when.day}`, L, H * 0.56);
+  if (when.time) ctx.fillText(`${when.time}`, L, H * 0.69);
   if (t.place) {
-    let place = `📍 ${t.place}`;
+    let place = `${t.place}`;
     while (ctx.measureText(place).width > mw && place.length > 4) place = place.slice(0, -2) + "…";
     ctx.fillText(place, L, H * 0.82);
   }

@@ -161,7 +161,7 @@ function googleCalendarUrl(doc: AskDoc, from: string | null) {
     action: "TEMPLATE",
     text: doc.ticket.title || "ตั๋วนัด",
     dates: `${r.start}/${r.end}`,
-    details: [doc.ticket.note, from ? `นัดกับ ${from} 💗` : ""].filter(Boolean).join("\n"),
+    details: [doc.ticket.note, from ? `นัดกับ ${from}` : ""].filter(Boolean).join("\n"),
     location: doc.ticket.place,
   });
   return `https://calendar.google.com/calendar/render?${p}`;
@@ -205,7 +205,7 @@ function TicketCard({ doc, senderName, slug }: { doc: AskDoc; senderName: string
   const gcal = googleCalendarUrl(doc, senderName);
   return (
     <div className="sticker pop-in space-y-3 bg-white p-3">
-      <p className="text-center font-display text-lg font-bold">🎟 ตั๋วนัดของคุณ</p>
+      <p className="text-center font-display text-lg font-bold">ตั๋วนัดของคุณ</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {img ? <img src={img.url} alt={`ตั๋ว ${doc.ticket.title}`} className="w-full rounded-xl border-2 border-ink" /> : <div className="aspect-[1200/576] w-full rounded-xl bg-paper" />}
       <div className="grid grid-cols-2 gap-2">
@@ -239,7 +239,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
     if (!slug || preview || date === null || dateStatus === "sending") return;
     setDateStatus("sending");
     const { data } = await supabase().rpc("reply_to_gift", {
-      p_slug: slug, p_emoji: "🎟", p_message: "อยากไป " + dates[date].title,
+      p_slug: slug, p_emoji: "", p_message: "อยากไป " + dates[date].title,
     });
     setDateStatus(data === true ? "sent" : "failed");
   };
@@ -297,7 +297,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
 
   const next = () => {
     if (spread < 0) return setSpread(0);
-    if (spread < qIndex && !quizSolved(spread)) return say("ตอบควิซก่อนนะ 😉", "bg-butter");
+    if (spread < qIndex && !quizSolved(spread)) return say("ตอบควิซก่อนนะ", "bg-butter");
     if (spread === qIndex && !answered) return;
     if (spread === qIndex - 1 && !answered && doc.clip && !preview && slug && cam.supported && cam.state === "idle") return setConsent(true);
     if (spread < last) setSpread(spread + 1);
@@ -315,7 +315,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
     }
     if (c === p.quiz.answer) {
       say(p.quiz.right || "ใช่เลย!", "bg-mint");
-      floaters.add("💗");
+      floaters.add("♥");
     } else say(p.quiz.wrong || "ลองใหม่นะ", "bg-pink");
   };
 
@@ -325,7 +325,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
     const think = askedAt.current ? Math.round(performance.now() - askedAt.current) : 0;
     setSpread(last);
     setParty((n) => n + 1);
-    ["💗", "💞", "💖"].forEach((e, i) => setTimeout(() => floaters.add(e), i * 180));
+    ["♥", "♥", "♥"].forEach((e, i) => setTimeout(() => floaters.add(e), i * 180));
     if (!preview && slug) {
       const quiz = doc.pages.map((p, i) => (p.kind === "quiz" ? picks[i]?.[0] ?? -1 : null)).filter((x) => x !== null);
       answer.current = (async () => {
@@ -394,13 +394,13 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
     if (spread < 0) return null;
     const p = doc.pages[spread];
     if (p?.kind === "quiz" && !quizSolved(spread)) return "แตะคำตอบที่ป๊อปขึ้นมา";
-    if (spread === qIndex && !answered) return tries > 2 ? "ปุ่มนั้นกดไม่ได้หรอก 😆" : null;
+    if (spread === qIndex && !answered) return tries > 2 ? "ปุ่มนั้นกดไม่ได้หรอก" : null;
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spread, picks, tries, answered, qIndex, doc.pages, preference]);
 
   const done = spread === last && answered;
-  const voiceButton = doc.media.voice && <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "⏸ หยุดเสียง" : `🎙 ฟังเสียงจาก${senderName || "ผู้ส่ง"}`}</button>;
+  const voiceButton = doc.media.voice && <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "หยุดเสียง" : `ฟังเสียงจาก${senderName || "ผู้ส่ง"}`}</button>;
   const sceneDoc = useMemo(() => {
     const page = doc.pages[1];
     if (!preference || !page?.quiz) return doc;
@@ -443,7 +443,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
           {spread < 0 && (
             <>
               <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">{senderName ? `${senderName} ทำหนังสือเล่มนี้ให้คุณ` : "มีหนังสือเล่มเล็ก ๆ มาถึงคุณ"}</h1>
-              <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={() => setSpread(0)}>เปิดหนังสือ 📖</button>
+              <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={() => setSpread(0)}>เปิดหนังสือ</button>
             </>
           )}
           {hint && <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">{hint}</p>}
@@ -467,7 +467,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
         {spread >= 0 && doc.media.voice && !done && (
           <div className="space-y-3">
             {doc.media.voice && (
-              <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "⏸ หยุดเสียง" : `🎙 ฟังเสียงจาก${senderName ? ` ${senderName}` : "ผู้ส่ง"}`}</button>
+              <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "หยุดเสียง" : `ฟังเสียงจาก${senderName ? ` ${senderName}` : "ผู้ส่ง"}`}</button>
             )}
           </div>
         )}
@@ -478,10 +478,10 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
               <p className="font-display text-2xl font-bold">{doc.done.title || "เย้!"}</p>
               <p className="mt-1 text-sm text-ink-soft">
                 {preview || answerResult === "preview" ? "ตัวอย่างเท่านั้น ไม่มีการส่งคำตอบ" :
-                  answerResult === "ok" ? `ส่งคำตอบให้ ${senderName || "ผู้ส่ง"} แล้ว 💌` :
+                  answerResult === "ok" ? `ส่งคำตอบให้ ${senderName || "ผู้ส่ง"} แล้ว` :
                   answerResult === "already" ? "เล่มนี้มีคำตอบแล้ว ระบบเก็บคำตอบครั้งแรกไว้" :
                   answerResult ? "บันทึกคำตอบไม่สำเร็จ" : "กำลังบันทึกคำตอบ…"}
-                {tries > 0 && ` · คุณพยายามกด “${doc.question.no || "ไม่"}” ไป ${tries} ครั้ง 😆`}
+                {tries > 0 && ` · คุณพยายามกด “${doc.question.no || "ไม่"}” ไป ${tries} ครั้ง`}
               </p>
             </div>
             {premium && <section className="sticker space-y-3 bg-butter p-4 text-center">
@@ -489,7 +489,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
               <div className="flex flex-wrap justify-center gap-2">
                 {dates.map((o, i) => <button key={i} className="chip" disabled={dateStatus === "sending" || dateStatus === "sent"}
                   aria-pressed={date === i} onClick={() => {setDate(i); setDateStatus("idle");}}>
-                  {DATE_OPTIONS[i].icon} {o.title}
+                  {o.title}
                 </button>)}
               </div>
               {date !== null && <>
@@ -507,7 +507,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
             </div>}
             <button className="btn btn-ghost w-full" onClick={() => setSpread(-1)}>ปิดหนังสือแล้วอ่านใหม่</button>
-            {!preview && <Link href="/ask" className="btn btn-primary w-full">ทำหนังสือตอบกลับ 📖</Link>}
+            {!preview && <Link href="/ask" className="btn btn-primary w-full">ทำหนังสือตอบกลับ</Link>}
             {expiresAt && (
               <p className="text-center text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>
             )}
@@ -519,7 +519,6 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
       {consent && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-5">
           <div className="sticker pop-in w-full max-w-sm space-y-3 bg-white p-5 text-center">
-            <p className="text-4xl">📹</p>
             <h2 className="font-display text-xl font-bold">อยากให้{senderName ? ` ${senderName}` : "ผู้ส่ง"}เห็นหน้าคุณตอนตอบไหม?</h2>
             <p className="text-sm text-ink-soft">
               กล้องหน้าจะอัดคลิปสั้น ๆ (พร้อมเสียง ไม่เกิน 30 วินาที) ตั้งแต่เห็นคำถามจนตอบ คุณดูคลิปก่อน แล้วค่อยเลือกว่าจะส่งหรือไม่
@@ -542,7 +541,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
       {cam.clip && (cam.state === "review" || cam.state === "uploading" || cam.state === "sent") && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-5">
           <div className="sticker pop-in w-full max-w-sm space-y-3 bg-white p-4 text-center">
-            <h2 className="font-display text-xl font-bold">{cam.state === "sent" ? "ส่งคลิปแล้ว 💌" : `ส่งคลิปนี้ให้${senderName ? ` ${senderName}` : "ผู้ส่ง"}ไหม?`}</h2>
+            <h2 className="font-display text-xl font-bold">{cam.state === "sent" ? "ส่งคลิปแล้ว" : `ส่งคลิปนี้ให้${senderName ? ` ${senderName}` : "ผู้ส่ง"}ไหม?`}</h2>
             <video src={cam.clip.url} controls playsInline className="mx-auto max-h-[50dvh] w-full rounded-xl border-2 border-ink bg-ink" />
             {clipError && <p className="text-sm text-pink-deep">{clipError}</p>}
             {cam.state === "sent" ? (

@@ -165,7 +165,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10">
       {children}
       <Link href="/" className="flex items-center gap-1.5 text-xs text-ink-soft">
-        <LogoMark size={18} /> presentforyou
+        <LogoMark size={24} /> presentforyou
       </Link>
     </main>
   );
@@ -239,7 +239,7 @@ function Card({ payload, onNext }: { payload: BouquetPayload; onNext: () => void
         <p className="font-display mt-3 whitespace-pre-wrap text-lg leading-8">{card.text}</p>
         {card.from && <p className="font-display mt-4 text-right text-lg font-bold">— {card.from}</p>}
       </div>
-      <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={onNext}>ดูช่อดอกไม้ 💐</button>
+      <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={onNext}>ดูช่อดอกไม้</button>
     </div>
   );
 }
@@ -325,7 +325,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
           <button className="btn btn-ghost" onClick={saveVideo} disabled={!!busy}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
         </div>
 
-        <Link href="/bouquet" className="btn btn-primary w-full">จัดช่อตอบแทนกลับไป 💐</Link>
+        <Link href="/bouquet" className="btn btn-primary w-full">จัดช่อตอบแทนกลับไป</Link>
         <p className="text-center text-xs text-ink-soft">
           เปิดดูได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}
         </p>

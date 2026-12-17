@@ -669,7 +669,7 @@ function SendStep(props: {
   const share = async (url: string) => {
     if (navigator.share) {
       try {
-        await navigator.share({ url, text: "มีของขวัญมาให้ 💐" });
+        await navigator.share({ url, text: "มีของขวัญมาให้" });
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -712,7 +712,7 @@ function SendStep(props: {
       await shareOrDownload(v.blob, `presentforyou-bouquet.${v.ext}`);
     });
 
-  const lineShare = link ? `https://line.me/R/msg/text/?${encodeURIComponent(`มีของขวัญมาให้ 💐 ${link}`)}` : "#";
+  const lineShare = link ? `https://line.me/R/msg/text/?${encodeURIComponent(`มีของขวัญมาให้ ${link}`)}` : "#";
 
   return (
     <>

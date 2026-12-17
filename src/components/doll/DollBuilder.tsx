@@ -334,7 +334,7 @@ function CardStep({ doc, update, onFocusText, setLive, docRef }: {
     <>
       <Title t="การ์ดและเสียงของตุ๊กตา" d="ทุกช่องไม่บังคับ" />
       <div className="sticker space-y-1 bg-peach p-4">
-        <p className="font-bold">🎙 ให้ตุ๊กตาพูดด้วยเสียงคุณ</p>
+        <p className="font-bold">ให้ตุ๊กตาพูดด้วยเสียงคุณ</p>
         <p className="text-sm">ผู้รับบีบตุ๊กตาเมื่อไหร่ จะได้ยินเสียงที่คุณอัดไว้ตรงนี้ (ถ้าไม่อัด ตุ๊กตาจะส่งเสียงปิ๊บแทน)</p>
         <div className="pt-2">
           <VoiceRecorder value={doc.media.voice} onChange={(voice) => update((d) => ({ ...d, media: { ...d.media, voice } }))} />
@@ -428,7 +428,6 @@ function Slot<K extends string>({ title, items, value, color, onPick, onColor, p
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
         {items.map((it) => (
           <button key={it.id} className={`sticker-sm flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-bold leading-tight ${value === it.id ? "bg-pink" : "bg-white"}`} onClick={() => onPick(it)}>
-            <span className="text-lg leading-6">{it.emoji}</span>
             {it.th}
           </button>
         ))}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LogoMark } from "./Doodles";
+import { LogoFull } from "./Doodles";
 import { currentUserId, supabase } from "@/lib/supabase";
 
 export default function Header({ compact = false }: { compact?: boolean }) {
@@ -26,11 +26,8 @@ export default function Header({ compact = false }: { compact?: boolean }) {
 
   return (
     <header className={`flex items-center justify-between gap-3 px-4 sm:px-8 ${compact ? "py-2" : "py-4"}`}>
-      <Link href="/" className="flex items-center gap-2">
-        <LogoMark size={compact ? 30 : 38} />
-        <span className="font-display text-xl font-bold tracking-tight">
-          present<span className="text-pink-deep">for</span>you
-        </span>
+      <Link href="/" aria-label="presentforyou — หน้าแรก" className="flex items-center">
+        <LogoFull width={compact ? 92 : 128} />
       </Link>
       <nav className="flex items-center gap-2 text-sm font-semibold">
         <Link href="/my" className="relative rounded-full px-3 py-1.5 hover:bg-lilac">

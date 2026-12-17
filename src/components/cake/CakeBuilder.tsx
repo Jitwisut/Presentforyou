@@ -26,9 +26,9 @@ const CakeScene = dynamic(() => import("./CakeScene"), {
 const DRAFT_KEY = "pfy:cake-draft";
 const STEPS = ["แต่ง", "รูป", "การ์ด", "ส่ง"] as const;
 type Tab = "cake" | "cream" | "pipe" | "sprinkle" | "topper" | "write" | "candle";
-const TABS: [Tab, string, string][] = [
-  ["cake", "เค้ก", "🎂"], ["cream", "ครีม", "🧁"], ["pipe", "บีบ", "🍦"], ["sprinkle", "โรย", "✨"],
-  ["topper", "ท็อปปิ้ง", "🍓"], ["write", "เขียน", "✎"], ["candle", "เทียน", "🕯"],
+const TABS: [Tab, string][] = [
+  ["cake", "เค้ก"], ["cream", "ครีม"], ["pipe", "บีบ"], ["sprinkle", "โรย"],
+  ["topper", "ท็อปปิ้ง"], ["write", "เขียน"], ["candle", "เทียน"],
 ];
 const HINT: Record<Tab, string> = {
   cake: "เลือกทรง ขนาด และรสก่อน แล้วค่อยแต่ง · ลากเพื่อหมุนเค้ก",
@@ -201,7 +201,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
                   {TEMPLATES.map((t) => (
                     <button key={t.id} className="chip shrink-0 bg-white text-xs" onClick={() => commit({ ...t.make(), card: docRef.current.card, media: docRef.current.media, background: docRef.current.background })}>{t.th}</button>
                   ))}
-                  <button className="chip shrink-0 bg-butter text-xs" onClick={() => commit({ ...randomCake(), card: docRef.current.card, media: docRef.current.media })}>🎲 สุ่ม</button>
+                  <button className="chip shrink-0 bg-butter text-xs" onClick={() => commit({ ...randomCake(), card: docRef.current.card, media: docRef.current.media })}>สุ่ม</button>
                 </div>
               )}
             </div>
@@ -213,9 +213,8 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
             {stepNav}
             {step === 0 && (
               <div className="flex gap-1 overflow-x-auto">
-                {TABS.map(([id, label, icon]) => (
-                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 flex-col items-center rounded-xl px-2 py-1 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
-                    <span className="text-base leading-5">{icon}</span>
+                {TABS.map(([id, label]) => (
+                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 flex-col items-center rounded-xl px-3 py-2 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
                     {label}
                   </button>
                 ))}
@@ -428,13 +427,13 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
                       <Swatches colors={["#FFB3C7", "#8EC5FF", "#FFD166", "#8AD0B3", "#C3A6FF", "#FFFFFF", "#E5484D", "#F2C14E"]} value={doc.candles.color} onChange={(color) => update((d) => ({ ...d, candles: { ...d.candles, color } }))} />
                     </Field>
                     <div className="flex gap-2">
-                      <button className="chip text-sm" aria-pressed={!manualCandles} onClick={() => { setManualCandles(false); update((d) => ({ ...d, candles: { ...d.candles, spots: null } })); }}>✨ วางให้</button>
-                      <button className="chip text-sm" aria-pressed={manualCandles} onClick={() => { setManualCandles(true); if (doc.candles.kind !== "number") update((d) => ({ ...d, candles: { ...d.candles, spots: [], count: 0 } })); }}>✋ ปักเอง</button>
+                      <button className="chip text-sm" aria-pressed={!manualCandles} onClick={() => { setManualCandles(false); update((d) => ({ ...d, candles: { ...d.candles, spots: null } })); }}>วางให้</button>
+                      <button className="chip text-sm" aria-pressed={manualCandles} onClick={() => { setManualCandles(true); if (doc.candles.kind !== "number") update((d) => ({ ...d, candles: { ...d.candles, spots: [], count: 0 } })); }}>ปักเอง</button>
                     </div>
                     {manualCandles && <p className="text-xs text-ink-soft">แตะบนหน้าเค้กชั้นบนสุดเพื่อปักเทียน{doc.candles.kind === "number" ? "ตัวเลข" : " ทีละเล่ม"}</p>}
                   </>
                 )}
-                <p className="sticker-sm bg-mint p-3 text-xs">💡 ชวนเพื่อนมาปักเทียนคนละเล่มพร้อมคำอวยพรได้ในขั้น “ส่ง”</p>
+                <p className="sticker-sm bg-mint p-3 text-xs">ชวนเพื่อนมาปักเทียนคนละเล่มพร้อมคำอวยพรได้ในขั้น “ส่ง”</p>
               </>
             )}
 
@@ -491,7 +490,7 @@ function PhotoStep({ doc, update }: { doc: CakeDoc; update: (fn: (d: CakeDoc) =>
           </div>
         ) : (
           <label className="btn btn-ghost w-full cursor-pointer border-dashed">
-            {busy ? "กำลังอัปโหลด…" : "🖼 เพิ่มรูปบนหน้าเค้ก"}
+            {busy ? "กำลังอัปโหลด…" : "เพิ่มรูปบนหน้าเค้ก"}
             <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         )}

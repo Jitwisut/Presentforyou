@@ -82,7 +82,7 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
         <p className="sticker bg-butter p-5 text-center">แถบรูปนี้ส่งถึงผู้รับแล้ว ถ่ายเพิ่มไม่ได้แล้วนะ</p>
       ) : state === "done" ? (
         <div className="sticker pop-in bg-mint p-6 text-center">
-          <h2 className="font-display text-2xl font-bold">ใส่รูปแล้ว! 📸</h2>
+          <h2 className="font-display text-2xl font-bold">ใส่รูปแล้ว!</h2>
           <p className="mt-1 text-sm">รูปของคุณจะอยู่ในช่อง {Number(slot) + 1} ของแถบ</p>
           <Link href="/photobooth" className="btn btn-ghost mt-4">ถ่ายแถบรูปของคุณเองบ้าง</Link>
         </div>
@@ -152,9 +152,9 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
           ) : (
             mode === "solo" && (
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-primary" disabled={slot === null || !name.trim()} onClick={() => setShooting(true)}>📷 เปิดกล้อง</button>
+                <button className="btn btn-primary" disabled={slot === null || !name.trim()} onClick={() => setShooting(true)}>เปิดกล้อง</button>
                 <label className={`btn btn-ghost ${slot === null || !name.trim() ? "pointer-events-none opacity-45" : "cursor-pointer"}`}>
-                  🖼 เลือกรูป
+                  เลือกรูป
                   <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await submit(await resizeImage(f, 1400)); }} />
                 </label>
               </div>
