@@ -5,7 +5,10 @@ const wrap = (inner: string) =>
   // white die-cut halo: same shapes drawn fat in white underneath
   inner.replace(/<(path|circle|ellipse|rect)([^>]*?)\/>/g, (_m, tag: string, attrs: string) =>
     `<${tag}${attrs.replace(/\s(fill|stroke|stroke-width)="[^"]*"/g, "")} fill="#fff" stroke="#fff" stroke-width="14"/>`) +
-  inner.replace(/<(path|circle|ellipse|rect)([^>]*?)\/>/g, (m) => (m.includes("stroke=") ? m : m.replace("/>", ` stroke="${INK}" stroke-width="4"/>`))) +
+  // ink outline pass: add the ink stroke (and default width) only where the shape has none,
+  // never a second stroke-width — a duplicate attribute makes the whole SVG invalid
+  inner.replace(/<(path|circle|ellipse|rect)([^>]*?)\/>/g, (m) =>
+    / stroke="/.test(m) ? m : m.replace("/>", ` stroke="${INK}"${/ stroke-width="/.test(m) ? "" : ` stroke-width="4"`}/>`)) +
   `</g></svg>`;
 
 export const STICKERS: Record<string, { th: string; pack: "cute" | "party" | "garden"; svg: string }> = {

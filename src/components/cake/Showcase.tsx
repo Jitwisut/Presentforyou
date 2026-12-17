@@ -20,9 +20,13 @@ export default function Showcase() {
   const [list, setList] = useState<Entry[] | null>(null);
   const [open, setOpen] = useState<{ entry: Entry; design: CakeDoc | null } | null>(null);
   const [reported, setReported] = useState<Set<string>>(new Set());
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const { data } = await supabase().rpc("showcase_list", { p_sort: sort, p_limit: 60, p_offset: 0 });
+    setLoadFailed(false);
+    const { data, error } = await supabase().rpc("showcase_list", { p_sort: sort, p_limit: 60, p_offset: 0 });
+    // a failed request is not an empty showcase: keep the list unknown and offer a retry
+    if (error) return setLoadFailed(true);
     setList((data as Entry[]) ?? []);
   }, [sort]);
   useEffect(() => {
@@ -60,11 +64,11 @@ export default function Showcase() {
 
   return (
     <div className="min-h-dvh">
-      <Header compact />
+      <Header compact container="max-w-5xl px-4" />
       <main className="mx-auto max-w-5xl px-4 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-3xl font-bold">ตู้โชว์เค้ก <span className="text-base font-normal text-ink-soft">{list?.length ?? "…"} ก้อน</span></h1>
+            <h1 className="font-display text-3xl font-bold leading-normal">ตู้โชว์เค้ก <span className="text-base font-normal text-ink-soft">{list?.length ?? "…"} ก้อน</span></h1>
             <p className="text-sm text-ink-soft">แตะเค้กเพื่อดูใกล้ ๆ แล้วกดหัวใจให้ก้อนที่ชอบ · โชว์แค่หน้าตาเค้ก ไม่มีข้อความหรือรูปส่วนตัว</p>
           </div>
           <div className="flex gap-2">
@@ -73,7 +77,9 @@ export default function Showcase() {
           </div>
         </div>
 
-        {list && list.length === 0 && (
+        {loadFailed && <p role="alert" className="mt-6">โหลดตู้โชว์ไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
+
+        {!loadFailed && list && list.length === 0 && (
           <div className="sticker mt-8 bg-white p-8 text-center">
             <p className="font-display text-xl font-bold">ตู้ยังว่างอยู่</p>
             <p className="text-sm text-ink-soft">แต่งเค้กแล้วกด “โชว์” ในขั้นส่ง เพื่อเป็นก้อนแรก</p>
@@ -89,7 +95,7 @@ export default function Showcase() {
               </button>
               <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <span className="truncate text-sm font-bold">{e.title}{e.mine && <span className="ml-1 text-xs font-normal text-ink-soft">(ของฉัน)</span>}</span>
-                <button className={`shrink-0 text-sm ${e.liked ? "text-pink-deep" : ""}`} onClick={() => like(e)} aria-label="กดหัวใจ">{e.liked ? "♥" : "♡"} {e.likes}</button>
+                <button className={`-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 text-sm ${e.liked ? "text-pink-deep" : ""}`} onClick={() => like(e)} aria-pressed={!!e.liked} aria-label={`กดหัวใจ · ${e.likes} หัวใจ`}>{e.liked ? "♥" : "♡"} {e.likes}</button>
               </div>
             </li>
           ))}

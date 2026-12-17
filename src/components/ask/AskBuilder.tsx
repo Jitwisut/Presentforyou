@@ -144,10 +144,10 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
   if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
   const stepNav = (
-    <nav className="grid grid-cols-6 gap-1.5">
+    <nav className="grid grid-cols-6 gap-1.5 max-[359px]:grid-cols-3">
       {STEPS.map((label, i) => (
-        <button key={label} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-0.5 py-1.5 text-[11px] font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
-          <span className="block text-[10px] opacity-70">ขั้น {i + 1}</span>
+        <button key={label} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-0.5 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
+          <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
       ))}
@@ -212,7 +212,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                       }}>
                       <span>
                         <b className="block text-sm">{t.th}</b>
-                        <span className="block text-[11px] leading-4 text-ink-soft">{t.blurb}</span>
+                        <span className="block text-xs leading-4 text-ink-soft">{t.blurb}</span>
                       </span>
                     </button>
                   ))}
@@ -257,7 +257,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                 <Field label="พื้นหลัง">
                   <Swatches colors={ASK_BGS} value={doc.background} onChange={(background) => update((d) => ({ ...d, background }))} />
                 </Field>
-                <Nav back={() => goStep(0)} next={() => goStep(2)} label="ต่อไป: แต่งฉาก →" />
+                <Nav back={() => goStep(0)} next={() => goStep(2)} label={"ต่อไป: แต่งฉาก\u00a0→"} />
               </>
             )}
 
@@ -309,7 +309,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                     })}
                   />
                 )}
-                <Nav back={() => goStep(1)} next={() => goStep(3)} label="ต่อไป: คำถามสำคัญ →" />
+                <Nav back={() => goStep(1)} next={() => goStep(3)} label={"ต่อไป: คำถามสำคัญ\u00a0→"} />
               </>
             )}
 
@@ -337,7 +337,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                   <p className="font-bold">หลังตอบ &quot;ใช่&quot;</p>
                   <input className="field font-display" maxLength={LIMITS.title} value={doc.done.title} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, done: { ...d.done, title: e.target.value } }))} placeholder="เช่น เย้! เป็นแฟนกันแล้วนะ" />
                   <textarea className="field min-h-20" maxLength={LIMITS.body} value={doc.done.body} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, done: { ...d.done, body: e.target.value } }))} placeholder="ข้อความต่อจากนั้น" />
-                  <button className="text-sm underline" onClick={() => setView(qIndex + 1)}>ดูหน้านี้ในหนังสือ</button>
+                  <button className="min-h-11 text-sm underline" onClick={() => setView(qIndex + 1)}>ดูหน้านี้ในหนังสือ</button>
                 </div>
 
                 <div className="sticker space-y-3 bg-butter p-4">
@@ -367,7 +367,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                     </span>
                   </label>
                 </div>
-                <Nav back={() => goStep(2)} next={() => goStep(4)} label="ต่อไป: เพลงและเสียง →" />
+                <Nav back={() => goStep(2)} next={() => goStep(4)} label={"ต่อไป: เพลงและเสียง\u00a0→"} />
               </>
             )}
 
@@ -383,7 +383,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
                     <VoiceRecorder value={doc.media.voice} onChange={(voice) => update((d) => ({ ...d, media: { ...d.media, voice } }))} />
                   </div>
                 </div>
-                <Nav back={() => goStep(3)} next={() => goStep(5)} label="ต่อไป: ส่ง →" />
+                <Nav back={() => goStep(3)} next={() => goStep(5)} label={"ต่อไป: ส่ง\u00a0→"} />
               </>
             )}
 
@@ -445,10 +445,10 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
           <p className="text-sm font-bold">ตัวเลือก (แตะวงกลมเพื่อตั้งคำตอบที่ถูก)</p>
           {quiz.choices.map((c, k) => (
             <div key={k} className="flex items-center gap-2">
-              <input type="radio" name={`ans-${page.id}`} className="h-5 w-5 accent-[#3B2F4A]" checked={quiz.answer === k} onChange={() => set({ quiz: { ...quiz, answer: k } })} aria-label={`ข้อ ${k + 1} ถูก`} />
+              <input type="radio" name={`ans-${page.id}`} className="h-6 w-6 shrink-0 accent-[#3B2F4A]" checked={quiz.answer === k} onChange={() => set({ quiz: { ...quiz, answer: k } })} aria-label={`ข้อ ${k + 1} ถูก`} />
               <input className="field" maxLength={LIMITS.choice} value={c} onFocus={onFocusText} onChange={(e) => set({ quiz: { ...quiz, choices: quiz.choices.map((x, j) => (j === k ? e.target.value : x)) } }, true)} placeholder={`ตัวเลือกที่ ${k + 1}`} />
               {quiz.choices.length > 2 && (
-                <button className="text-sm underline" onClick={() => set({ quiz: { ...quiz, choices: quiz.choices.filter((_, j) => j !== k), answer: quiz.answer === k ? 0 : quiz.answer > k ? quiz.answer - 1 : quiz.answer } })}>ลบ</button>
+                <button className="min-h-11 text-sm underline" onClick={() => set({ quiz: { ...quiz, choices: quiz.choices.filter((_, j) => j !== k), answer: quiz.answer === k ? 0 : quiz.answer > k ? quiz.answer - 1 : quiz.answer } })}>ลบ</button>
               )}
             </div>
           ))}
@@ -467,13 +467,13 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
               <button key={u} className="relative" onClick={() => set({ photos: page.photos.filter((x) => x !== u) })} aria-label="เอารูปออก">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u} alt="" className="h-16 w-16 rounded-xl border-2 border-ink object-cover" />
-                <span className="absolute -right-1 -top-1 rounded-full border-2 border-ink bg-white px-1 text-[10px]">✕</span>
+                <span aria-hidden className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink bg-white px-1 text-xs font-bold">✕</span>
               </button>
             ))}
             {page.photos.length < LIMITS.photos && (
-              <label className="grid h-16 w-16 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink text-xl">
+              <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 grid h-16 w-16 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink text-xl">
                 {busy ? "…" : "+"}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={async (e) => {
+                <input type="file" aria-label="เพิ่มรูป" accept="image/*" multiple className="sr-only" onChange={async (e) => {
                   // copy first: clearing the input empties the FileList it handed us
                   const files = Array.from(e.target.files ?? []);
                   e.target.value = "";
@@ -525,9 +525,9 @@ function PropPicker({ label, value, onChange, max }: { label: string; value: Pro
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={thumbs[p.id]} alt="" className="h-[82%] w-[82%]" />
               ) : (
-                <span className="px-1 text-[10px] font-bold leading-tight">{p.th}</span>
+                <span className="px-1 text-xs font-bold leading-tight">{p.th}</span>
               )}
-              {on && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-ink text-[9px] text-white">{value.indexOf(p.id) + 1}</span>}
+              {on && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-xs font-bold text-white">{value.indexOf(p.id) + 1}</span>}
             </button>
           );
         })}
@@ -558,7 +558,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Nav({ back, next, label }: { back: () => void; next: () => void; label: string }) {
   return (
     <div className="grid grid-cols-[auto_1fr] gap-2">
-      <button className="btn btn-ghost" onClick={back}>←</button>
+      <button className="btn btn-ghost whitespace-nowrap" onClick={back}>← ย้อนกลับ</button>
       <button className="btn btn-primary" onClick={next}>{label}</button>
     </div>
   );

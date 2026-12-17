@@ -128,7 +128,7 @@ function LiveBubble({ stream }: { stream: MediaStream }) {
   return (
     <div className="pointer-events-none absolute right-3 top-14 z-20 flex flex-col items-center gap-1">
       <video ref={v} muted playsInline className="h-20 w-20 -scale-x-100 rounded-full border-2 border-ink object-cover shadow" />
-      <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-white px-2 text-[10px] font-bold"><span className="h-2 w-2 animate-pulse rounded-full bg-[#F06B6B]" />กำลังอัด</span>
+      <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-white px-2 text-xs font-bold"><span className="h-2 w-2 animate-pulse rounded-full bg-[#F06B6B]" />กำลังอัด</span>
     </div>
   );
 }
@@ -213,7 +213,7 @@ function TicketCard({ doc, senderName, slug }: { doc: AskDoc; senderName: string
         {gcal ? <a className="btn btn-ghost" href={gcal} target="_blank" rel="noreferrer">ลง Google Calendar</a> : <span />}
       </div>
       {gcal && (
-        <button className="w-full text-center text-sm underline" onClick={() => shareOrDownload(icsBlob(doc, senderName, slug ?? "preview"), "nat.ics")}>
+        <button className="min-h-11 w-full text-center text-sm underline" onClick={() => shareOrDownload(icsBlob(doc, senderName, slug ?? "preview"), "nat.ics")}>
           เพิ่มลงปฏิทินในเครื่อง (.ics)
         </button>
       )}
@@ -552,7 +552,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
                 <button className="btn btn-primary" disabled={cam.state === "uploading" || answerResult === "preview"} onClick={sendClip}>{cam.state === "uploading" ? "กำลังส่ง…" : "ส่งเลย"}</button>
               </div>
             )}
-            <button className="text-sm underline" onClick={() => cam.clip && shareOrDownload(cam.clip.blob, `my-answer.${cam.clip.ext}`)}>เซฟคลิปเก็บไว้เอง</button>
+            <button className="min-h-11 text-sm underline" onClick={() => cam.clip && shareOrDownload(cam.clip.blob, `my-answer.${cam.clip.ext}`)}>เซฟคลิปเก็บไว้เอง</button>
           </div>
         </div>
       )}

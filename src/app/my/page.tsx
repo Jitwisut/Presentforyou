@@ -61,7 +61,7 @@ export default function MyGifts() {
 
   return (
     <>
-      <Header />
+      <Header container="max-w-3xl px-4" />
       <main className="mx-auto w-full max-w-3xl px-4 pb-20">
         <h1 className="font-display text-3xl font-bold">ของขวัญของฉัน</h1>
         <p className="mb-6 text-sm text-ink-soft">ดูว่าใครเปิดแล้ว ใครตอบกลับมา · ข้อมูลผูกกับเบราว์เซอร์นี้ (ยังไม่ต้องสมัครสมาชิก)</p>
@@ -87,7 +87,7 @@ export default function MyGifts() {
                   <div>
                     <h2 className="font-display text-lg font-bold">
                       {TYPE_TH[g.type] ?? "ของขวัญ"}{isDollPlan(g.doll_plan) && ` · ${DOLL_PLANS[g.doll_plan].name}`}{g.ask_plan && g.ask_plan !== "free" && ` · ${ASK_PLANS[g.ask_plan].name}`}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
-                      {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-white">ใหม่ {newCount}</span>}
+                      {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-ink">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
                       {g.type === "snowglobe" ? (g.tier === "days_7" ? "ชำระแล้ว · 7 วัน" : "รอชำระเงิน") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
@@ -126,7 +126,7 @@ export default function MyGifts() {
                         <p key={r.id} className="text-sm">
                           {r.emoji && <span className="mr-1 text-xl">{r.emoji}</span>}
                           {r.message}
-                          <span className="ml-2 text-[11px] text-ink-soft">{formatThaiDate(r.created_at)}</span>
+                          <span className="ml-2 text-xs text-ink-soft">{formatThaiDate(r.created_at)}</span>
                         </p>
                       ))}
                   </div>

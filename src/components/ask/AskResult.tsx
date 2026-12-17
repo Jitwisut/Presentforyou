@@ -86,7 +86,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
         <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">คิดอยู่ {secs < 60 ? `${secs} วินาที` : `${Math.floor(secs / 60)} นาที ${secs % 60} วินาที`}</span>
         {scores.length > 0 && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">ควิซตอบถูกครั้งแรก {right}/{scores.length}</span>}
       </div>
-      <p className="text-[11px] text-ink-soft">ตอบเมื่อ {formatThaiDate(answer.answered_at)}</p>
+      <p className="text-xs text-ink-soft">ตอบเมื่อ {formatThaiDate(answer.answered_at)}</p>
       {doc.ticket.on && (
         <p className="text-sm">ได้ตั๋ว “{doc.ticket.title}”{doc.ticket.at ? ` · ${new Date(doc.ticket.at).toLocaleString("th-TH", { dateStyle: "medium", ...(doc.ticket.time ? { timeStyle: "short" } : {}) })}` : ""}{doc.ticket.place ? ` · ${doc.ticket.place}` : ""}</p>
       )}
@@ -101,7 +101,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
             <button className="chip text-sm" disabled={!!busy} onClick={download}>{busy === "save" ? "กำลังเซฟ…" : "เซฟลงเครื่อง"}</button>
             <button className="chip text-sm" disabled={!!busy} onClick={remove}>ลบคลิป</button>
           </div>
-          {expiresAt && <p className="text-[11px] text-ink-soft">คลิปดูได้ถึง {formatThaiDate(expiresAt)} (พร้อมลิงก์) แล้วจะถูกลบ — เซฟเก็บไว้ก่อนได้</p>}
+          {expiresAt && <p className="text-xs text-ink-soft">คลิปดูได้ถึง {formatThaiDate(expiresAt)} (พร้อมลิงก์) แล้วจะถูกลบ — เซฟเก็บไว้ก่อนได้</p>}
         </div>
       )}
       {answer.clip_path && expired && <p className="text-xs text-ink-soft">คลิปหมดอายุพร้อมลิงก์แล้ว</p>}

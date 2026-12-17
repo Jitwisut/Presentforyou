@@ -4,7 +4,7 @@
    Ink outlines + offset "sticker" shadows + soft pastel fills. */
 :root {
   --ink: #3b2f4a;
-  --ink-soft: #6f6280;
+  --ink-soft: #665977; /* 5:1 on the pastel cards (WCAG AA) */
   --paper: #fff9f4;
   --pink: #ffd9e2;
   --pink-deep: #f48fb1;
@@ -47,38 +47,78 @@ body {
   /* faint paper grain */
   background-image: radial-gradient(rgba(59, 47, 74, 0.05) 1px, transparent 1px);
   background-size: 18px 18px;
+  /* user-written names, card text, links and numbers can be one unbreakable run:
+     let them wrap inside their box instead of widening the page */
+  overflow-wrap: break-word;
 }
 
 .font-display {
   font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
 }
 
-/* hand-drawn sticker card */
-.sticker {
-  border: 2px solid var(--ink);
-  border-radius: 22px 26px 20px 28px / 26px 20px 28px 22px;
-  box-shadow: 4px 5px 0 var(--ink);
-}
-.sticker-sm {
-  border: 2px solid var(--ink);
-  border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px;
-  box-shadow: 2px 3px 0 var(--ink);
+/* Component classes live in the components layer so Tailwind utilities on the same
+   element (bg-butter, py-3, h-6 w-6 …) can override them, as the markup expects. */
+@layer components {
+  /* hand-drawn sticker card */
+  .sticker {
+    border: 2px solid var(--ink);
+    border-radius: 22px 26px 20px 28px / 26px 20px 28px 22px;
+    box-shadow: 4px 5px 0 var(--ink);
+  }
+  .sticker-sm {
+    border: 2px solid var(--ink);
+    border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px;
+    box-shadow: 2px 3px 0 var(--ink);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.6rem 1.2rem;
+    font-weight: 700;
+    box-shadow: 2px 3px 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .btn-primary {
+    background: var(--pink-deep);
+    /* ink, not white: white on --pink-deep is only 2.2:1, ink is 5.6:1 (WCAG AA) */
+    color: var(--ink);
+  }
+  .btn-ghost {
+    background: white;
+  }
+  .chip {
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.3rem 0.85rem;
+    font-weight: 600;
+    background: white;
+    transition: background 0.15s;
+  }
+  .field {
+    width: 100%;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    padding: 0.65rem 0.9rem;
+    background: white;
+    outline: none;
+  }
+  .swatch {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    transition: transform 0.12s;
+  }
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 0.6rem 1.2rem;
-  font-weight: 700;
-  box-shadow: 2px 3px 0 var(--ink);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-  cursor: pointer;
-  user-select: none;
-}
+/* Interaction states stay unlayered: they must still win over utilities such as
+   bg-white on a chip that is aria-pressed. */
 .btn:hover {
   transform: translate(-1px, -1px);
   box-shadow: 3px 4px 0 var(--ink);
@@ -93,45 +133,12 @@ body {
   transform: none;
   box-shadow: 2px 3px 0 var(--ink);
 }
-.btn-primary {
-  background: var(--pink-deep);
-  color: white;
-}
-.btn-ghost {
-  background: white;
-}
-
-.chip {
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 0.3rem 0.85rem;
-  font-weight: 600;
-  background: white;
-  transition: background 0.15s;
-}
 .chip[aria-pressed="true"] {
   background: var(--ink);
   color: white;
 }
-
-.field {
-  width: 100%;
-  border: 2px solid var(--ink);
-  border-radius: 14px;
-  padding: 0.65rem 0.9rem;
-  background: white;
-  outline: none;
-}
 .field:focus {
   box-shadow: 0 0 0 4px var(--lilac);
-}
-
-.swatch {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  border: 2px solid var(--ink);
-  transition: transform 0.12s;
 }
 .swatch[aria-pressed="true"] {
   transform: scale(1.15);

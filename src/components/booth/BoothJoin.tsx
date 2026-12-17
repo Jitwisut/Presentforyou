@@ -153,9 +153,9 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
             mode === "solo" && (
               <div className="grid grid-cols-2 gap-2">
                 <button className="btn btn-primary" disabled={slot === null || !name.trim()} onClick={() => setShooting(true)}>เปิดกล้อง</button>
-                <label className={`btn btn-ghost ${slot === null || !name.trim() ? "pointer-events-none opacity-45" : "cursor-pointer"}`}>
+                <label className={`has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost ${slot === null || !name.trim() ? "pointer-events-none opacity-45" : "cursor-pointer"}`}>
                   เลือกรูป
-                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await submit(await resizeImage(f, 1400)); }} />
+                  <input type="file" accept="image/*" className="sr-only" disabled={slot === null || !name.trim()} onChange={async (e) => { const f = e.target.files?.[0]; if (f) await submit(await resizeImage(f, 1400)); }} />
                 </label>
               </div>
             )

@@ -130,13 +130,13 @@ export function VoiceRecorder({ value, onChange }: { value: string | null; onCha
   return (
     <Group title="ข้อความเสียง (สูงสุด 1 นาที)">
       <div className="flex flex-wrap items-center gap-3">
-        <button className={`btn ${recording ? "bg-pink-deep text-white" : "btn-ghost"}`} onClick={toggle} disabled={uploading}>
+        <button className={`btn ${recording ? "bg-pink-deep text-ink" : "btn-ghost"}`} onClick={toggle} disabled={uploading}>
           {recording ? "● หยุดอัด" : value ? "อัดใหม่" : "อัดเสียง"}
         </button>
         {value && !recording && (
           <>
             <audio src={value} controls className="h-10 max-w-full" />
-            <button className="text-sm underline" onClick={() => onChange(null)}>ลบ</button>
+            <button className="min-h-11 text-sm underline" onClick={() => onChange(null)}>ลบ</button>
           </>
         )}
       </div>

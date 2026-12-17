@@ -70,7 +70,7 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
   const valid = !!doc.message.trim() && !loading;
   return (
     <>
-      <Header compact />
+      <Header compact container="max-w-5xl px-4" />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h1 className="text-center font-display text-3xl font-bold">ลูกแก้วหิมะ 3D</h1>
         <p className="mb-5 mt-2 text-center text-sm">
@@ -131,7 +131,7 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
                     change={(friend) => setDoc({ ...doc, friend })}
                   />
                   <div>
-                    <button className="text-sm font-bold" onClick={() => setDoc({ ...doc, accent: 0 })}>
+                    <button className="min-h-11 text-sm font-bold" onClick={() => setDoc({ ...doc, accent: 0 })}>
                       สีผ้าพันคอและกล่อง · คืนสีตามธีม
                     </button>
                     <Swatches value={doc.accent - 1} change={(i) => setDoc({ ...doc, accent: i + 1 })} />
@@ -163,10 +163,12 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
                 </>
               )}
               <div className="rounded-2xl bg-paper p-3">
-                <label className="block text-sm font-bold">
-                  {loading ? "กำลังเตรียมรูป…" : "ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ)"}
+                <p className="text-sm font-bold">ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ)</p>
+                <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost mt-2 w-full cursor-pointer border-dashed">
+                  {loading ? "กำลังเตรียมรูป…" : doc.photo ? "เปลี่ยนรูป" : "เลือกรูป"}
                   <input
-                    className="mt-2 block w-full text-xs file:mr-2 file:rounded-xl file:bg-mint file:px-3 file:py-3"
+                    className="sr-only"
+                    disabled={loading}
                     type="file"
                     accept="image/*"
                     onChange={(e) => {
@@ -177,7 +179,7 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
                   />
                 </label>
                 {doc.photo && (
-                  <button className="mt-2 text-sm underline" onClick={() => setDoc({ ...doc, photo: "" })}>
+                  <button className="min-h-11 mt-2 text-sm underline" onClick={() => setDoc({ ...doc, photo: "" })}>
                     เอารูปออก
                   </button>
                 )}

@@ -53,10 +53,10 @@ export default function AnimalPicker({ doc, gift, persist, setGift, enabled, upd
         className={`rounded-xl py-2 ${special === premium ? "bg-white shadow-sm" : "text-ink-soft"}`}
         onClick={() => showSpecial(premium)}>{premium ? paid ? "พิเศษ · 15 ตัว" : "พิเศษ · เริ่ม 39 บาท" : "ฟรี · 15 ตัว"}</button>)}
     </div>
-    <div className="grid grid-cols-5 gap-1.5">
+    <div className="grid grid-cols-5 gap-1.5 max-[374px]:grid-cols-4">
       {ANIMALS.filter(a => !!a.feature === special).map(a =>
         <button key={a.id} aria-pressed={active === a.id} onClick={() => choose(a.id)}
-          className={`rounded-xl border-2 py-1 text-[11px] font-bold ${active === a.id ? "border-ink bg-pink" : "border-transparent bg-white"}`}>
+          className={`rounded-xl border-2 py-1 text-xs font-bold ${active === a.id ? "border-ink bg-pink" : "border-transparent bg-white"}`}>
           <Image className="mx-auto w-full px-1" src={`/dolls/${a.id}.webp`} alt="" width={76} height={76} unoptimized />
           {a.th}
         </button>)}

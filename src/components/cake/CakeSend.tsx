@@ -99,7 +99,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลาที่เหลือ</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
-          <button className="text-sm underline" disabled={!!busy} onClick={reset}>แต่งเค้กใหม่</button>
+          <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={reset}>แต่งเค้กใหม่</button>
         </div>
       )}
 
@@ -185,7 +185,7 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
     <section className="sticker space-y-3 bg-lilac p-4">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-lg font-bold">ตู้โชว์เค้ก</h3>
-        <Link href="/cake/showcase" className="text-sm underline" target="_blank">ดูตู้</Link>
+        <Link href="/cake/showcase" className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm underline" target="_blank">ดูตู้</Link>
       </div>
       <p className="text-xs">จะโชว์แค่<b>หน้าตาเค้ก</b> — ไม่มีตัวหนังสือบนเค้ก ป้ายคุกกี้ รูป การ์ด เพลง หรือชื่อใคร คนอื่นกดหัวใจให้ได้ และเอาออกได้ทุกเมื่อ</p>
       {entry ? (

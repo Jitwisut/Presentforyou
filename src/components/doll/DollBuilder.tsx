@@ -138,7 +138,7 @@ export default function DollBuilder({ editId, paymentsEnabled }: { editId?: stri
     <nav className="grid grid-cols-3 gap-2">
       {STEPS.map((label, i) => (
         <button key={label} onClick={() => setStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
-          <span className="block text-[10px] opacity-70">ขั้น {i + 1}</span>
+          <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
       ))}
@@ -180,7 +180,7 @@ export default function DollBuilder({ editId, paymentsEnabled }: { editId?: stri
             {step === 0 && (
               <div className="flex gap-1 overflow-x-auto">
                 {TABS.map(([id, label]) => (
-                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 flex-1 flex-col items-center rounded-xl px-2 py-1 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
+                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
                     {label}
                   </button>
                 ))}
@@ -297,7 +297,7 @@ export default function DollBuilder({ editId, paymentsEnabled }: { editId?: stri
             {step === 1 && <CardStep doc={doc} update={update} onFocusText={checkpoint} setLive={setLive} docRef={docRef} />}
             {step === 1 && (
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-ghost" onClick={() => setStep(0)}>← ย้อนกลับ</button>
+                <button className="btn btn-ghost whitespace-nowrap" onClick={() => setStep(0)}>← ย้อนกลับ</button>
                 <button className="btn btn-primary" onClick={() => setStep(2)}>ต่อไป: ส่ง →</button>
               </div>
             )}
@@ -360,13 +360,13 @@ function CardStep({ doc, update, onFocusText, setLive, docRef }: {
             <button key={u} className="relative" onClick={() => update((d) => ({ ...d, media: { ...d.media, photos: d.media.photos.filter((x) => x !== u) } }))} aria-label="เอารูปออก">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt="" className="h-16 w-16 rounded-xl border-2 border-ink object-cover" />
-              <span className="absolute -right-1 -top-1 rounded-full border-2 border-ink bg-white px-1 text-[10px]">✕</span>
+              <span aria-hidden className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink bg-white px-1 text-xs font-bold">✕</span>
             </button>
           ))}
           {doc.media.photos.length < 4 && (
-            <label className="grid h-16 w-16 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink text-xl">
+            <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 grid h-16 w-16 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink text-xl">
               {busy ? "…" : "+"}
-              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
+              <input type="file" aria-label="เพิ่มรูป" accept="image/*" multiple className="sr-only" onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} />
             </label>
           )}
         </div>
@@ -425,9 +425,9 @@ function Slot<K extends string>({ title, items, value, color, onPick, onColor, p
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-bold">{title}</h3>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-3 sm:grid-cols-5">
         {items.map((it) => (
-          <button key={it.id} className={`sticker-sm flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-bold leading-tight ${value === it.id ? "bg-pink" : "bg-white"}`} onClick={() => onPick(it)}>
+          <button key={it.id} className={`sticker-sm flex flex-col items-center gap-0.5 px-1 py-2 text-xs font-bold leading-tight ${value === it.id ? "bg-pink" : "bg-white"}`} onClick={() => onPick(it)}>
             {it.th}
           </button>
         ))}

@@ -110,10 +110,10 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
       {share && (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <a className="btn bg-[#06C755] text-white" href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <a className="btn bg-[#06C755] text-ink" href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
             <button className="btn btn-ghost" onClick={() => shareLink(share.text)}>แชร์…</button>
           </div>
-          <a className="block text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
+          <a className="flex min-h-11 items-center text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
         </>
       )}
       {status === "select" && <p role="status" className="text-xs text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}

@@ -101,9 +101,9 @@ export default function Selfie({ title, background, filename, hint, onClose, sce
           <img src={still.src} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
         {cam === "off" && !still && (
-          <label className="absolute inset-x-6 top-6 z-10 cursor-pointer rounded-2xl border-2 border-ink bg-white p-4 text-center text-sm">
+          <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 absolute inset-x-6 top-6 z-10 cursor-pointer rounded-2xl border-2 border-ink bg-white p-4 text-center text-sm">
             เปิดกล้องไม่ได้ — <u>เลือกรูปตัวเองแทน</u>
-            <input type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+            <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => pickPhoto(e.target.files?.[0])} />
           </label>
         )}
         <div className="absolute inset-x-0 bottom-0 h-[62%]">{scene(handle)}</div>

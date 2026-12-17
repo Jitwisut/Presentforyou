@@ -136,7 +136,7 @@ export const NECKS: ItemDef<NeckKind>[] = [
 ];
 export const HEADS: ItemDef<HeadKind>[] = [
   { id: "none", th: "ไม่มี", emoji: "∅", color: "#FFFFFF" },
-  { id: "beanie", th: "หมวกไหมพรม", emoji: "🧢", color: "#FF8FAB" },
+  { id: "beanie", th: "หมวกไหม\u2060พรม", emoji: "🧢", color: "#FF8FAB" },
   { id: "beret", th: "เบเร่ต์", emoji: "🎨", color: "#F06B6B" },
   { id: "crown", th: "มงกุฎ", emoji: "👑", color: "#FFD166", noColor: true },
   { id: "flowers", th: "มงกุฎดอกไม้", emoji: "🌼", color: "#FFC8D6" },
@@ -161,7 +161,7 @@ export const HOLDS: ItemDef<HoldKind>[] = [
   { id: "wand", th: "ไม้กายสิทธิ์", emoji: "🪄", color: "#FFE08A" },
   { id: "carrot", th: "แครอท", emoji: "🥕", color: "#FFA552", noColor: true },
   { id: "fish", th: "ปลา", emoji: "🐟", color: "#9CCBF0" },
-  { id: "gift", th: "กล่องของขวัญ", emoji: "🎁", color: "#C3A6FF" },
+  { id: "gift", th: "กล่องของ\u2060ขวัญ", emoji: "🎁", color: "#C3A6FF" },
 ];
 export const BACKS: ItemDef<BackKind>[] = [
   { id: "none", th: "ไม่มี", emoji: "∅", color: "#FFFFFF" },

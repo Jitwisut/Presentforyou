@@ -165,20 +165,20 @@ export default function Camera({ filter, aspect, shots, onShot, onClose, syncedS
       <div className="space-y-3 rounded-3xl border-2 border-ink bg-white p-4 text-center">
         <p className="font-bold">เปิดกล้องในหน้านี้ไม่ได้</p>
         <p className="text-sm text-ink-soft">ถ้าเปิดจาก LINE ลองกด ⋯ แล้วเลือก &quot;เปิดในเบราว์เซอร์&quot; (Safari/Chrome) หรือถ่ายด้วยกล้องมือถือแทน</p>
-        <label className="btn btn-primary w-full cursor-pointer">
+        <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-primary w-full cursor-pointer">
           ถ่ายด้วยกล้องมือถือ
           <input
             type="file"
             accept="image/*"
             capture="user"
-            className="hidden"
+            className="sr-only"
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (f) await onShot(f);
             }}
           />
         </label>
-        <button className="text-sm underline" onClick={onClose}>ปิด</button>
+        <button className="min-h-11 text-sm underline" onClick={onClose}>ปิด</button>
       </div>
     );
   }
@@ -197,7 +197,7 @@ export default function Camera({ filter, aspect, shots, onShot, onClose, syncedS
       <div className="flex items-center justify-between gap-2 bg-ink p-3">
         <button className="rounded-full px-3 py-2 text-sm text-white underline" onClick={onClose} disabled={running}>ปิดกล้อง</button>
         {!syncedStartAt && (
-          <button className="grid h-16 w-16 place-items-center rounded-full border-4 border-white bg-pink-deep text-sm font-bold text-white disabled:opacity-50" onClick={run} disabled={running} aria-label="ถ่าย">
+          <button className="grid h-16 w-16 place-items-center rounded-full border-4 border-white bg-pink-deep text-sm font-bold text-ink disabled:opacity-50" onClick={run} disabled={running} aria-label="ถ่าย">
             {running ? `${taken}/${total}` : "ถ่าย"}
           </button>
         )}

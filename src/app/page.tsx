@@ -37,7 +37,7 @@ const FAQ = [
 export default function Home() {
   return (
     <>
-      <Header />
+      <Header container="max-w-6xl px-4 sm:px-8" />
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
         {/* hero */}
         <section className="grid items-center gap-8 py-8 md:grid-cols-[1.2fr_1fr] md:py-14">
@@ -78,8 +78,8 @@ export default function Home() {
                     {!ready && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 text-xs font-bold">เร็ว ๆ นี้</span>}
                   </div>
                   <p className="mt-1 text-sm text-ink-soft">{desc}</p>
-                  <Doodle className="mx-auto mt-3 h-28 w-28" />
-                  {ready && <span className="btn btn-ghost mt-3 w-full">เริ่มทำ →</span>}
+                  <Doodle className="mx-auto my-3 h-28 w-28" />
+                  {ready && <span className="btn btn-ghost mt-auto w-full">เริ่มทำ →</span>}
                 </>
               );
               const cls = `sticker ${bg} flex flex-col p-5 ${i === 0 ? "ring-2 ring-emerald-700" : ""} ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
@@ -132,7 +132,7 @@ export default function Home() {
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
           <p className="mb-4 text-sm">ต้นคริสต์มาสส่งฟรี · ลูกแก้วหิมะและแพ็กพิเศษคิดราคาต่อของขวัญ ผู้รับเปิดฟรี</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Link href="/snowglobe" className="sticker bg-sky p-5"><h3 className="font-display text-xl font-bold">{globePlan.name} · {globePlan.price} ฿</h3><p>{globePlan.duration} · ลองแต่งและใส่รูปได้ฟรี</p></Link>
+            <Link href="/snowglobe" className="sticker bg-sky p-5"><h3 className="font-display text-xl font-bold">{globePlan.name} · {globePlan.price} ฿</h3><p className="mt-1 text-sm">{globePlan.duration} · ลองแต่งและใส่รูปได้ฟรี</p></Link>
             {Object.values(DOLL_PLANS).map(item => (
               <Link key={item.name} href="/crochet" className="sticker bg-white p-5">
                 <h3 className="font-display text-xl font-bold">{item.name} · {item.price} ฿</h3>

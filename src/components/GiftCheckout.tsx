@@ -86,7 +86,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
             <p className="text-sm">ตรวจชื่อผู้รับก่อนโอน<br /><b>{order.name}</b></p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={order.qr} className="mx-auto w-52" alt="QR พร้อมเพย์สำหรับชำระเงิน" />
-            <a className="text-sm underline" href={order.qr} download="promptpay.png">บันทึก QR ลงเครื่อง</a>
+            <a className="inline-flex min-h-11 items-center text-sm underline" href={order.qr} download="promptpay.png">บันทึก QR ลงเครื่อง</a>
             <p className="text-xs text-ink-soft">โอนและส่งสลิปก่อน {new Date(order.expires).toLocaleString("th-TH")}<br />รายการ {order.id}</p>
             <div className="space-y-2 rounded-2xl bg-paper p-3 text-left text-sm">
               <label className="block font-bold">แนบสลิป JPG / PNG ไม่เกิน 4 MB
@@ -96,7 +96,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
             </div>
             {message && <p role="alert" className="rounded-xl bg-pink p-2 text-sm">{message} · หากโอนแล้วอย่าโอนซ้ำ</p>}
             <button className="btn btn-primary w-full" disabled={!file || !!busy} onClick={() => verify()}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสลิปและปลดล็อก"}</button>
-            <button className="text-sm underline" disabled={!!busy} onClick={() => verify(true)}>ตรวจสถานะการชำระ</button>
+            <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={() => verify(true)}>ตรวจสถานะการชำระ</button>
           </div>
         </div>
       )}

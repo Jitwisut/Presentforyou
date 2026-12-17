@@ -44,7 +44,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   if (preview) return <ChristmasReveal doc={doc} close={() => setPreview(false)} />;
   return (
     <>
-      <Header compact />
+      <Header compact container="max-w-5xl px-4" />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-5">
         <h1 className="font-display text-center text-2xl sm:text-3xl font-bold">ต้นคริสต์มาสซ่อนคำอวยพร</h1>
         <p className="mb-5 mt-2 text-center text-sm text-ink-soft">
@@ -166,7 +166,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                     setStep(1);
                   }}
                 >
-                  เขียนข้อความพิเศษและส่ง →
+                  {"เขียนข้อความพิเศษและส่ง\u00a0→"}
                 </button>
               </>
             ) : (

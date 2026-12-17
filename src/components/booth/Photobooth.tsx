@@ -197,7 +197,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
     <nav className="grid grid-cols-4 gap-2">
       {STEPS.map((label, i) => (
         <button key={label} onClick={() => setStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
-          <span className="block text-[10px] opacity-70">ขั้น {i + 1}</span>
+          <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
       ))}
@@ -235,7 +235,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                     <span>
                       <b className="hidden text-sm lg:block">{b.th}</b>
                       <span className="hidden text-xs text-ink-soft lg:block">{b.tagline}</span>
-                      <b className="block text-[11px] lg:hidden">{b.id === "arcade" ? "กระต่าย" : b.id === "garden" ? "สวน" : b.th.slice(3)}</b>
+                      <b className="block text-xs lg:hidden">{b.id === "arcade" ? "กระต่าย" : b.id === "garden" ? "สวน" : b.th.slice(3)}</b>
                     </span>
                   </button>
                 </li>
@@ -317,7 +317,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                       setTab(id);
                       if (id !== "stamp") setTool({ kind: "select" });
                     }}
-                    className={`flex min-w-14 flex-col items-center rounded-xl px-3 py-2 text-[11px] font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}
+                    className={`flex min-w-14 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}
                   >
                     {label}
                   </button>
@@ -338,10 +338,10 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                     </button>
                   ))}
                 </div>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-3">
                   {LAYOUTS.filter(l => !layoutCount || l.slots.length === layoutCount).map((l) => (
                     <button key={l.id} aria-pressed={doc.layout === l.id}
-                      className={`sticker-sm flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[11px] font-bold ${doc.layout === l.id ? "bg-pink" : "bg-white hover:bg-butter"}`}
+                      className={`sticker-sm flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-xs font-bold ${doc.layout === l.id ? "bg-pink" : "bg-white hover:bg-butter"}`}
                       onClick={() => changeLayout(l.id)}>
                       <span className="grid h-14 w-full place-items-center"><LayoutThumb id={l.id} /></span>
                       {l.th}
@@ -370,15 +370,15 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                       ) : (
                         <span className="text-lg font-bold text-ink-soft">{i + 1}</span>
                       )}
-                      {s.photo?.startsWith("blob:") && <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-[9px]">กำลังอัป</span>}
+                      {s.photo?.startsWith("blob:") && <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-xs">กำลังอัป</span>}
                     </button>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button className="btn btn-primary" onClick={() => setCamera(true)}>เปิดกล้อง</button>
-                  <label className="btn btn-ghost cursor-pointer">
+                  <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost cursor-pointer">
                     เลือกรูป
-                    <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+                    <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                   </label>
                 </div>
                 {doc.slots[activeSlot]?.photo && (
@@ -535,8 +535,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             })} />}
 
             <div className="flex justify-between gap-3 pt-2">
-              <button className="btn btn-ghost" onClick={() => setStep((s) => s - 1)}>← ย้อน</button>
-              {step < 3 && <button className="btn btn-primary" onClick={() => { setCamera(false); setTool({ kind: "select" }); setStep((s) => s + 1); }}>{step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"} →</button>}
+              <button className="btn btn-ghost whitespace-nowrap" onClick={() => setStep((s) => s - 1)}>← ย้อนกลับ</button>
+              {step < 3 && <button className="btn btn-primary" onClick={() => { setCamera(false); setTool({ kind: "select" }); setStep((s) => s + 1); }}>{step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"}{"\u00a0→"}</button>}
             </div>
           </div>
         </aside>
@@ -633,16 +633,16 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
-          <button className="text-sm underline" disabled={!!busy} onClick={reset}>ถ่ายแถบใหม่</button>
+          <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={reset}>ถ่ายแถบใหม่</button>
         </div>
       )}
 
       <Field label="เซฟเก็บไว้ / ลงโซเชียล">
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("png")}>{busy === "png" ? "…" : "ไฟล์แถบรูป PNG"}</button>
-          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("story")}>{busy === "story" ? "…" : "ภาพลง IG Story"}</button>
-          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
-          <button className="btn btn-ghost" disabled={!hasPhoto || !!busy} onClick={() => exp("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์มือถือ"}</button>
+          <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("png")}>{busy === "png" ? "…" : "ไฟล์แถบรูป PNG"}</button>
+          <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("story")}>{busy === "story" ? "…" : "ภาพลง IG Story"}</button>
+          <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
+          <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์มือ\u2060ถือ"}</button>
         </div>
       </Field>
       {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}

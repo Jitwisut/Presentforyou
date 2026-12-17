@@ -221,7 +221,7 @@ export function Tray({ editor: e }: { editor: Editor }) {
           ของตกแต่ง {e.items.length}/{limit}
         </b>
         <button type="button" className="chip disabled:opacity-40" disabled={!e.canUndo} onClick={e.undo}>
-          ย้อนกลับ
+          ย้อน
         </button>
       </div>
       <p className="text-sm">

@@ -322,7 +322,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
                 onClick={() => setStep(i)}
                 className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}
               >
-                <span className="block text-[10px] opacity-70">ขั้น {i + 1}</span>
+                <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
                 {label}
               </button>
             ))}
@@ -388,9 +388,9 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
             {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
 
             <div className="flex justify-between gap-3 pt-2">
-              <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>← ย้อนกลับ</button>
+              <button className="btn btn-ghost whitespace-nowrap" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>← ย้อนกลับ</button>
               {step < 3 && (
-                <button className="btn btn-primary" onClick={() => setStep((s) => s + 1)}>ถัดไป →</button>
+                <button className="btn btn-primary" onClick={() => setStep((s) => s + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
               )}
             </div>
           </div>
@@ -519,9 +519,9 @@ function FlowerStep(props: {
                 <div className="font-bold">{f.th}</div>
                 <div className="truncate text-xs text-ink-soft">{f.meaning}</div>
                 {f.colors.length > 1 && (
-                  <div className="mt-1.5 flex gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {f.colors.map((col) => (
-                      <button key={col} aria-label={`${f.th} สี ${col}`} aria-pressed={color === col} className="swatch h-5 w-5 border-[1.5px]" style={{ background: col }} onClick={() => props.setPickColor(f.kind, col)} />
+                      <button key={col} aria-label={`${f.th} สี ${col}`} aria-pressed={color === col} className="swatch h-6 w-6 shrink-0 border-[1.5px]" style={{ background: col }} onClick={() => props.setPickColor(f.kind, col)} />
                     ))}
                   </div>
                 )}
@@ -601,9 +601,9 @@ function MessageStep({ payload, update }: { payload: BouquetPayload; update: (fn
             </div>
           ))}
           {payload.media.photos.length < 3 && (
-            <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink bg-white text-2xl">
+            <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 grid h-20 w-20 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink bg-white text-2xl">
               +
-              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
+              <input type="file" aria-label="เพิ่มรูป" accept="image/*" multiple className="sr-only" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
             </label>
           )}
         </div>
@@ -786,10 +786,10 @@ function SendStep(props: {
             <button className="btn btn-primary shrink-0" onClick={() => copy(link, "gift")}>{copied === "gift" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <a className="btn bg-[#06C755] text-white" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <a className="btn bg-[#06C755] text-ink" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
             <button className="btn btn-ghost" onClick={() => share(link)}>แชร์…</button>
           </div>
-          <a className="text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
+          <a className="inline-flex min-h-11 items-center text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && (
             <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>
           )}
@@ -798,7 +798,7 @@ function SendStep(props: {
           {!gift.opened_at && (
             <button className="btn btn-ghost w-full" disabled={!!busy} onClick={saveEdits}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>
           )}
-          <button className="text-sm underline" disabled={!!busy} onClick={props.resetDraft}>ทำช่อใหม่</button>
+          <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={props.resetDraft}>ทำช่อใหม่</button>
         </div>
       )}
       {copyNotice && <p role="status" className="text-sm text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}

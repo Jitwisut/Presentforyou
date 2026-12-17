@@ -98,7 +98,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
-          <button className="text-sm underline" disabled={!!busy} onClick={reset}>ถักตัวใหม่</button>
+          <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={reset}>ถักตัวใหม่</button>
         </div>
       )}
 
