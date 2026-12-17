@@ -1,3 +1,4 @@
+import { DOLL_PLANS } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
 import GlobeIcon from "@/components/globe/Icon";
 import { globePlan } from "@/lib/globe";
@@ -27,7 +28,7 @@ const PERKS = [
 
 const FAQ = [
   ["ต้องสมัครสมาชิกไหม", "ไม่ต้อง ทั้งคนส่งและคนรับ ระบบจะจำของขวัญของคุณไว้ในเครื่องนี้ให้อัตโนมัติ ดูได้ที่หน้า \"ของขวัญของฉัน\""],
-  ["ลิงก์เปิดได้นานแค่ไหน", "ลิงก์ฟรีเปิดได้ 24 ชั่วโมง นับจากเวลาที่ของขวัญเริ่มเปิดได้ (ถ้าตั้งเวลาส่ง จะนับจากเวลานั้น) หนังสือบอกรักมีตัวเลือก 7 วัน 15 วัน และ 30 วัน"],
+  ["ลิงก์เปิดได้นานแค่ไหน", "ลิงก์ฟรีเปิดได้ 24 ชั่วโมง นับจากเวลาที่ของขวัญเริ่มเปิดได้ (ถ้าตั้งเวลาส่ง จะนับจากเวลานั้น) หนังสือบอกรักมีตัวเลือก 7 วัน 15 วัน และ 30 วัน ส่วนตุ๊กตาถักมีตัวเลือก 7 และ 15 วัน"],
   ["ส่งไปแล้วแก้ได้ไหม", "แก้ได้ที่ลิงก์เดิมจนกว่าผู้รับจะเปิดดู"],
   ["ช่วยกันทำหลายคนยังไง", "ตอนจัดช่อ เปิดโหมด \"ชวนเพื่อนช่วยกัน\" แล้วส่งลิงก์ชวนให้เพื่อน แต่ละคนเลือกดอกไม้และเขียนข้อความของตัวเองได้ ผู้รับจะเห็นว่าดอกไหนมาจากใคร"],
   ["ตั้งเวลาส่งทำงานยังไง", "เลือกวันเวลาที่ต้องการ ถ้าผู้รับเปิดลิงก์ก่อนเวลา จะเห็นนับถอยหลังแทน ของขวัญจะเปิดได้เมื่อถึงเวลาตามนาฬิกาของเซิร์ฟเวอร์"],
@@ -135,6 +136,12 @@ export default function Home() {
           <p className="mb-4 text-sm">ต้นคริสต์มาสส่งฟรี · ลูกแก้วหิมะและแพ็กพิเศษคิดราคาต่อของขวัญ ผู้รับเปิดฟรี</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Link href="/snowglobe" className="sticker bg-sky p-5"><h3 className="font-display text-xl font-bold">{globePlan.name} · {globePlan.price} ฿</h3><p>{globePlan.duration} · ลองแต่งและใส่รูปได้ฟรี</p></Link>
+            {Object.values(DOLL_PLANS).map(item => (
+              <Link key={item.name} href="/crochet" className="sticker bg-white p-5">
+                <h3 className="font-display text-xl font-bold">{item.name} · {item.price} ฿</h3>
+                <p className="mt-1 text-sm">{item.duration} · เลือกได้จากสัตว์ทั้ง 30 แบบ</p>
+              </Link>
+            ))}
             {Object.values(ASK_PLANS).map(item => (
               <Link key={item.name} href="/ask" className={`sticker p-5 ${item.price ? "bg-white" : "bg-mint"}`}>
                 <h3 className="font-display text-xl font-bold">{item.name} · {item.price ? item.price + " ฿" : "ฟรี"}</h3>
