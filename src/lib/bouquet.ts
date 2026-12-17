@@ -173,14 +173,6 @@ export function bouquetSample(size: BouquetSize, style: WrapStyle): Stem[] {
   })), style);
 }
 
-/** Accepts youtube.com/watch?v=, youtu.be/, /shorts/, /embed/ or a bare 11-char id. */
-export function youtubeId(input: string): string | null {
-  const s = input.trim();
-  if (/^[\w-]{11}$/.test(s)) return s;
-  const m = s.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?v=)([\w-]{11})/);
-  return m ? m[1] : null;
-}
-
 export function emptyBouquet(): BouquetPayload {
   return {
     v: 1,

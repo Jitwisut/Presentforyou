@@ -4,7 +4,6 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
-import { MusicPlayer } from "../MediaFields";
 import { candleList } from "./CakeModel";
 import type { BoxStage, CakeSceneHandle, CutStage } from "./CakeScene";
 import { fillingOf, flavorOf, type CakeDoc, type CandleGift } from "@/lib/cake";
@@ -263,7 +262,6 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
       </section>
 
       <div className="mx-auto max-w-lg space-y-5 px-4 pb-16 pt-4">
-        {stage === "wish" && doc.media.music && <MusicPlayer id={doc.media.music} from={senderName} />}
 
         {(stage === "blown" || stage === "cut" || served) && wishes.length > 0 && (
           <div className="space-y-2">
@@ -284,7 +282,6 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
           <>
             {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
             {preview && <p className="sticker-sm bg-butter p-3 text-sm">ผู้รับจะตอบกลับด้วยอีโมจิหรือข้อความตรงนี้ และคุณจะเห็นที่ “ของขวัญของฉัน”</p>}
-            {stage !== "blown" || !doc.media.music ? null : <MusicPlayer id={doc.media.music} from={senderName} />}
             {doc.media.voice && (
               <div className="sticker-sm bg-white p-3">
                 <p className="mb-2 text-sm font-bold">ข้อความเสียง</p>

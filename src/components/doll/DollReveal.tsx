@@ -5,7 +5,6 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
-import { MusicPlayer } from "../MediaFields";
 import type { DollSceneHandle } from "./DollScene";
 import type { FriendDoll } from "./friends";
 import { ANIMAL_BY_ID, type DollDoc } from "@/lib/doll";
@@ -247,7 +246,6 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
       </section>
 
       <div className="mx-auto max-w-lg space-y-5 px-4 pb-16 pt-4">
-        {(stage === "knit" || stage === "dress") && doc.media.music && <MusicPlayer id={doc.media.music} from={senderName} />}
 
         {done && notes.length > 0 && (
           <div className="space-y-2">
@@ -266,7 +264,6 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
 
         {done && (
           <>
-            {doc.media.music && <MusicPlayer id={doc.media.music} from={senderName} />}
             {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
             {preview && <p className="sticker-sm bg-butter p-3 text-sm">ผู้รับจะตอบกลับด้วยอีโมจิหรือข้อความตรงนี้ และคุณจะเห็นที่ “ของขวัญของฉัน”</p>}
             {doc.media.voice && (

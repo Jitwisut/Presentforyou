@@ -1,5 +1,6 @@
 "use client";
 
+import { PreviewMusic } from "../MediaFields";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -130,6 +131,7 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
             </div>
             <button className="btn btn-primary shrink-0 whitespace-nowrap" onClick={() => setPreview(null)}>✕ แต่งต่อ</button>
           </div>
+          <PreviewMusic id={doc.media.music} />
           <AskReveal plan={plan} previewEnd={preview === "extras"} doc={doc} senderName={doc.card.from || null} preview />
         </div>
       )}

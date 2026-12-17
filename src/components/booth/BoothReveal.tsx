@@ -4,7 +4,6 @@ import Link from "next/link";
 import BoothPreview, { PRINT_MS } from "./BoothPreview";
 import { useEffect, useMemo, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
-import { MusicPlayer } from "../MediaFields";
 import type { Opened } from "../GiftView";
 import { BOOTH_BY_ID, mergeShots, type StripDoc } from "@/lib/strip";
 import { readyDoc, renderStrip } from "@/lib/stripRender";
@@ -104,7 +103,6 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
         <div className="mx-auto max-w-lg space-y-5 px-4 pb-16">
           {friends.length > 0 && <p className="text-center text-sm">ถ่ายร่วมกับ <b>{friends.join(", ")}</b></p>}
           <ReplyPanel slug={slug} senderName={gift.sender_name} onFloat={floaters.add} />
-          {doc.media.music && <MusicPlayer id={doc.media.music} from={gift.sender_name} />}
           {doc.media.voice && (
             <div className="sticker-sm bg-white p-3">
               <p className="mb-2 text-sm font-bold">ข้อความเสียง</p>

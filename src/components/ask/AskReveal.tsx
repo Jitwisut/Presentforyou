@@ -4,7 +4,6 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
-import { MusicPlayer } from "../MediaFields";
 import type { BookHandle } from "./BookScene";
 import { drawTicket, loadFont } from "./paper";
 import { DATE_OPTIONS, hasDatePreference, isPaidPlan, type AskPlan } from "@/lib/askPlans";
@@ -465,12 +464,11 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
       </section>
 
       <div className="mx-auto max-w-lg space-y-5 px-4 pb-16 pt-4">
-        {spread >= 0 && (doc.media.voice || doc.media.music) && !done && (
+        {spread >= 0 && doc.media.voice && !done && (
           <div className="space-y-3">
             {doc.media.voice && (
               <button className="btn btn-ghost w-full" onClick={toggleVoice}>{playing ? "⏸ หยุดเสียง" : `🎙 ฟังเสียงจาก${senderName ? ` ${senderName}` : "ผู้ส่ง"}`}</button>
             )}
-            {doc.media.music && <MusicPlayer id={doc.media.music} from={senderName} />}
           </div>
         )}
 
@@ -503,7 +501,6 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
             </section>}
             {(ticketDoc.ticket.on || date !== null) && <TicketCard key={date ?? "base"} doc={ticketDoc} senderName={senderName} slug={slug} />}
             {album ? <AskExtras doc={doc} ultimate={plan === "ultimate"} voice={voiceButton} /> : voiceButton}
-            {doc.media.music && <MusicPlayer id={doc.media.music} from={senderName} />}
             {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
             {!simple && <div className="grid grid-cols-2 gap-2">
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>

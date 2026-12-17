@@ -171,6 +171,11 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
     });
 
   const sel = payload.stems.find((s) => s.id === selected) ?? null;
+  const cycleFlower = (offset: number) => {
+    const stems = payload.stems;
+    const index = sel ? stems.indexOf(sel) : -1;
+    setSelected(stems[(index + offset + stems.length) % stems.length].id);
+  };
   const patchSel = (patch: Partial<Stem>) => setStems((s) => s.map((x) => (x.id === selected ? { ...x, ...patch } : x)));
 
   const showSample = step === 0 && payload.stems.length === 0 && contribs.length === 0;
@@ -250,7 +255,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
             handle={scene}
             bouquet={viewBouquet}
             editable={!showSample}
-            selectedId={selected}
+            selectedId={sel?.id ?? null}
             onSelect={setSelected}
             onMove={(id, theta, r) => setStems((s) => s.map((x) => (x.id === id ? { ...x, theta, r } : x)))}
             className="h-full w-full touch-none"
@@ -265,6 +270,11 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
               ตัวอย่างทรงช่อ · เลือกดอกไม้ของคุณในขั้นที่ 2
             </p>
           )}
+          {payload.stems.length > 0 && !sel && step === 1 && (
+            <button className="chip absolute left-3 top-3 min-h-11 bg-white" onClick={() => cycleFlower(1)}>
+              เลือกทีละดอก
+            </button>
+          )}
           {payload.stems.length > 0 && !sel && (
             <p className="pointer-events-none absolute inset-x-0 bottom-3 px-3 text-center text-xs text-ink-soft">
               แตะดอกไม้เพื่อแก้ไข · ลากเพื่อย้ายตำแหน่ง · ลากพื้นที่ว่างเพื่อหมุนดู
@@ -273,8 +283,12 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
           {sel && (
             <div className="sticker-sm pop-in absolute inset-x-3 bottom-3 mx-auto max-w-md bg-white p-3">
               <div className="mb-2 flex items-center justify-between">
-                <b>{FLOWER_BY_KIND[sel.kind].th}</b>
-                <button className="text-sm underline" onClick={() => setSelected(null)}>เสร็จ</button>
+                <div className="flex items-center gap-1">
+                  {payload.stems.length > 1 && <button className="h-11 w-11 text-xl" aria-label="ดอกก่อนหน้า" onClick={() => cycleFlower(-1)}>‹</button>}
+                  <b className="text-sm">{FLOWER_BY_KIND[sel.kind].th} {payload.stems.indexOf(sel) + 1}/{payload.stems.length}</b>
+                  {payload.stems.length > 1 && <button className="h-11 w-11 text-xl" aria-label="ดอกถัดไป" onClick={() => cycleFlower(1)}>›</button>}
+                </div>
+                <button className="min-h-11 px-2 text-sm underline" onClick={() => setSelected(null)}>เสร็จ</button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {FLOWER_BY_KIND[sel.kind].colors.map((c) => (

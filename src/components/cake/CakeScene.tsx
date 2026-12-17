@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- imperative three.js: per-frame animation, clip planes, orbit controls toggled during gestures */
 
+import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, RoundedBox } from "@react-three/drei";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -477,26 +478,9 @@ export default function CakeScene(props: Props) {
         if (!c) return resolve(null);
         requestAnimationFrame(() => c.toBlob((b) => resolve(b), "image/png"));
       }),
-    recordSpin: async (seconds = 4) => {
-      const c = canvasRef.current;
-      if (!c || typeof MediaRecorder === "undefined" || !c.captureStream) return null;
-      const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-      const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
-      if (!mime) return null;
-      const stream = c.captureStream(30);
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      const done = new Promise<void>((res) => (rec.onstop = () => res()));
-      spin.current = { active: true, angle: 0 };
-      rec.start(250);
-      await new Promise((r) => setTimeout(r, seconds * 1000));
-      rec.stop();
-      await done;
-      spin.current.active = false;
-      stream.getTracks().forEach((t) => t.stop());
-      return { blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
-    },
+    recordSpin: (seconds = 4) => recordScene(canvasRef.current, seconds, (active) => {
+      spin.current = { active, angle: 0 };
+    }),
   }));
 
   const box = props.box && props.box !== "gone";

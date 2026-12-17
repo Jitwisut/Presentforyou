@@ -5,6 +5,7 @@
 // (with the words), the next page lies flat as the "floor", and the pop-ups are parallel folds between the two,
 // so they rise and fold exactly with the angle between those two pages (like real paper engineering).
 
+import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Component, useLayoutEffect, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -804,31 +805,12 @@ function CanvasBook(props: BookProps & { onLost: () => void }) {
         requestAnimationFrame(() => c.toBlob((b) => resolve(b), "image/png"));
       }),
     recordOpen: async (seconds) => {
-      const c = canvasRef.current;
-      if (!c || typeof MediaRecorder === "undefined" || !c.captureStream) return null;
-      const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-      const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
-      if (!mime) return null;
       // closed → open → each story page → the question
       const steps = [-1, ...Array.from({ length: props.doc.pages.length + 1 }, (_, i) => i)].slice(0, 7);
       const secs = seconds ?? Math.min(9, 1 + steps.length * 1.25);
-      const stream = c.captureStream(30);
-      try {
-        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
-        const chunks: Blob[] = [];
-        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-        const done = new Promise<void>((res) => (rec.onstop = () => res()));
-        demo.current = { active: true, t0: 0, steps };
-        rec.start(250);
-        await new Promise((r) => setTimeout(r, secs * 1000));
-        if (rec.state !== "inactive") rec.stop();
-        await done;
-        if (!chunks.length) return null;
-        return { blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
-      } finally {
-        demo.current = { active: false, t0: 0, steps: [] };
-        stream.getTracks().forEach((t) => t.stop());
-      }
+      return recordScene(canvasRef.current, secs, (active) => {
+        demo.current = { active, t0: 0, steps: active ? steps : [] };
+      });
     },
   }));
 

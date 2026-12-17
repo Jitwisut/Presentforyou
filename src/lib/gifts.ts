@@ -1,5 +1,6 @@
 "use client";
 
+import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
 
@@ -51,6 +52,10 @@ export async function saveGift<P = BouquetPayload>(
   extra: { sender_name: string; recipient_name: string; group_mode: boolean },
   draftOnly = false,
 ): Promise<GiftRow<P>> {
+  const media = (payload as { media?: { music?: unknown } })?.media;
+  if (media?.music != null && !musicTrack(media.music)) {
+    payload = { ...payload, media: { ...media, music: null } };
+  }
   const user = await ensureUser();
   const sb = supabase();
   if (id) {

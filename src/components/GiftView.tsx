@@ -9,7 +9,7 @@ import LazyScene from "./bouquet/LazyScene";
 import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
 import ReplyPanel, { useFloaters } from "./ReplyPanel";
-import { MusicPlayer } from "./MediaFields";
+import { musicTrack } from "@/lib/music";
 import { supabase } from "@/lib/supabase";
 import { contributionStems, type Contribution } from "@/lib/gifts";
 import { FLOWER_BY_KIND, emptyBouquet, type BouquetPayload } from "@/lib/bouquet";
@@ -46,6 +46,7 @@ export interface Opened<P = unknown> {
 type Stage = "envelope" | "card" | "gift";
 
 export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek | null | "unavailable" }) {
+  const player = useRef<HTMLAudioElement>(null);
   const [openError, setOpenError] = useState(false);
   const [stage, setStage] = useState<Stage>("envelope");
   const [gift, setGift] = useState<Opened | null>(null);
@@ -67,6 +68,13 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   if (expired) return <Shell><Notice title="ลิงก์นี้หมดอายุแล้ว" body={`ลองบอก${peek.sender_name ? ` ${peek.sender_name} ` : "ผู้ส่ง"}ให้ส่งมาใหม่นะ`} /></Shell>;
 
   const open = async () => {
+    // Activate the same audio element during the tap, before the RPC consumes
+    // transient user activation on mobile browsers. The song is still private.
+    const audio = player.current;
+    if (audio) {
+      audio.src = "/music/silence.mp3";
+      void audio.play().catch(() => {});
+    }
     setOpening(true);
     setOpenError(false);
     try {
@@ -79,6 +87,12 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
       }
       if (g.expired) return setExpired(true);
       if (g.type === "bouquet") g.payload = { ...emptyBouquet(), ...(g.payload as BouquetPayload) };
+      const track = musicTrack((g.payload as BouquetPayload)?.media?.music);
+      if (track && audio) {
+        audio.src = track.src;
+        audio.loop = true;
+        void audio.play().catch(() => {}); // Native controls remain available.
+      }
       setGift(g);
       const card = (g.payload as { card?: { text?: string } })?.card;
       // the photobooth shows its letter on the back of the strip instead
@@ -90,16 +104,26 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     }
   };
 
-  if (stage === "envelope" || !gift) {
-    return (
-      <Shell>
-        <div>
+  const song = musicTrack((gift?.payload as BouquetPayload)?.media?.music);
+  return (
+    <>
+      <audio ref={player} controls aria-label={song?.title ?? "เพลงประกอบ"}
+        className={song ? "fixed bottom-3 left-3 z-50 h-10 w-44 opacity-90" : "hidden"} />
+      {stage !== "envelope" && gift ? (
+        <OpenedGift gift={gift} slug={slug} stage={stage} setStage={setStage} />
+      ) : (
+        <Shell>
           <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} />
           {openError && <p role="alert" className="mt-3 text-center">เปิดไม่สำเร็จ ลองแตะเปิดอีกครั้งนะ</p>}
-        </div>
-      </Shell>
-    );
-  }
+        </Shell>
+      )}
+    </>
+  );
+}
+
+function OpenedGift({ gift, slug, stage, setStage }: {
+  gift: Opened; slug: string; stage: Stage; setStage: (stage: Stage) => void;
+}) {
   if (gift.type === "photobooth") return <BoothReveal slug={slug} gift={gift as Opened<StripDoc>} />;
   if (gift.type === "cake") {
     const friends = gift.contributions.filter((c) => c.flower?.kind === "candle") as unknown as { name: string; message?: string; flower: CandleGift }[];
@@ -265,7 +289,6 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
         <ReplyPanel slug={slug} senderName={gift.sender_name} onFloat={floaters.add} />
 
         {p.card.text && <button className="btn btn-ghost w-full" onClick={onCard}>อ่านการ์ดอีกครั้ง</button>}
-        {p.media.music && <MusicPlayer id={p.media.music} from={gift.sender_name} />}
         {p.media.voice && (
           <div className="sticker-sm bg-white p-3">
             <p className="mb-2 text-sm font-bold">ข้อความเสียง</p>

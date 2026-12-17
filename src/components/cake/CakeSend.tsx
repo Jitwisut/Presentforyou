@@ -1,5 +1,6 @@
 "use client";
 
+import { PreviewMusic } from "../MediaFields";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -124,6 +125,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
             </div>
             <button className="btn btn-primary" onClick={() => setPreview(false)}>✕ กลับไปแต่งต่อ</button>
           </div>
+          <PreviewMusic id={doc.media.music} />
           <CakeReveal doc={doc} senderName={doc.card.from || null} friends={friends} preview />
         </div>
       )}

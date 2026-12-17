@@ -1,5 +1,6 @@
 "use client";
 
+import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef } from "react";
@@ -79,6 +80,11 @@ const Flower = memo(function Flower({
         onPointerUp={editable ? onEnd : undefined}
         onLostPointerCapture={editable ? onEnd : undefined}
       >
+        {editable && (
+          <mesh visible={false} position={[0, 0.08, 0]}>
+            <sphereGeometry args={[0.21, 12, 8]} />
+          </mesh>
+        )}
         {parts.map((p, i) => (
           <mesh key={i} geometry={p.geo}>
             <Mat
@@ -195,7 +201,10 @@ interface FlowerDrag {
   stem: Stem;
   pointer: number;
   plane: THREE.Plane;
-  offset: THREE.Vector3;
+  origin: THREE.Vector3;
+  start: THREE.Vector2;
+  rotation: THREE.Quaternion;
+  position: THREE.Vector3;
 }
 
 function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRotate, bloomIn, low }: Props & {
@@ -214,10 +223,17 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     const parent = group.current;
     const normal = new THREE.Vector3(0, layout.plane === "front" ? 0 : 1, layout.plane === "front" ? 1 : 0);
     normal.transformDirection(parent.matrixWorld);
+    // Drag on the screen plane, then rotate that displacement onto the arrangement.
+    // A horizontal ray/plane intersection otherwise jumps at eye level.
+    const view = e.camera.getWorldDirection(new THREE.Vector3()).negate();
+    if (layout.plane === "front" && view.dot(normal) < 0) normal.negate();
     drag.current = {
       stem, pointer: e.pointerId,
-      plane: new THREE.Plane().setFromNormalAndCoplanarPoint(normal, e.point),
-      offset: pos.clone().sub(parent.worldToLocal(e.point.clone())),
+      plane: new THREE.Plane().setFromNormalAndCoplanarPoint(view, e.point),
+      origin: e.point.clone(),
+      start: new THREE.Vector2(e.clientX, e.clientY),
+      rotation: new THREE.Quaternion().setFromUnitVectors(view, normal),
+      position: parent.localToWorld(pos.clone()),
     };
     (e.target as Element).setPointerCapture(e.pointerId);
     onSelect?.(stem.id);
@@ -229,7 +245,9 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     e.stopPropagation();
     const point = e.ray.intersectPlane(current.plane, new THREE.Vector3());
     if (!point) return;
-    const { x, y, z } = group.current.worldToLocal(point).add(current.offset);
+    if (Math.hypot(e.clientX - current.start.x, e.clientY - current.start.y) < 5) return;
+    point.sub(current.origin).applyQuaternion(current.rotation).add(current.position);
+    const { x, y, z } = group.current.worldToLocal(point);
     const u = x / (layout.width * scale);
     const v = layout.plane === "front"
       ? (y - layout.centerY - current.stem.lift) / (layout.height * scale)
@@ -296,26 +314,9 @@ export default function BouquetScene(props: Props) {
         if (!c) return resolve(null);
         requestAnimationFrame(() => c.toBlob((b) => resolve(b), "image/png"));
       }),
-    recordSpin: async (seconds = 4) => {
-      const c = canvasRef.current;
-      if (!c || typeof MediaRecorder === "undefined" || !c.captureStream) return null;
-      const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-      const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
-      if (!mime) return null;
-      const stream = c.captureStream(30);
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      const done = new Promise<void>((res) => (rec.onstop = () => res()));
-      spin.current = { active: true, angle: 0 };
-      rec.start(250);
-      await new Promise((r) => setTimeout(r, seconds * 1000));
-      rec.stop();
-      await done;
-      spin.current.active = false;
-      stream.getTracks().forEach((t) => t.stop());
-      return { blob: new Blob(chunks, { type: mime.split(";")[0] }), ext: mime.startsWith("video/mp4") ? "mp4" : "webm" };
-    },
+    recordSpin: (seconds = 4) => recordScene(canvasRef.current, seconds, (active) => {
+      spin.current = { active, angle: 0 };
+    }),
   }));
 
   return (

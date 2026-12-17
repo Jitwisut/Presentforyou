@@ -1,5 +1,6 @@
 "use client";
 
+import { PreviewMusic } from "../MediaFields";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
@@ -121,6 +122,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
             </div>
             <button className="btn btn-primary" onClick={() => setPreview(false)}>✕ กลับไปแต่งต่อ</button>
           </div>
+          <PreviewMusic id={doc.media.music} />
           <DollReveal doc={doc} senderName={doc.card.from || null} friends={friends} preview />
         </div>
       )}

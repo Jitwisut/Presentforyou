@@ -1,5 +1,6 @@
 "use client";
 
+import { drawVideoCredit } from "./video";
 import { LAYOUT_BY_ID, type StripDoc } from "./strip";
 import { applyFilter, fontFamily, loadImage, readyDoc, renderStrip } from "./stripRender";
 
@@ -114,7 +115,7 @@ export async function exportVideo(doc: StripDoc, onProgress?: (p: number) => voi
   const stopped = new Promise<void>((r) => (rec.onstop = () => r()));
 
   const { family, weight } = fontFamily(doc.caption.font);
-  const caption = doc.caption.text || "presentforyou";
+  const caption = doc.caption.text || "";
   const per = 0.55; // seconds per photo flash
   const flashes = photos.length ? Math.max(photos.length * 2, 6) : 0;
   const total = flashes * per + 2.6;
@@ -153,6 +154,7 @@ export async function exportVideo(doc: StripDoc, onProgress?: (p: number) => voi
         placeStrip(ctx, strip, W, H, W * 0.8, H * 0.86, H / 2 + (1 - ease) * 200, -0.02 * ease);
         ctx.restore();
       }
+      drawVideoCredit(ctx);
       if (t < total) requestAnimationFrame(frame);
       else done();
     };
