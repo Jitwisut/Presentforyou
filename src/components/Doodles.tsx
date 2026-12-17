@@ -14,25 +14,9 @@ export function LogoFull({ width = 160, className }: { width?: number; className
 }
 
 export function BouquetDoodle({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 220" className={className} aria-hidden>
-      <path d="M70 120 100 210 130 120" fill="#DDF3E8" {...S} />
-      <path d="M55 105c10 25 80 25 90 0l-15 95H70z" fill="#FFE3EA" {...S} />
-      <circle cx="78" cy="132" r="3" fill={ink} />
-      <circle cx="100" cy="150" r="3" fill={ink} />
-      <circle cx="120" cy="128" r="3" fill={ink} />
-      <path d="M40 70c-8-14 6-26 16-16M160 70c8-14-6-26-16-16" fill="#7FC8A9" {...S} />
-      <circle cx="70" cy="70" r="22" fill="#F48FB1" {...S} />
-      <path d="M62 68c4-8 14-6 14 2s-10 8-10 2" fill="none" {...S} />
-      <circle cx="130" cy="70" r="22" fill="#FFC93C" {...S} />
-      <circle cx="130" cy="70" r="8" fill="#FFF2C6" {...S} />
-      <circle cx="100" cy="45" r="24" fill="#C9B5F5" {...S} />
-      <path d="M92 44c3-7 13-6 13 1s-9 7-9 2" fill="none" {...S} />
-      <circle cx="100" cy="90" r="18" fill="#FFFFFF" {...S} />
-      <circle cx="100" cy="90" r="6" fill="#FFC93C" {...S} />
-      <path d="M85 172c10-8 20 8 30 0M100 172l-12 26M100 172l12 26" fill="none" stroke="#F48FB1" strokeWidth="6" strokeLinecap="round" />
-    </svg>
-  );
+  // cute flower-pot mascot (cut out from the reference artwork, transparent background, square 1:1)
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/flower-pot.webp" alt="" aria-hidden width={720} height={720} draggable={false} className={`object-contain ${className ?? ""}`} />;
 }
 
 export function CakeDoodle({ className }: { className?: string }) {

@@ -62,10 +62,7 @@ export default function Home() {
             </div>
           </div>
           <div className="relative mx-auto w-64 sm:w-80">
-            <div className="absolute inset-4 -z-0 rounded-full bg-lilac" />
             <BouquetDoodle className="wiggle relative w-full" />
-            <Sparkle className="absolute -left-2 top-6 h-8 w-8" />
-            <Sparkle className="absolute right-0 top-24 h-6 w-6" />
           </div>
         </section>
 
