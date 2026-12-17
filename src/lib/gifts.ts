@@ -4,7 +4,7 @@ import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
 
-export type GiftType = "bouquet" | "cake" | "crochet" | "photobooth" | "ask" | "christmas" | "snowglobe";
+export type GiftType = "bouquet" | "cake" | "crochet" | "photobooth" | "ask" | "christmas" | "snowglobe" | "card";
 
 export interface GiftRow<P = BouquetPayload> {
   id: string;

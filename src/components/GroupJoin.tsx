@@ -8,6 +8,7 @@ import { BouquetDoodle, LogoMark } from "./Doodles";
 import BoothJoin, { type BoothGroup } from "./booth/BoothJoin";
 import CakeJoin from "./cake/CakeJoin";
 import DollJoin from "./doll/DollJoin";
+import CardJoin from "./card/CardJoin";
 
 interface Group {
   type: string;
@@ -32,6 +33,7 @@ export default function GroupJoin({ token }: { token: string }) {
   }, [token]);
 
   if (group && group.type === "photobooth") return <BoothJoin token={token} initial={group as unknown as BoothGroup} />;
+  if (group && group.type === "card") return <CardJoin token={token} group={group} />;
   if (group && group.type === "crochet") return <DollJoin token={token} group={group as unknown as Parameters<typeof DollJoin>[0]["group"]} />;
   if (group && group.type === "cake") return <CakeJoin token={token} group={group as unknown as Parameters<typeof CakeJoin>[0]["group"]} />;
 
