@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
 import Header from "../Header";
 import GiftCheckout from "../GiftCheckout";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
@@ -13,6 +14,8 @@ import Reveal from "./Reveal";
 
 export default function Builder({ editId, enabled }: { editId: string | null; enabled: boolean }) {
   const [doc, setDoc] = useState(newGlobe);
+  const [decorating, toggle] = useState(false);
+  const editor = useDecor(doc.decor, (decor) => setDoc((d) => ({ ...d, decor })), true);
   const [preview, setPreview] = useState(false);
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -74,28 +77,90 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
           {globePlan.duration}
         </p>
         <div className="grid items-start gap-5 md:grid-cols-2">
-          <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
-            <Globe doc={doc} />
+          <div
+            className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${decorating ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}
+          >
+            <Globe doc={doc} editor={decorating && !busy && !loading ? editor : undefined} />
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             <fieldset className="min-w-0 space-y-4" disabled={!!busy || loading}>
               <legend className="mb-2 font-display text-xl font-bold">แต่งโลกใบเล็ก</legend>
-              <div className="flex flex-wrap gap-2">
-                {skies.map((s, i) => (
+              <div className="grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1">
+                {["จัดฉาก 3D", "ของตกแต่ง"].map((title, i) => (
                   <button
-                    className="chip inline-flex min-h-11 items-center gap-1 text-sm"
-                    key={s.name}
-                    aria-pressed={doc.theme === i}
-                    onClick={() => setDoc({ ...doc, theme: i })}
+                    type="button"
+                    className="chip min-h-11 text-sm"
+                    key={title}
+                    aria-pressed={decorating === !!i}
+                    onClick={() => toggle(!!i)}
                   >
-                    <span
-                      className="size-4 rounded-full border border-white"
-                      style={{ background: s.glow }}
-                    />
-                    {s.name}
+                    {title}
                   </button>
                 ))}
               </div>
+              {decorating ? (
+                <>
+                  <Tray editor={editor} />
+                  <button className="btn btn-ghost w-full" onClick={() => toggle(false)}>
+                    แต่งเสร็จแล้ว
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {skies.map((s, i) => (
+                      <button
+                        className="chip inline-flex min-h-11 items-center gap-1 text-sm"
+                        key={s.name}
+                        aria-pressed={doc.theme === i}
+                        onClick={() => setDoc({ ...doc, theme: i })}
+                      >
+                        <span
+                          className="size-4 rounded-full border border-white"
+                          style={{ background: s.glow }}
+                        />
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                  <Choices
+                    label="เพื่อนในลูกแก้ว"
+                    names={["มนุษย์หิมะ", "หมีน้ำผึ้ง", "กระต่ายหิมะ"]}
+                    value={doc.friend}
+                    change={(friend) => setDoc({ ...doc, friend })}
+                  />
+                  <div>
+                    <button className="text-sm font-bold" onClick={() => setDoc({ ...doc, accent: 0 })}>
+                      สีผ้าพันคอและกล่อง · คืนสีตามธีม
+                    </button>
+                    <Swatches value={doc.accent - 1} change={(i) => setDoc({ ...doc, accent: i + 1 })} />
+                  </div>
+                  <Choices
+                    label="ตำแหน่งเพื่อน"
+                    names={["ซ้าย", "ขวา", "ตรงกลาง"]}
+                    value={doc.layout}
+                    change={(layout) => setDoc({ ...doc, layout })}
+                  />{" "}
+                  <Choices
+                    label="ไฟประดับ"
+                    names={["ทองอุ่น", "ชมพู", "น้ำแข็ง", "หลากสี"]}
+                    value={doc.lights}
+                    change={(lights) => setDoc({ ...doc, lights })}
+                  />
+                  <Choices
+                    label="หิมะ"
+                    names={["พอดี", "บางเบา", "ฟูฟ่อง"]}
+                    value={doc.snow}
+                    change={(snow) => setDoc({ ...doc, snow })}
+                  />
+                  <Choices
+                    label="ฐานลูกแก้ว"
+                    names={["ไม้", "ทับทิม", "มรกต", "อเมทิสต์"]}
+                    value={doc.stand}
+                    change={(stand) => setDoc({ ...doc, stand })}
+                  />
+                </>
+              )}
               <div className="rounded-2xl bg-paper p-3">
                 <label className="block text-sm font-bold">
                   {loading ? "กำลังเตรียมรูป…" : "ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ)"}
@@ -191,6 +256,8 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
                   className="underline"
                   onClick={() =>
                     startNew(() => {
+                      editor.reset();
+                      toggle(false);
                       setDoc(newGlobe());
                       setWhen("now");
                       setStep(0);

@@ -1,10 +1,13 @@
+import { colors, ornaments, choice, pieces, type Piece } from "./ornaments";
 export const themes = [
   { name: "คืนคริสต์มาส", sky: "#102844", tree: "#197562", shade: "#0a4845" },
   { name: "แสงเหนือ", sky: "#193e52", tree: "#378c99", shade: "#154969" },
   { name: "สนสีชมพู", sky: "#442949", tree: "#be627e", shade: "#813e63" },
+  { name: "สนหิมะ", sky: "#35476f", tree: "#92caca", shade: "#41618a" },
+  { name: "พลบค่ำ", sky: "#542733", tree: "#34866c", shade: "#154940" },
 ];
-export const ornaments = ["ลูกแก้ว", "หัวใจ", "ดาว", "กล่องของขวัญ"];
-export const colors = ["#e94c59", "#ffbf47", "#95dced", "#f698c8", "#ae96ee"];
+
+export { colors, ornaments };
 export const spots = [
   [180, 125],
   [136, 203],
@@ -16,6 +19,10 @@ export const spots = [
 export type TreeDoc = {
   from: string;
   to: string;
+  decor: Piece[];
+  frost: number;
+  lights: number;
+  topper: number;
   theme: number;
   finale: string;
   wishes: { kind: number; color: number; text: string }[];
@@ -25,6 +32,10 @@ export function newTree(): TreeDoc {
   return {
     from: "",
     to: "",
+    decor: [] as Piece[],
+    frost: 0,
+    lights: 0,
+    topper: 0,
     theme: 0,
     finale: "สุขสันต์วันคริสต์มาส ขอบคุณที่อยู่ในปีนี้ด้วยกันนะ",
     wishes: [
@@ -38,21 +49,23 @@ export function newTree(): TreeDoc {
   };
 }
 
-const index = (n: unknown, limit: number) =>
-  typeof n === "number" && Number.isInteger(n) && n >= 0 && n < limit ? n : 0;
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 export function normalizeTree(input: Partial<TreeDoc> | null): TreeDoc {
   const base = newTree();
   return {
     from: line(input?.from, 60),
     to: line(input?.to, 60),
-    theme: index(input?.theme, themes.length),
+    decor: pieces(input?.decor, false),
+    frost: choice(input?.frost, 3),
+    lights: choice(input?.lights, 4),
+    topper: choice(input?.topper, 4),
+    theme: choice(input?.theme, themes.length),
     finale: line(input?.finale, 300),
     wishes: base.wishes.map((_, i) => {
       const w = Array.isArray(input?.wishes) ? input.wishes[i] : null;
       return {
-        kind: index(w?.kind, ornaments.length),
-        color: index(w?.color, colors.length),
+        kind: choice(w?.kind, ornaments.length),
+        color: choice(w?.color, colors.length),
         text: line(w?.text, 160),
       };
     }),

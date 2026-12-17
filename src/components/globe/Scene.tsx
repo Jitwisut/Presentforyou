@@ -3,6 +3,8 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, useEffect, useState, type RefObject } from "react";
 import * as T from "three";
+import { Pine, glow } from "../christmas/Pine";
+import { colors } from "@/lib/ornaments";
 import { skies, type GlobeDoc } from "@/lib/globe";
 
 type Point = [number, number, number];
@@ -15,63 +17,60 @@ function Puff({ at, size, color = "#fffaff" }: { at: Point; size: Point; color?:
     </mesh>
   );
 }
-function Snowman({ color }: { color: string }) {
+function Snowman({ color, friend, layout }: { color: string; friend: number; layout: number }) {
+  const fur = friend === 1 ? "#c88656" : friend === 2 ? "#ffeedf" : "#fffaff";
   return (
-    <group position={[-0.43, -0.59, 0.37]} rotation-y={0.23}>
-      <Puff at={[0, 0.18, 0]} size={[0.21, 0.224, 0.184]} />
-      <Puff at={[0, 0.435, 0]} size={[0.2, 0.18, 0.188]} />
+    <group position={[[-0.43, 0.43, 0][layout], -0.59, 0.37]} rotation-y={[0.23, -0.23, 0][layout]}>
+      <Puff at={[0, 0.18, 0]} size={[0.21, 0.224, 0.184]} color={fur} />
+      <Puff at={[0, 0.435, 0]} size={[0.2, 0.18, 0.188]} color={fur} />
       {[-1, 1].map((s) => (
         <group key={s}>
+          {friend > 0 && (
+            <group position={[s * 0.116, 0.595, -0.03]} rotation-z={-s * 0.22}>
+              <Puff
+                at={[0, 0, 0]}
+                size={friend === 1 ? [0.09, 0.09, 0.056] : [0.061, 0.187, 0.048]}
+                color={fur}
+              />
+              <Puff
+                at={[0, 0, 0.027]}
+                size={friend === 1 ? [0.061, 0.06, 0.039] : [0.034, 0.14, 0.028]}
+                color="#f5a390"
+              />
+            </group>
+          )}
+          <Puff at={[s * 0.077 - 0.005, 0.454, 0.193]} size={[0.006, 0.006, 0.005]} />
+          <Puff at={[s * 0.106, 0.035, 0.102]} size={[0.089, 0.067, 0.098]} color={fur} />
           <Puff at={[s * 0.077, 0.446, 0.177]} size={[0.018, 0.024, 0.017]} color="#2b1e35" />
           <Puff at={[s * 0.116, 0.406, 0.148]} size={[0.034, 0.018, 0.022]} color="#ff92a1" />
           <Puff at={[s * 0.205, 0.245, 0.033]} size={[0.066, 0.072, 0.066]} color={color} />
         </group>
       ))}
-      <mesh position={[0.012, 0.414, 0.22]} rotation={[Math.PI / 2, 0, -0.22]}>
-        <coneGeometry args={[0.026, 0.106, 12]} />
-        <meshStandardMaterial color="#ff822b" />
-      </mesh>
+      {friend ? (
+        <>
+          <Puff at={[0, 0.396, 0.177]} size={[0.072, 0.045, 0.026]} color="#fff3da" />
+          <Puff at={[0, 0.413, 0.205]} size={[0.024, 0.016, 0.012]} color="#49273b" />
+        </>
+      ) : (
+        <mesh position={[0.012, 0.414, 0.22]} rotation={[Math.PI / 2, 0, -0.22]}>
+          <coneGeometry args={[0.026, 0.106, 12]} />
+          <meshStandardMaterial color="#ff822b" />
+        </mesh>
+      )}
       <Puff at={[0, 0.315, 0]} size={[0.19, 0.057, 0.18]} color={color} />
       <Puff at={[0.091, 0.222, 0.166]} size={[0.045, 0.127, 0.03]} color={color} />
-      <group position={[-0.028, 0.55, 0]} rotation-z={0.19}>
-        <Puff at={[0, 0.043, 0]} size={[0.191, 0.156, 0.185]} color={color} />
-        <Puff at={[0, 0.207, 0]} size={[0.064, 0.064, 0.064]} />
-        <mesh rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.178, 0.033, 10, 32]} />
-          <meshStandardMaterial color="#fff2da" />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-function Fir({ at, size, color }: { at: Point; size: number; color: string }) {
-  return (
-    <group position={at} scale={size}>
-      {[0, 1, 2].map((i) => (
-        <group key={i} position-y={0.22 + i * 0.21}>
-          <mesh>
-            <coneGeometry args={[0.282 - i * 0.044, 0.49, 16]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-          <mesh position-y={0.073}>
-            <coneGeometry args={[0.211 - i * 0.03, 0.365, 16]} />
-            <meshStandardMaterial color="#e7f7ff" />
+      <Puff at={[-0.027, 0.21, 0.18]} size={[0.018, 0.018, 0.016]} color="#773641" />
+      <Puff at={[-0.027, 0.142, 0.178]} size={[0.018, 0.018, 0.016]} color="#773641" />
+      {!friend && (
+        <group position={[-0.028, 0.55, 0]} rotation-z={0.19}>
+          <Puff at={[0, 0.043, 0]} size={[0.191, 0.156, 0.185]} color={color} />
+          <Puff at={[0, 0.207, 0]} size={[0.064, 0.064, 0.064]} />
+          <mesh rotation-x={Math.PI / 2}>
+            <torusGeometry args={[0.178, 0.033, 10, 32]} />
+            <meshStandardMaterial color="#fff2da" />
           </mesh>
         </group>
-      ))}
-      {Array.from({ length: 11 }, (_, i) => {
-        const r = 0.274 - i * 0.014;
-        return (
-          <mesh key={i} position={[r * Math.cos(i * 2.4), 0.055 + i * 0.048, r * Math.sin(i * 2.4)]}>
-            <sphereGeometry args={[0.029, 8, 6]} />
-            <meshBasicMaterial color={i % 3 === 0 ? "#ff6173" : "#ffdc73"} />
-          </mesh>
-        );
-      })}
-      <mesh position-y={0.92}>
-        <octahedronGeometry args={[0.082]} />
-        <meshStandardMaterial color="#ffc250" emissive="#f38a00" emissiveIntensity={0.55} />
-      </mesh>
+      )}
     </group>
   );
 }
@@ -108,12 +107,12 @@ function Photo({ url }: { url: string }) {
     </group>
   );
 }
-function Snow({ burst, reduced }: Pick<Controls, "burst" | "reduced">) {
+function Snow({ burst, reduced, level }: { level: number } & Pick<Controls, "burst" | "reduced">) {
   const attr = useRef<T.BufferAttribute>(null);
   const points = useMemo(() => {
     let seed = 971;
     const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const a = new Float32Array(240 * 3);
+    const a = new Float32Array([240, 90, 420][level] * 3);
     for (let i = 0; i < a.length; i += 3) {
       const r = 0.94 * Math.sqrt(next()),
         t = next() * Math.PI * 2;
@@ -123,7 +122,7 @@ function Snow({ burst, reduced }: Pick<Controls, "burst" | "reduced">) {
       a[i + 1] = (next() * 2 - 1) * h;
     }
     return a;
-  }, []);
+  }, [level]);
   useFrame((_, delta) => {
     if (!attr.current) return;
     const dt = Math.min(delta, 0.05);
@@ -148,13 +147,21 @@ function Snow({ burst, reduced }: Pick<Controls, "burst" | "reduced">) {
       <bufferGeometry>
         <bufferAttribute ref={attr} attach="attributes-position" args={[points, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={2.4} sizeAttenuation={false} transparent opacity={0.84} depthWrite={false} />
+      <pointsMaterial
+        map={glow}
+        size={4}
+        sizeAttenuation={false}
+        transparent
+        opacity={0.84}
+        depthWrite={false}
+      />
     </points>
   );
 }
 function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
   const group = useRef<T.Group>(null);
   const theme = skies[doc.theme];
+  const accent = colors[doc.accent - 1] ?? theme.scarf;
   const width = useThree((s) => s.size.width);
   const camera = useThree((s) => s.camera);
   useEffect(() => {
@@ -177,24 +184,35 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
       <directionalLight position={[3, 1, -3]} color="#e3ffff" intensity={2.2} />
       <group ref={group}>
         <Puff at={[0, -0.681, 0]} size={[0.79, 0.187, 0.76]} color="#ebf6ff" />
-        <Fir at={[0.494, -0.515, 0.03]} size={0.99} color={theme.pine} />
-        <Fir at={[-0.516, -0.47, -0.28]} size={0.91} color={theme.pine} />
+        <group position={[0.494, -0.515, 0.03]} scale={0.94}>
+          <Pine frost={doc.snow === 2 ? 1 : 0} color={theme.pine} palette={doc.lights} />
+        </group>
+        <group position={[-0.516, -0.47, -0.28]} scale={0.91}>
+          <Pine frost={doc.snow === 2 ? 1 : 0} color={theme.pine} palette={doc.lights} />
+        </group>
         {doc.photo ? (
           <Photo key={doc.photo} url={doc.photo} />
         ) : (
-          <Fir at={[0, -0.52, -0.09]} size={1.39} color={theme.pine} />
+          <group position={[0, -0.52, -0.09]} scale={1.32}>
+            <Pine frost={doc.snow === 2 ? 1 : 0} color={theme.pine} palette={doc.lights} />
+          </group>
         )}
-        <Snowman color={theme.scarf} />
+
+        <Snowman color={accent} friend={doc.friend} layout={doc.layout} />
         {[0, 1].map((i) => (
           <group
             key={i}
-            position={[0.18 + i * 0.241, -0.445 - i * 0.042, 0.45]}
+            position={[
+              doc.layout === 2 ? (i ? -0.41 : 0.41) : (doc.layout === 1 ? -1 : 1) * (0.18 + i * 0.241),
+              -0.445 - i * 0.042,
+              0.45,
+            ]}
             rotation-y={i ? 0.26 : -0.18}
             scale={i ? 0.73 : 1}
           >
             <mesh>
               <boxGeometry args={[0.26, 0.2, 0.22]} />
-              <meshStandardMaterial color={i ? "#ffc155" : theme.scarf} />
+              <meshStandardMaterial color={i ? "#ffc155" : accent} />
             </mesh>
             <mesh>
               <boxGeometry args={[0.046, 0.205, 0.225]} />
@@ -209,7 +227,7 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
           </group>
         ))}
       </group>
-      <Snow burst={burst} reduced={reduced} />
+      <Snow level={doc.snow} burst={burst} reduced={reduced} />
     </>
   );
 }

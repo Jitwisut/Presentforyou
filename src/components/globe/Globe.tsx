@@ -1,23 +1,21 @@
 "use client";
+import Boundary from "../christmas/SceneBoundary";
+import { Decals, type Editor } from "../christmas/Decor";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { Component, useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { skies, type GlobeDoc } from "@/lib/globe";
 import css from "./globe.module.css";
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
-class Boundary extends Component<{ children: ReactNode; lost: () => void }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    this.props.lost();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-export default function Globe({ doc, onShake }: { doc: GlobeDoc; onShake?: () => void }) {
+export default function Globe({
+  doc,
+  onShake,
+  editor,
+}: {
+  doc: GlobeDoc;
+  editor?: Editor;
+  onShake?: () => void;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const angle = useRef(0),
     burst = useRef(0),
@@ -95,7 +93,7 @@ export default function Globe({ doc, onShake }: { doc: GlobeDoc; onShake?: () =>
         <div aria-hidden="true" className={css.stars} />
         <div
           className={css.orb}
-          role="img"
+          role="group"
           aria-label="ลูกแก้วหิมะ สามารถลากซ้ายขวาเพื่อหมุนดู"
           onPointerDown={(e) => {
             drag.current = e.clientX;
@@ -134,39 +132,54 @@ export default function Globe({ doc, onShake }: { doc: GlobeDoc; onShake?: () =>
               <Scene doc={doc} active={active} lost={lost} angle={angle} burst={burst} reduced={reduced} />
             </Boundary>
           )}
+          <Decals items={doc.decor} editor={editor} />
           {pulse > 0 && <div aria-hidden="true" key={pulse} className={css.flurry} />}
         </div>
-        <div className={css.base}>
+        <div
+          className={css.base}
+          style={{
+            background: [
+              undefined,
+              "linear-gradient(90deg,#511425,#dc5365,#811c37)",
+              "linear-gradient(90deg,#103c41,#419688,#14504b)",
+              "linear-gradient(90deg,#302345,#ac8aca,#4a3268)",
+            ][doc.stand],
+          }}
+        >
           <span>{doc.to.trim() || "Merry Christmas"}</span>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <button type="button" className={css.primary} onClick={shake}>
-          โปรยหิมะ
-        </button>
-        {!failed && (
-          <button type="button" className="chip min-h-11 text-sm" onClick={() => (angle.current = 0)}>
-            หันกลับ
-          </button>
-        )}
-        <button
-          type="button"
-          className="chip min-h-11 text-sm lg:pointer-fine:hidden"
-          aria-pressed={motion === "on"}
-          onClick={enable}
-        >
-          {motion === "on" ? "ปิดการเขย่า" : "เปิดการเขย่า"}
-        </button>
-      </div>
-      <p className="mt-2 text-xs text-ink-soft" role="status">
-        {motion === "blocked"
-          ? "ใช้เซ็นเซอร์ไม่ได้ แตะโปรยหิมะได้เลย"
-          : failed
-            ? "แสดงภาพแบบเบา · แตะโปรยหิมะได้"
-            : motion === "on"
-              ? "ลองเขย่ามือถือเบา ๆ"
-              : "ลากซ้ายขวาเพื่อหมุนดู"}
-      </p>
+      {!editor && (
+        <>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <button type="button" className={css.primary} onClick={shake}>
+              โปรยหิมะ
+            </button>
+            {!failed && (
+              <button type="button" className="chip min-h-11 text-sm" onClick={() => (angle.current = 0)}>
+                หันกลับ
+              </button>
+            )}
+            <button
+              type="button"
+              className="chip min-h-11 text-sm lg:pointer-fine:hidden"
+              aria-pressed={motion === "on"}
+              onClick={enable}
+            >
+              {motion === "on" ? "ปิดการเขย่า" : "เปิดการเขย่า"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-ink-soft" role="status">
+            {motion === "blocked"
+              ? "ใช้เซ็นเซอร์ไม่ได้ แตะโปรยหิมะได้เลย"
+              : failed
+                ? "แสดงภาพแบบเบา · แตะโปรยหิมะได้"
+                : motion === "on"
+                  ? "ลองเขย่ามือถือเบา ๆ"
+                  : "ลากซ้ายขวาเพื่อหมุนดู"}
+          </p>
+        </>
+      )}
     </div>
   );
 }

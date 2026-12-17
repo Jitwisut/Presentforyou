@@ -1,42 +1,26 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useCallback, useState } from "react";
+import { lights } from "@/lib/ornaments";
+import Charm from "./Charm";
+import Boundary from "./SceneBoundary";
+import { Decals, type Editor } from "./Decor";
 import { colors, newTree, spots, themes, type TreeDoc } from "@/lib/christmas";
 import styles from "./tree.module.css";
 
-const star = "M0 -21 6 -7 21 -6 10 4 13 19 0 11 -13 19 -10 4 -21 -6 -6 -7Z";
-function Charm({ kind, color }: { kind: number; color: string }) {
-  return (
-    <g fill={color} stroke="#ffefd2" strokeWidth="2.4" strokeLinejoin="round">
-      <path d="M-4 -17v-5h8v5" fill="#edc366" />
-      {kind === 0 && (
-        <>
-          <circle r="18" />
-          <path d="M-17 0q4 -7 8 0t9 0 9 0 8 0" fill="none" />
-          <circle cx="-7" cy="-9" r="3" fill="white" stroke="none" />
-        </>
-      )}
-      {kind === 1 && <path d="M0 18C-37 -5 -13 -27 0 -12C13 -27 37 -5 0 18Z" />}
-      {kind === 2 && <path d={star} />}
-      {kind === 3 && (
-        <>
-          <rect x="-17" y="-11" width="34" height="28" rx="3" />
-          <path
-            d="M0 17V-11C-18 -11 -11 -25 0 -11C11 -25 18 -11 0 -11M-17 -3H17"
-            fill="none"
-            strokeWidth="4"
-          />
-        </>
-      )}
-    </g>
-  );
-}
-
+const TreeScene = dynamic(() => import("./TreeScene"), { ssr: false });
 type Props = {
+  editor?: Editor;
   doc?: TreeDoc;
   className?: string;
   active?: number;
   opened?: number[];
   onPick?: (i: number) => void;
 };
-export default function Tree({ doc = newTree(), className, active, opened, onPick }: Props) {
+export default function Tree({ editor, doc = newTree(), className, active, opened, onPick }: Props) {
+  const [model, setModel] = useState("loading");
+  const ready = useCallback(() => setModel("ready"), []);
+  const lost = useCallback(() => setModel("failed"), []);
   const theme = themes[doc.theme];
   const lit = !opened || opened.length === spots.length;
   return (
@@ -62,27 +46,44 @@ export default function Tree({ doc = newTree(), className, active, opened, onPic
         <ellipse cx="180" cy="384" rx="116" ry="11" fill="#d9e6ee" />
         <path d="M147 339H213L206 384H154Z" fill="#b85440" stroke="#733f38" strokeWidth="4" />
         <path d="M151 365H209" stroke="#ffd681" strokeWidth="6" />
-        {[2, 1, 0].map((i) => (
-          <g key={i} transform={`translate(180 ${50 + i * 61}) scale(${0.62 + i * 0.24} ${0.76 + i * 0.16})`}>
-            <path
-              d="M0 0Q-44 91 -129 151Q-138 168 -91 163Q-83 183 -45 171Q0 201 45 171Q83 183 91 163Q138 168 129 151Q44 91 0 0"
-              fill={theme.shade}
-            />
-            <path
-              d="M0 0Q-48 96 -130 151Q-101 157 -74 136Q-77 166 -32 145Q0 183 32 145Q77 166 74 136Q101 157 130 151Q48 96 0 0"
-              fill={theme.tree}
-            />
-            <path
-              d="M-122 147Q-94 151 -74 136Q-74 161 -32 145Q0 177 32 145Q74 161 74 136Q94 151 122 147"
-              stroke="#d6f0e5"
-              strokeWidth="7"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </g>
-        ))}
+        {model !== "ready" &&
+          [2, 1, 0].map((i) => (
+            <g
+              key={i}
+              transform={`translate(180 ${50 + i * 61}) scale(${0.62 + i * 0.24} ${0.76 + i * 0.16})`}
+            >
+              <path
+                d="M0 0Q-44 91 -129 151Q-138 168 -91 163Q-83 183 -45 171Q0 201 45 171Q83 183 91 163Q138 168 129 151Q44 91 0 0"
+                fill={theme.shade}
+              />
+              <path
+                d="M0 0Q-48 96 -130 151Q-101 157 -74 136Q-77 166 -32 145Q0 183 32 145Q77 166 74 136Q101 157 130 151Q48 96 0 0"
+                fill={theme.tree}
+              />
+              <path
+                d="M-122 147Q-94 151 -74 136Q-74 161 -32 145Q0 177 32 145Q74 161 74 136Q94 151 122 147"
+                stroke={doc.frost === 2 ? "none" : "#d6f0e5"}
+                strokeWidth={doc.frost === 1 ? 12 : 6}
+                strokeLinecap="round"
+                fill="none"
+              />
+            </g>
+          ))}
+      </svg>
+      {(onPick || opened || editor || active !== undefined) && model !== "failed" && (
+        <div className="absolute inset-0 pointer-events-none">
+          <Boundary lost={lost}>
+            <TreeScene ready={ready} lost={lost} color={theme.tree} frost={doc.frost} />
+          </Boundary>
+        </div>
+      )}
+      <svg
+        viewBox="0 0 360 410"
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+      >
         {[0, 1, 2].map((i) => (
-          <g key={i} transform={`translate(180 ${103 + i * 75}) scale(${0.33 + i * 0.29} 1)`}>
+          <g key={i} transform={`translate(180 ${103 + i * 75}) scale(${0.27 + i * 0.29} 1)`}>
             <path d="M-115 0Q0 58 115 0" fill="none" stroke="#ffc76c" strokeWidth="2" />
           </g>
         ))}
@@ -94,27 +95,35 @@ export default function Tree({ doc = newTree(), className, active, opened, onPic
                 return (
                   <circle
                     key={row + "-" + j}
-                    cx={180 + (2 * t - 1) * 115 * (0.33 + row * 0.29)}
+                    cx={180 + (2 * t - 1) * 115 * (0.27 + row * 0.29)}
                     cy={103 + row * 75 + 116 * t * (1 - t)}
                     r="3.4"
-                    fill={j % 2 ? "#ffdb73" : "#fffadd"}
+                    fill={lights[doc.lights][j % lights[doc.lights].length]}
                   />
                 );
               }),
             )}
           </g>
         )}
-        <path
-          d={star}
-          transform="translate(180 48) scale(1.35)"
-          fill={lit ? "#ffcf57" : "#c1ccda"}
-          stroke="#fff4bc"
-          strokeWidth="2"
-          className={lit ? styles.lights : ""}
-        />
+        <g transform="translate(180 48) scale(1.38)" className={lit ? styles.lights : ""}>
+          <Charm
+            kind={[2, 4, 1, 6][doc.topper]}
+            color={lit ? ["#ffcf57", "#ea4660", "#ff88ad", "#d6faff"][doc.topper] : "#c1ccda"}
+          />
+        </g>
+      </svg>
+      <Decals items={doc.decor} editor={editor} />
+      <svg
+        viewBox="0 0 360 410"
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+      >
         {doc.wishes.map((w, i) => (
           <g key={i} transform={`translate(${spots[i].join(" ")})`}>
             <path d="M0 -34V-16" stroke="#edc366" strokeWidth="2" />
+            {opened && !opened.includes(i) && (
+              <circle r="24" fill="#ffe9b622" stroke="#fff5cb" strokeDasharray="3 4" />
+            )}
             {active === i && (
               <circle r="26" stroke="white" strokeDasharray="4 3" strokeWidth="2" fill="#fff3" />
             )}
