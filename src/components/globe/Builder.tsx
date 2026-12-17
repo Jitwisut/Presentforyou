@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
+import studio from "../christmas/studio.module.css";
 import Header from "../Header";
 import GiftCheckout from "../GiftCheckout";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
@@ -76,9 +77,9 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
           {paid ? "ชำระแล้ว" : "แต่งฟรี · ส่ง " + globePlan.price + " บาท"} · ผู้รับเปิดฟรี{" "}
           {globePlan.duration}
         </p>
-        <div className="grid items-start gap-5 md:grid-cols-2">
+        <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
           <div
-            className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${decorating ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}
+            className={`${studio.globe} ${decorating ? studio.editing : ""} mx-auto w-full md:sticky md:top-4 md:max-w-full ${decorating ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}
           >
             <Globe doc={doc} editor={decorating && !busy && !loading ? editor : undefined} />
           </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
+import { Catalog, Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
+import studio from "../christmas/studio.module.css";
 import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { useGiftDraft } from "@/lib/useGiftDraft";
@@ -49,10 +50,10 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
         <p className="mb-5 mt-2 text-center text-sm text-ink-soft">
           ซ่อนคำอวยพรไว้ 6 ชิ้น เมื่ออ่านครบ ไฟจะสว่างพร้อมข้อความพิเศษ
         </p>
-        <div className="grid items-start gap-5 md:grid-cols-2">
+        <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
           <div className={decorating ? "sticky top-1 z-10 md:top-5" : "md:sticky md:top-5"}>
             <Tree
-              className="mx-auto w-full max-w-[min(100%,40svh)] md:max-w-full"
+              className={`${studio.pine} mx-auto w-full max-w-[min(100%,40svh)] md:max-w-full`}
               doc={doc}
               editor={decorating && !busy ? editor : undefined}
               active={step === 0 && !decorating ? active : -1}
@@ -110,12 +111,8 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                         onChange={(e) => change({ text: e.target.value })}
                       />
                     </label>
-                    <Choices
-                      label="รูปทรงคำอวยพร"
-                      names={ornaments}
-                      value={wish.kind}
-                      change={(kind) => change({ kind })}
-                    />
+                    <p className="font-bold text-sm">รูปทรงคำอวยพร · {ornaments[wish.kind]}</p>
+                    <Catalog key={active} value={wish.kind} choose={(kind) => change({ kind })} />
                     <Swatches value={wish.color} change={(color) => change({ color })} />
                     <Choices
                       label="ยอดต้นไม้"

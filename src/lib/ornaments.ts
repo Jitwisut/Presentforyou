@@ -35,6 +35,24 @@ export const ornaments = [
   "ขนมปังขิง",
   "จันทร์เสี้ยว",
   "ดอกไม้",
+  "หมวกซานต้า",
+  "มนุษย์หิมะ",
+  "ต้นสน",
+  "พวงมาลัย",
+  "บ้านหิมะ",
+  "เทียน",
+  "ลูกอม",
+  "ดาวประกาย",
+  "ถุงมือ",
+  "โกโก้",
+  "ซองจดหมาย",
+  "ฮอลลี่",
+  "กวางน้อย",
+  "หมี",
+  "กระต่าย",
+  "เพนกวิน",
+  "แมว",
+  "ลูกสน",
 ];
 export const lights = [
   ["#ffdb73", "#fffadd"],
@@ -42,7 +60,7 @@ export const lights = [
   ["#72eaff", "#ebfeff"],
   ["#ff687f", "#ffca58", "#8cf8ce", "#b2abff"],
 ];
-export const limit = 24;
+export const limit = 36;
 export type Piece = { kind: number; color: number; x: number; y: number; size: number; turn: number };
 export function choice(n: unknown, count: number) {
   return typeof n === "number" && Number.isInteger(n) && n >= 0 && n < count ? n : 0;
@@ -78,4 +96,42 @@ export function pieces(raw: unknown, round: boolean): Piece[] {
         .filter((p) => p && typeof p === "object")
         .map((p) => fit(p, round))
     : [];
+}
+
+// Search only on insertion. Keep handmade layouts and previously saved gifts intact.
+export function placePiece(
+  kind: number,
+  color: number,
+  items: Piece[],
+  round: boolean,
+  wishes: number[][] = [],
+): Piece {
+  const size = round ? (items.length < 10 ? 14 : 10) : 12;
+  const seed = { kind, color, size, turn: 0, x: round ? 35 : 32, y: round ? 17 : 35 };
+  const reserved = round
+    ? [{ x: 50, y: 49, size: 39 }]
+    : [
+        ...wishes.map(([x, y]) => ({ x: x / 3.6, y: y / 4.1, size: 14 })),
+        { x: 50, y: 12, size: 18 },
+        { x: 14, y: 12, size: 13 },
+      ];
+  const occupied = [...items, ...reserved];
+  let best = seed,
+    score = -Infinity;
+  for (let x = 9; x <= 91; x += 3) {
+    for (let y = 9; y <= (round ? 76 : 85); y += 3) {
+      const candidate = fit({ ...seed, x, y }, round);
+      if (candidate.x !== x || candidate.y !== y) continue;
+      let clearance = Infinity;
+      for (const o of occupied) {
+        clearance = Math.min(clearance, Math.hypot(o.x - x, o.y - y) - (size + o.size) / 2);
+      }
+      const rank = Math.min(3, clearance) - 0.025 * Math.hypot(seed.x - x, seed.y - y);
+      if (rank > score) {
+        score = rank;
+        best = candidate;
+      }
+    }
+  }
+  return best;
 }

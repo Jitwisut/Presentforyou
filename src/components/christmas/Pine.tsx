@@ -43,11 +43,11 @@ function skirt(snow: boolean) {
       ];
   const pos: number[] = [],
     indices: number[] = [];
-  const segments = 80;
+  const segments = 120;
   profile.forEach(([r, h], row) => {
     for (let i = 0; i < segments; i++) {
       const a = (i * Math.PI * 2) / segments;
-      const wave = (Math.cos(10 * a) + 1) * 0.5;
+      const wave = (Math.cos(10 * a) * 0.84 + 0.16 * Math.cos(20 * a) + 1) * 0.5;
       const radius = r * (1 + 0.095 * r * wave);
       pos.push(radius * Math.sin(a), h - r * r * wave * 0.155, radius * Math.cos(a));
       const j = row * segments + i,
@@ -132,7 +132,7 @@ export function Pine({
             map={glow}
             transparent
             depthWrite={false}
-            size={8}
+            size={10}
             sizeAttenuation={false}
             vertexColors
             toneMapped={false}

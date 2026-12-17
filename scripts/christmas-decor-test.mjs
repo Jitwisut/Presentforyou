@@ -1,6 +1,7 @@
 // Run with node --experimental-strip-types scripts/christmas-decor-test.mjs
 import assert from "node:assert/strict";
-import { fit, limit, pieces } from "../src/lib/ornaments.ts";
+import { project } from "../src/components/christmas/orbit.ts";
+import { fit, limit, pieces, placePiece, ornaments } from "../src/lib/ornaments.ts";
 
 assert.deepEqual(pieces(undefined, false), []);
 assert.equal(pieces(Array(100).fill({}), true).length, limit);
@@ -22,5 +23,19 @@ for (const globe of [true, false]) {
       }
     }
   }
+}
+for (const x of [94, 180, 266]) {
+  assert.equal(project(x, 290, 0).x, x);
+  assert.equal(project(x, 290, Math.PI).visible, false);
+  assert.ok(Math.abs(project(x, 290, 2 * Math.PI).x - x) < 1e-6);
+}
+for (const round of [false, true]) {
+  const layout = [];
+  for (let i = 0; i < limit; i++) {
+    const item = placePiece(i % ornaments.length, 2, layout, round);
+    assert.ok(!layout.some((p) => p.x === item.x && p.y === item.y));
+    layout.push(item);
+  }
+  assert.deepEqual(pieces(layout, round), layout);
 }
 console.log("Christmas decoration checks passed");

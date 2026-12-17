@@ -9,11 +9,11 @@ import { skies, type GlobeDoc } from "@/lib/globe";
 
 type Point = [number, number, number];
 type Controls = { angle: RefObject<number>; burst: RefObject<number>; reduced: boolean };
+const puffGeometry = new T.SphereGeometry(1, 32, 20);
 function Puff({ at, size, color = "#fffaff" }: { at: Point; size: Point; color?: string }) {
   return (
-    <mesh position={at} scale={size}>
-      <sphereGeometry args={[1, 20, 14]} />
-      <meshStandardMaterial color={color} roughness={0.68} />
+    <mesh geometry={puffGeometry} position={at} scale={size}>
+      <meshStandardMaterial color={color} roughness={0.47} />
     </mesh>
   );
 }
@@ -57,6 +57,11 @@ function Snowman({ color, friend, layout }: { color: string; friend: number; lay
           <meshStandardMaterial color="#ff822b" />
         </mesh>
       )}
+      <mesh position={[0.081, 0.286, 0.18]}>
+        <torusGeometry args={[0.03, 0.008, 8, 24]} />
+        <meshStandardMaterial color="#ffcd65" metalness={0.4} />
+      </mesh>
+      <Puff at={[0.081, 0.286, 0.18]} size={[0.024, 0.024, 0.024]} color="#fdbf4e" />
       <Puff at={[0, 0.315, 0]} size={[0.19, 0.057, 0.18]} color={color} />
       <Puff at={[0.091, 0.222, 0.166]} size={[0.045, 0.127, 0.03]} color={color} />
       <Puff at={[-0.027, 0.21, 0.18]} size={[0.018, 0.018, 0.016]} color="#773641" />
@@ -83,6 +88,7 @@ function Photo({ url }: { url: string }) {
       const aspect = t.image.width / t.image.height;
       t.repeat.set(Math.min(1, 1 / aspect), Math.min(1, aspect));
       t.offset.set((1 - t.repeat.x) / 2, (1 - t.repeat.y) / 2);
+      t.anisotropy = 4;
       t.colorSpace = T.SRGBColorSpace;
       setMap(t);
     });
@@ -149,7 +155,7 @@ function Snow({ burst, reduced, level }: { level: number } & Pick<Controls, "bur
       </bufferGeometry>
       <pointsMaterial
         map={glow}
-        size={4}
+        size={5}
         sizeAttenuation={false}
         transparent
         opacity={0.84}
@@ -179,7 +185,7 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
   });
   return (
     <>
-      <hemisphereLight args={["#fff7ee", "#9fbcdf", 1.7]} />
+      <hemisphereLight args={["#fff7ee", "#9fbcdf", 1.42]} />
       <directionalLight position={[-3, 5, 4]} intensity={2.05} />
       <directionalLight position={[3, 1, -3]} color="#e3ffff" intensity={2.2} />
       <group ref={group}>
@@ -198,6 +204,14 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
           </group>
         )}
 
+        <mesh
+          position={[[-0.43, 0.43, 0][doc.layout], -0.57, 0.49]}
+          rotation-x={-Math.PI / 2 + 0.23}
+          scale={[0.69, 0.42, 1]}
+        >
+          <planeGeometry />
+          <meshBasicMaterial map={glow} color="#5476a4" transparent opacity={0.34} depthWrite={false} />
+        </mesh>
         <Snowman color={accent} friend={doc.friend} layout={doc.layout} />
         {[0, 1].map((i) => (
           <group
@@ -215,8 +229,16 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
               <meshStandardMaterial color={i ? "#ffc155" : accent} />
             </mesh>
             <mesh>
-              <boxGeometry args={[0.046, 0.205, 0.225]} />
+              <boxGeometry args={[0.046, 0.228, 0.246]} />
               <meshStandardMaterial color="#fff0ba" />
+            </mesh>
+            <mesh position-y={0.076}>
+              <boxGeometry args={[0.282, 0.065, 0.24]} />
+              <meshStandardMaterial color={i ? "#ffb33e" : accent} roughness={0.4} />
+            </mesh>
+            <mesh position-y={0.053}>
+              <boxGeometry args={[0.285, 0.013, 0.243]} />
+              <meshStandardMaterial color="#ffe391" />
             </mesh>
             {[-1, 1].map((s) => (
               <mesh key={s} position={[s * 0.041, 0.135, 0]} rotation-z={s * 0.45}>
@@ -246,7 +268,7 @@ export default function Scene(props: Controls & { doc: GlobeDoc; active: boolean
       flat
       camera={{ position: [0, 0.49, 5], near: 0.1, far: 10 }}
       gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       frameloop={props.active ? "always" : "never"}
     >
       <Village {...props} />

@@ -1,0 +1,24 @@
+.studio :is(textarea, select, input:not([type="range"])) {
+  font-size: 16px;
+}
+/* Keep both the object and the controls reachable on a sideways phone. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+  .studio {
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    gap: 12px;
+  }
+  .studio > :first-child {
+    position: sticky;
+    top: 4px;
+    max-width: 100%;
+  }
+  .studio .pine {
+    max-width: min(100%, calc((100svh - 66px) * 0.878));
+  }
+  .studio .globe {
+    max-width: min(100%, 94svh);
+  }
+  .studio .globe:not(.editing) {
+    position: static;
+  }
+}

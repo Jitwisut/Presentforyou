@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { colors, colorNames, ornaments, limit, fit, type Piece } from "@/lib/ornaments";
+import { spots } from "@/lib/christmas";
+import { placePiece, colors, colorNames, ornaments, limit, fit, type Piece } from "@/lib/ornaments";
+import { project } from "./orbit";
 import Charm from "./Charm";
 
-const defaults = [0, 3, 1, 2, 0, 1, 6, 8, 0, 9, 1, 4];
+const defaults = [0, 3, 1, 2, 0, 1, 6, 8, 0, 9, 1, 4, 0, 2, 5, 5, 0, 3, 8, 1, 0, 8, 3, 5, 9, 9, 6, 7, 4, 9];
 export function useDecor(items: Piece[], save: (items: Piece[]) => void, round: boolean) {
   const [selected, select] = useState(-1);
   const [history, setHistory] = useState<Piece[][]>([]);
@@ -28,14 +30,7 @@ export function useDecor(items: Piece[], save: (items: Piece[]) => void, round: 
     const i = items.length;
     const p = copy
       ? { ...copy, x: copy.x > 50 ? copy.x - 10 : copy.x + 10 }
-      : {
-          kind,
-          color: defaults[kind],
-          x: round ? 35 + ((i * 31) % 36) : 34 + ((i * 31) % 46),
-          y: round ? 17 + ((i * 13) % 49) : 36 + ((i * 17) % 47),
-          size: round ? 16 : 12,
-          turn: 0,
-        };
+      : placePiece(kind, defaults[kind], items, round, spots);
     commit([...items, fit(p, round)], i);
   }
   function undo() {
@@ -71,16 +66,19 @@ export function useDecor(items: Piece[], save: (items: Piece[]) => void, round: 
   };
 }
 export type Editor = ReturnType<typeof useDecor>;
-export function Decals({ items, editor }: { items: Piece[]; editor?: Editor }) {
-  const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+export function Decals({ items, editor, angle = 0 }: { angle?: number; items: Piece[]; editor?: Editor }) {
+  const drag = useRef<{ x: number; y: number; id: number; latest?: Piece } | null>(null);
   const [moving, setMoving] = useState<Piece | null>(null);
   return (
     <div className="pointer-events-none absolute inset-0">
       {items.map((item, i) => {
         const selected = editor?.selected === i;
         const p = selected && moving ? moving : item;
+        const pos = angle ? project(p.x * 3.6, p.y * 4.1, angle) : { x: p.x * 3.6, visible: true };
+        if (!pos.visible) return null;
         const style = {
-          left: p.x + "%",
+          zIndex: selected ? 1 : undefined,
+          left: pos.x / 3.6 + "%",
           top: p.y + "%",
           width: p.size + "%",
           transform: "translate(-50%,-50%) rotate(" + p.turn + "deg)",
@@ -132,20 +130,19 @@ export function Decals({ items, editor }: { items: Piece[]; editor?: Editor }) {
               if (!start || start.id !== e.pointerId || !e.currentTarget.hasPointerCapture(e.pointerId))
                 return;
               const rect = e.currentTarget.parentElement!.getBoundingClientRect();
-              setMoving(
-                fit(
-                  {
-                    ...item,
-                    x: item.x + ((e.clientX - start.x) * 100) / rect.width,
-                    y: item.y + ((e.clientY - start.y) * 100) / rect.height,
-                  },
-                  editor.round,
-                ),
+              start.latest = fit(
+                {
+                  ...item,
+                  x: item.x + ((e.clientX - start.x) * 100) / rect.width,
+                  y: item.y + ((e.clientY - start.y) * 100) / rect.height,
+                },
+                editor.round,
               );
+              setMoving(start.latest);
             }}
             onPointerUp={(e) => {
               if (drag.current?.id !== e.pointerId) return;
-              if (moving) editor.update(i, moving);
+              if (drag.current.latest) editor.update(i, drag.current.latest);
               setMoving(null);
               drag.current = null;
             }}
@@ -230,38 +227,25 @@ export function Tray({ editor: e }: { editor: Editor }) {
       <p className="text-sm">
         {e.round ? "แตะเพิ่ม แล้วลากจัดวางบนผิวลูกแก้ว" : "แตะเพิ่ม แล้วลากจัดวางรอบคำอวยพร"}
       </p>
-      <div className="grid grid-cols-6 gap-1">
-        {ornaments.map((name, i) => (
-          <button
-            type="button"
-            key={name}
-            className="grid min-h-11 place-items-center rounded-xl bg-[#233954] disabled:opacity-50"
-            disabled={e.items.length >= limit}
-            aria-label={"เพิ่ม" + name}
-            title={name}
-            onClick={() => e.add(i)}
-          >
-            <svg viewBox="-26 -26 52 52" className="w-full max-w-11">
-              <Charm kind={i} color={colors[defaults[i]]} />
-            </svg>
-          </button>
-        ))}
-      </div>
+      <Catalog choose={e.add} disabled={e.items.length >= limit} />
+      {e.items.length > 0 && (
+        <select
+          className="w-full min-h-11 rounded-xl border px-2 text-sm"
+          aria-label="เลือกของตกแต่ง"
+          value={e.selected}
+          onChange={(ev) => e.select(Number(ev.target.value))}
+        >
+          <option value={-1}>เลือกชิ้นที่วางไว้</option>
+          {e.items.map((item, i) => (
+            <option key={i} value={i}>
+              {i + 1} · {ornaments[item.kind]}
+            </option>
+          ))}
+        </select>
+      )}
       {p && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-11 rounded-xl border px-2 text-sm"
-              aria-label="เลือกของตกแต่ง"
-              value={e.selected}
-              onChange={(ev) => e.select(Number(ev.target.value))}
-            >
-              {e.items.map((it, i) => (
-                <option key={i} value={i}>
-                  {i + 1} · {ornaments[it.kind]}
-                </option>
-              ))}
-            </select>
             <button
               type="button"
               className="chip text-sm"
@@ -297,6 +281,57 @@ export function Tray({ editor: e }: { editor: Editor }) {
           ))}
         </>
       )}
+    </div>
+  );
+}
+
+export function Catalog({
+  choose,
+  value,
+  disabled,
+}: {
+  choose: (kind: number) => void;
+  value?: number;
+  disabled?: boolean;
+}) {
+  const [page, setPage] = useState(Math.floor((value ?? 0) / 10));
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-1">
+        {["คลาสสิก", "เทศกาล", "ของน่ารัก"].map((title, i) => (
+          <button
+            type="button"
+            key={i}
+            aria-pressed={page === i}
+            className="chip min-h-11 text-xs !px-1"
+            onClick={() => setPage(i)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1">
+        {ornaments.map(
+          (name, i) =>
+            i >= page * 10 &&
+            i < (page + 1) * 10 && (
+              <button
+                type="button"
+                key={name}
+                className="grid min-h-11 place-items-center rounded-xl bg-[#233954] aria-pressed:ring-2 aria-pressed:ring-rose-600 disabled:opacity-50"
+                disabled={disabled}
+                aria-label={(value === undefined ? "เพิ่ม" : "เลือก") + name}
+                title={name}
+                aria-pressed={value === i}
+                onClick={() => choose(i)}
+              >
+                <svg viewBox="-26 -26 52 52" className="w-full max-w-11">
+                  <Charm kind={i} color={colors[defaults[i]]} />
+                </svg>
+              </button>
+            ),
+        )}
+      </div>
     </div>
   );
 }

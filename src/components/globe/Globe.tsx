@@ -96,6 +96,7 @@ export default function Globe({
           role="group"
           aria-label="ลูกแก้วหิมะ สามารถลากซ้ายขวาเพื่อหมุนดู"
           onPointerDown={(e) => {
+            if (!e.isPrimary || failed) return;
             drag.current = e.clientX;
             e.currentTarget.setPointerCapture(e.pointerId);
           }}

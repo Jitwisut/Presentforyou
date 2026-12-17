@@ -1,4 +1,5 @@
 .stage {
+  container-type: inline-size;
   position: relative;
   isolation: isolate;
   aspect-ratio: 1/0.99;
@@ -70,8 +71,8 @@
   color: #642e20;
   font-family: var(--font-display);
   font-weight: bold;
-  font-size: clamp(12px, 3vw, 18px);
-  padding: 1% 7%;
+  font-size: clamp(10px, 4.5cqi, 18px);
+  padding: 1% 4%;
   max-width: 89%;
   overflow: hidden;
   white-space: nowrap;
@@ -101,6 +102,11 @@
 @media (prefers-reduced-motion: no-preference) {
   .flurry {
     animation: snow 2s ease-out forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flurry {
+    display: none;
   }
 }
 @keyframes snow {
