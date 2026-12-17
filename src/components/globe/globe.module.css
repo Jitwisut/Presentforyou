@@ -71,12 +71,18 @@
   color: #642e20;
   font-family: var(--font-display);
   font-weight: bold;
-  font-size: clamp(10px, 4.5cqi, 18px);
+  /* --fit shrinks long names so they stay readable instead of being cut with "..." */
+  font-size: clamp(8px, calc(4.5cqi * max(var(--fit, 1), 0.62)), 18px);
+  line-height: 1.2;
+  text-align: center;
   padding: 1% 4%;
-  max-width: 89%;
+  max-width: 92%;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   border-radius: 9px;
 }
 .still {

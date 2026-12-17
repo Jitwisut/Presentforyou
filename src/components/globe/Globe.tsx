@@ -3,7 +3,7 @@ import Boundary from "../christmas/SceneBoundary";
 import { Decals, type Editor } from "../christmas/Decor";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
 import { skies, type GlobeDoc } from "@/lib/globe";
 import css from "./globe.module.css";
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -27,6 +27,7 @@ export default function Globe({
   const [pulse, setPulse] = useState(0);
   const lost = useCallback(() => setFailed(true), []);
   const theme = skies[doc.theme];
+  const label = doc.to.trim() || "Merry Christmas";
   const shake = useCallback(() => {
     burst.current = reduced ? 0.22 : 1;
     setPulse((p) => p + 1);
@@ -147,7 +148,7 @@ export default function Globe({
             ][doc.stand],
           }}
         >
-          <span>{doc.to.trim() || "Merry Christmas"}</span>
+          <span style={{ "--fit": Math.min(1, 15 / [...label].length) } as CSSProperties}>{label}</span>
         </div>
       </div>
       {!editor && (
