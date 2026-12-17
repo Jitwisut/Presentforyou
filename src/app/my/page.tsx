@@ -25,14 +25,17 @@ const EDIT_PATH: Record<string, string> = { snowglobe: "snowglobe", christmas: "
 
 export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoadFailed(false);
     if (!(await currentUserId())) return setRows([]);
-    const { data } = await supabase()
+    const { data, error } = await supabase()
       .from("gifts")
       .select("*, replies(id,emoji,message,seen,created_at), contributions(name,message,flower), answers(no_attempts,think_ms,quiz,clip_path,seen,answered_at)")
       .order("created_at", { ascending: false });
+    if (error) return setLoadFailed(true);
     setRows((data as Row[]) ?? []);
     // mark replies as seen once they've been shown
     const unseen = (data as Row[] | null)?.flatMap((g) => g.replies.filter((r) => !r.seen).map((r) => r.id)) ?? [];
@@ -63,7 +66,8 @@ export default function MyGifts() {
         <h1 className="font-display text-3xl font-bold">ของขวัญของฉัน</h1>
         <p className="mb-6 text-sm text-ink-soft">ดูว่าใครเปิดแล้ว ใครตอบกลับมา · ข้อมูลผูกกับเบราว์เซอร์นี้ (ยังไม่ต้องสมัครสมาชิก)</p>
 
-        {rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
+        {loadFailed && <p role="alert">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
+        {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
         {rows?.length === 0 && (
           <div className="sticker bg-white p-8 text-center">
             <p>ยังไม่มีของขวัญเลย</p>
