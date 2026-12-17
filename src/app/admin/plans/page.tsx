@@ -1,0 +1,28 @@
+import { Badge, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
+import { PLAN_GROUPS, baht } from "@/lib/adminMock";
+
+export default function Page() {
+  return (
+    <>
+      <PageTitle title="แพ็กเกจและราคา" sub="ราคาและอายุลิงก์ที่ใช้อยู่จริงในโค้ด (askPlans / dollPlans) · หน้านี้แสดงอย่างเดียว" />
+      <div className="space-y-5">
+        {PLAN_GROUPS.map((g) => (
+          <Panel key={g.name} title={g.name}>
+            <TableWrap min="min-w-[480px]">
+              <thead><tr><th className={th}>แพ็กเกจ</th><th className={`${th} text-right`}>ราคา</th><th className={th}>อายุลิงก์</th><th className={th}>สิทธิ์</th></tr></thead>
+              <tbody>
+                {g.rows.map((r) => (
+                  <tr key={r.name}>
+                    <td className={`${td} font-bold`}>{r.name}</td>
+                    <td className={`${td} text-right`}>{r.price === 0 ? <Badge bg="bg-mint">ฟรี</Badge> : <b>{baht(r.price)}</b>}</td>
+                    <td className={`${td} whitespace-nowrap`}>{r.duration}</td><td className={td}>{r.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          </Panel>
+        ))}
+      </div>
+    </>
+  );
+}
