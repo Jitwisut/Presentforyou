@@ -318,18 +318,21 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                     <input type="checkbox" className="mt-1 size-5" checked={group} disabled={!!gift?.opened_at} onChange={(e) => setGroup(e.target.checked)} />
                     ชวนเพื่อนมาเซ็นการ์ดด้วยกัน (ได้ลิงก์ให้เพื่อนเขียนคำอวยพรสั้น ๆ ก่อนถึงเวลาเปิด)
                   </label>
+                  {group && when === "now" && !sent && (
+                    <p role="status" className="sticker-sm bg-butter p-3 text-sm">ถ้าส่งเลย ลิงก์ชวนเพื่อนจะปิดทันที — เลือก “ตั้งเวลาเปิด” ให้เพื่อนมีเวลาเซ็นก่อนนะ</p>
+                  )}
                   <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={locked} groupHint={group ? "เพื่อนเซ็นได้จนถึงเวลานี้" : undefined} />
                 </div>
               )}
             </fieldset>
 
-            <button className="btn btn-primary w-full" disabled={locked || !!gift?.opened_at} onClick={send}>
+            <button className="btn btn-primary w-full" disabled={locked || !!gift?.opened_at || (group && when === "now" && !sent)} onClick={send}>
               {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์การ์ด"}
             </button>
             {(error || note) && <p role="alert">{error ?? note}</p>}
             {sent && gift && (
               <>
-                {JSON.stringify(normalizeCard(gift.payload)) === JSON.stringify(doc) ? (
+                {JSON.stringify(normalizeCard(gift.payload)) === JSON.stringify(normalizeCard(doc)) ? (
                   <GiftShare link={giftUrl(gift.slug)} text="การ์ดอวยพรจากฉัน" lineText="มีการ์ดมาให้ ลองเปิดดูนะ" />
                 ) : (
                   <p>บันทึกการแก้ไขก่อนแชร์</p>
