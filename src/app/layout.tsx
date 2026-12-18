@@ -1,4 +1,4 @@
-import type { Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { Caveat, Chonburi, IBM_Plex_Sans_Thai_Looped, Itim, Mali, Pacifico, Share_Tech_Mono, Sriracha } from "next/font/google";
 import "./globals.css";
 
@@ -11,6 +11,13 @@ const chonburi = Chonburi({ variable: "--font-chonburi", subsets: ["thai", "lati
 const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "700", preload: false });
 const pacifico = Pacifico({ variable: "--font-pacifico", subsets: ["latin"], weight: "400", preload: false });
 const mono = Share_Tech_Mono({ variable: "--font-mono", subsets: ["latin"], weight: "400", preload: false });
+
+// DO NOT REMOVE: Google Search Console site-verification tag
+// (<meta name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U" />).
+// Removing it un-verifies site ownership. Page-level `metadata` exports must not override `verification`.
+export const metadata: Metadata = {
+  verification: { google: "vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U" },
+};
 
 export const viewport: Viewport = {
   themeColor: "#fff9f4",
