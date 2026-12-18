@@ -1,28 +1,26 @@
+import Image from "next/image";
+
 // Hand-drawn style SVG doodles (original artwork). Ink strokes + pastel fills.
 const ink = "#3B2F4A";
 const S = { stroke: ink, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 export function LogoMark({ size = 36 }: { size?: number }) {
   // presentmellow brand mark (gift box + bear); width follows the artwork's aspect ratio (548x380)
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.44)} height={size} style={{ height: size, width: "auto" }} />;
+  return <Image loading="eager" src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.44)} height={size} style={{ height: size, width: "auto" }} />;
 }
 
 export function LogoWord({ height = 24, className }: { height?: number; className?: string }) {
   // the "presentmellow" lettering cut from the logo (600x97)
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo-word.png" alt="presentmellow" width={Math.round(height * 6.18)} height={height} className={className} style={{ height, width: "auto" }} />;
+  return <Image loading="eager" src="/logo-word.png" alt="presentmellow" width={Math.round(height * 6.18)} height={height} className={className} style={{ height, width: "auto" }} />;
 }
 
 export function LogoFull({ width = 160, className }: { width?: number; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo.png" alt="presentmellow" width={width} height={Math.round(width * 0.826)} className={className} style={{ width, height: "auto" }} />;
+  return <Image src="/logo.png" alt="presentmellow" width={width} height={Math.round(width * 0.826)} className={className} style={{ width, height: "auto" }} />;
 }
 
-export function BouquetDoodle({ className }: { className?: string }) {
+export function BouquetDoodle({ className, hero = false }: { className?: string; hero?: boolean }) {
   // cute flower-pot mascot (cut out from the reference artwork, transparent background, square 1:1)
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/flower-pot.webp" alt="" aria-hidden width={720} height={720} draggable={false} className={`object-contain ${className ?? ""}`} />;
+  return <Image src="/flower-pot.webp" unoptimized loading={hero ? "eager" : "lazy"} fetchPriority={hero ? "high" : "auto"} alt={hero ? "กระถางดอกไม้สีพาสเทล" : ""} width={720} height={720} draggable={false} className={`object-contain ${className ?? ""}`} />;
 }
 
 export function CakeDoodle({ className }: { className?: string }) {

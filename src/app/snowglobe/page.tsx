@@ -1,5 +1,7 @@
+import ToolPage from "@/components/seo/ToolPage";
+import { metadataFor } from "@/lib/seo/site";
 import Builder from "@/components/globe/Builder";
-export const metadata = { title: "ลูกแก้วหิมะ 3D — presentmellow" };
+export const metadata = metadataFor("/snowglobe");
 export default async function Page({
   searchParams,
 }: {
@@ -7,5 +9,9 @@ export default async function Page({
 }) {
   const { edit } = await searchParams;
   const id = typeof edit === "string" ? edit : null;
-  return <Builder key={id ?? "new"} editId={id} />;
+  return (
+    <ToolPage tool="snowglobe">
+      <Builder key={id ?? "new"} editId={id} />
+    </ToolPage>
+  );
 }

@@ -218,7 +218,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             {stepNav}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h1 className="font-display text-xl font-bold lg:text-2xl">เลือกตู้ถ่ายรูป</h1>
+                <h2 className="font-display text-xl font-bold lg:text-2xl">เลือกตู้ถ่ายรูป</h2>
                 <span className="text-sm text-ink-soft">{BOOTHS.length} ตู้ · {LAYOUTS.length} แบบ</span>
               </div>
               <p className="mt-1 text-sm text-ink-soft" aria-live="polite">{selectedBooth.th} · {L.th} · {L.slots.length} รูป</p>

@@ -47,8 +47,8 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   return (
     <>
       <Header compact container="max-w-5xl px-4" />
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-5">
-        <h1 className="font-display text-center text-2xl sm:text-3xl font-bold">ต้นคริสต์มาสซ่อนคำอวยพร</h1>
+      <section className="mx-auto max-w-5xl px-4 pb-16 pt-5">
+        <h2 className="font-display text-center text-2xl sm:text-3xl font-bold">ต้นคริสต์มาสซ่อนคำอวยพร</h2>
         <p className="mb-5 mt-2 text-center text-sm text-ink-soft">
           ซ่อนคำอวยพรไว้ 6 ชิ้น เมื่ออ่านครบ ไฟจะสว่างพร้อมข้อความพิเศษ
         </p>
@@ -254,7 +254,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
             )}
           </fieldset>
         </div>
-      </main>
+      </section>
     </>
   );
 }

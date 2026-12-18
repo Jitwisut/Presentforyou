@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
+import ToolPage from "@/components/seo/ToolPage";
+import { metadataFor } from "@/lib/seo/site";
 import { Suspense } from "react";
 import Builder from "@/components/bouquet/Builder";
 
-export const metadata: Metadata = {
-  title: "จัดช่อดอกไม้ 3D — presentmellow",
-  description: "จัดช่อดอกไม้ 3D ด้วยตัวเอง ใส่การ์ด รูป และเสียง แล้วส่งเป็นลิงก์",
-};
+export const metadata = metadataFor("/bouquet");
 
 export default function BouquetPage() {
   return (
-    <Suspense>
-      <Builder />
-    </Suspense>
+    <ToolPage tool="bouquet">
+      <Suspense fallback={<div className="min-h-dvh p-6 text-center" role="status">กำลังเตรียมช่อดอกไม้…</div>}>
+        <Builder />
+      </Suspense>
+    </ToolPage>
   );
 }
