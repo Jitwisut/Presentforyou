@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/join/[token]">): 
     : type === "crochet" ? ["มาถักตุ๊กตาจิ๋วไปนั่งข้าง ๆ กัน", "เลือกตุ๊กตาตัวเล็กของคุณพร้อมข้อความ ไปนั่งข้างตุ๊กตาตัวหลัก"]
     : ["มาช่วยกันใส่ดอกไม้ในช่อนี้", "เลือกดอกไม้ของคุณหนึ่งดอก พร้อมเขียนข้อความถึงเขา"];
   return {
-    title: `${copy[0]} — presentforyou`,
+    title: `${copy[0]} — presentmellow`,
     description: copy[1],
     robots: { index: false },
   };

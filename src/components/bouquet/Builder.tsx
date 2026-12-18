@@ -703,13 +703,13 @@ function SendStep(props: {
       const png = await props.scene.current?.snapshot();
       if (!png) throw new Error("ยังโหลดช่อไม่เสร็จ");
       const story = await composeStory(png, props.payload.background, props.payload.floating || (props.payload.card.to ? `ถึง ${props.payload.card.to}` : ""));
-      await shareOrDownload(story, "presentforyou-bouquet.png");
+      await shareOrDownload(story, "presentmellow-bouquet.png");
     });
   const saveVideo = () =>
     props.run("video", async () => {
       const v = await props.scene.current?.recordSpin(4);
       if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
-      await shareOrDownload(v.blob, `presentforyou-bouquet.${v.ext}`);
+      await shareOrDownload(v.blob, `presentmellow-bouquet.${v.ext}`);
     });
 
   const lineShare = link ? `https://line.me/R/msg/text/?${encodeURIComponent(`มีของขวัญมาให้ ${link}`)}` : "#";

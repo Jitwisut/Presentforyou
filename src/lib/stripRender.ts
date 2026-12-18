@@ -357,7 +357,7 @@ export function renderStrip(canvas: HTMLCanvasElement, doc: StripDoc, opts: Rend
   ctx.fillStyle = isDark(doc.paper.color) || L.film ? "#FFFFFF" : "#3B2F4A";
   ctx.font = "600 16px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("presentforyou", W / 2, H - 14);
+  ctx.fillText("presentmellow", W / 2, H - 14);
   ctx.restore();
 }
 

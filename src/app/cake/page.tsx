@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CakeBuilder from "@/components/cake/CakeBuilder";
 
 export const metadata: Metadata = {
-  title: "แต่งเค้กวันเกิด 3D — presentforyou",
+  title: "แต่งเค้กวันเกิด 3D — presentmellow",
   description: "แต่งเค้กเอง บีบครีม โรยหน้า ปักเทียน แล้วส่งให้เขาเป่าเทียนผ่านไมค์ได้จริง",
 };
 

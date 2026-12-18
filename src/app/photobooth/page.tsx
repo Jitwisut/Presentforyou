@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Photobooth from "@/components/booth/Photobooth";
 
 export const metadata: Metadata = {
-  title: "โฟโต้บูธ — presentforyou",
+  title: "โฟโต้บูธ — presentmellow",
   description: "เข้าตู้ ถ่ายรูป แต่งแถบรูปด้วยฟิล์ม สติกเกอร์ ตรายาง แล้วส่งให้คนที่คุณรัก",
 };
 

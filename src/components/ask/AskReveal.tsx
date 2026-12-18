@@ -172,8 +172,8 @@ const icsEscape = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").r
 function icsBlob(doc: AskDoc, from: string | null, uid: string) {
   const r = calendarRange(doc)!;
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//presentforyou//ask//TH", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
-    `UID:${uid}@presentforyou`, `DTSTAMP:${utcStamp(new Date())}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//presentmellow//ask//TH", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${uid}@presentmellow`, `DTSTAMP:${utcStamp(new Date())}`,
     r.allDay ? `DTSTART;VALUE=DATE:${r.start}` : `DTSTART:${r.start}`,
     r.allDay ? `DTEND;VALUE=DATE:${r.end}` : `DTEND:${r.end}`,
     `SUMMARY:${icsEscape(doc.ticket.title || "ตั๋วนัด")}`,

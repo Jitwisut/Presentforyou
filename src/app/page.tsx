@@ -50,12 +50,12 @@ export default function Home() {
             <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl md:text-5xl lg:text-6xl">
               ส่งความรู้สึก<br />
               <span className="relative inline-block">
-                <span className="relative z-10">ผ่านลิงก์เดียว</span>
+                <span className="relative z-10">ผ่านจินตนาการ</span>
                 <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
               </span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-ink-soft">
-              จัดช่อดอกไม้ 3D ด้วยตัวเอง ใส่การ์ด รูป และเสียงของคุณ แล้วส่งเป็นลิงก์หรือ QR ผู้รับเปิดได้ทันที และตอบกลับหาคุณได้ด้วย
+              ออกแบบของขวัญให้คนที่คุณรัก หรือคนที่คุณห่วงใย ด้วยดอกไม้ การ์ด และของขวัญที่คุณทำขึ้นเองจากความคิดและการออกแบบ
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/christmas" className="btn btn-ghost">แต่งต้นคริสต์มาส</Link>
@@ -69,7 +69,7 @@ export default function Home() {
         </section>
 
         {/* products */}
-        <section className="py-6">
+        <section id="products" className="scroll-mt-20 py-6">
           <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">เลือกของขวัญที่อยากทำ</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {PRODUCTS.map(({ href, title, desc, Doodle, bg, ready, ...rest }, i) => {
@@ -140,7 +140,7 @@ export default function Home() {
         </section>
 
         {/* pricing */}
-        <section className="py-12">
+        <section id="pricing" className="scroll-mt-20 py-12">
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
           <p className="mb-4 text-sm">ต้นคริสต์มาสส่งฟรี · ลูกแก้วหิมะและแพ็กพิเศษคิดราคาต่อของขวัญ ผู้รับเปิดฟรี</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -161,7 +161,7 @@ export default function Home() {
         </section>
 
         {/* faq */}
-        <section className="py-6">
+        <section id="faq" className="scroll-mt-20 py-6">
           <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">คำถามที่พบบ่อย</h2>
           <div className="space-y-3">
             {FAQ.map(([q, a]) => (
@@ -178,7 +178,7 @@ export default function Home() {
       </main>
       <footer className="border-t-2 border-dashed border-ink/30 flex flex-col items-center gap-2 py-6 text-center text-sm text-ink-soft">
         <LogoFull width={120} />
-        presentforyou · ทำด้วยใจ ส่งด้วยลิงก์
+        presentmellow · ทำด้วยใจ ส่งด้วยลิงก์
       </footer>
     </>
   );

@@ -177,7 +177,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10">
       {children}
       <Link href="/" className="flex items-center gap-1.5 text-xs text-ink-soft">
-        <LogoMark size={24} /> presentforyou
+        <LogoMark size={24} /> presentmellow
       </Link>
     </main>
   );

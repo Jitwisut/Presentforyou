@@ -44,12 +44,12 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("ยังโหลดเค้กไม่เสร็จ");
-    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `สุขสันต์วันเกิด ${doc.card.to}` : "")), "presentforyou-cake.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `สุขสันต์วันเกิด ${doc.card.to}` : "")), "presentmellow-cake.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);
     if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
-    await shareOrDownload(v.blob, `presentforyou-cake.${v.ext}`);
+    await shareOrDownload(v.blob, `presentmellow-cake.${v.ext}`);
   });
 
   return (

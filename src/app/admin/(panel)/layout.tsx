@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8">
       <header className="flex items-center justify-between gap-3 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" aria-label="presentforyou — หน้าแรก"><LogoFull width={112} /></Link>
+          <Link href="/" aria-label="presentmellow — หน้าแรก"><LogoFull width={112} /></Link>
           <span className="rounded-full border-2 border-ink bg-lilac px-2.5 py-0.5 text-xs font-bold">ADMIN</span>
         </div>
         <div className="flex shrink-0 items-center gap-3 text-sm">

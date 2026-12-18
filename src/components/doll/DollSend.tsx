@@ -43,12 +43,12 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("ยังถักไม่เสร็จ");
-    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `ถักให้ ${doc.card.to}` : "")), "presentforyou-doll.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `ถักให้ ${doc.card.to}` : "")), "presentmellow-doll.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);
     if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
-    await shareOrDownload(v.blob, `presentforyou-doll.${v.ext}`);
+    await shareOrDownload(v.blob, `presentmellow-doll.${v.ext}`);
   });
 
   return (

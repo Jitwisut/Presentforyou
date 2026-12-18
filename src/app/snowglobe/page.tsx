@@ -1,6 +1,6 @@
 import { livePaymentConfig } from "@/lib/payments";
 import Builder from "@/components/globe/Builder";
-export const metadata = { title: "ลูกแก้วหิมะ 3D — presentforyou" };
+export const metadata = { title: "ลูกแก้วหิมะ 3D — presentmellow" };
 export default async function Page({
   searchParams,
 }: {

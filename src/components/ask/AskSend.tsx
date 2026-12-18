@@ -42,12 +42,12 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("หนังสือยังไม่พร้อม");
-    await shareOrDownload(await composeStory(png, doc.background, doc.cover.title || "presentforyou"), "presentforyou-book.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.cover.title || "presentmellow"), "presentmellow-book.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordOpen();
     if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
-    await shareOrDownload(v.blob, `presentforyou-book.${v.ext}`);
+    await shareOrDownload(v.blob, `presentmellow-book.${v.ext}`);
   });
 
   return (
