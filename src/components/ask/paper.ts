@@ -4,6 +4,7 @@
 // UVs line up with the outline), so the illustration always matches the cut. Page prints, the cover,
 // labels, polaroids and the ticket are canvas textures too. All drawings are our own.
 
+import { shadeFold } from "../three/paperFold";
 import * as THREE from "three";
 import { COVER_BY_ID, FONTS, daysSince, type AskDoc, type AskPage, type FontId, type PatternId, type PropId, type Ticket } from "@/lib/ask";
 
@@ -656,6 +657,7 @@ export function wallTexture(doc: AskDoc, content: WallContent) {
   const cover = COVER_BY_ID[doc.cover.color];
   const accent = cover.color === "#FFF3DC" ? cover.accent : cover.color;
   paperBase(ctx, W, H, doc.paper, accent);
+  shadeFold(ctx, W, H, "bottom", true);
   const { fam, weight } = fontFamily(doc.font);
   const body = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim() || "sans-serif";
   const x = W / 2, w = W - 200;
@@ -739,6 +741,7 @@ export function floorTexture(doc: AskDoc) {
     const ctx = c.getContext("2d")!;
     ctx.scale(0.5, 0.5);
     paperBase(ctx, 1024, 1024, doc.paper, accent);
+    shadeFold(ctx, 1024, 1024, "top", true);
     t = finish(c);
     floorCache.set(key, t);
   }
@@ -775,6 +778,7 @@ export function coverTexture(doc: AskDoc) {
   ctx.globalAlpha = 0.28;
   pattern(ctx, doc.cover.pattern, W, H, cv.accent);
   ctx.globalAlpha = 1;
+  shadeFold(ctx, W, H, "top", false);
   // label
   ctx.fillStyle = "#FFFFFF";
   ctx.shadowColor = "rgba(59,47,74,0.18)";

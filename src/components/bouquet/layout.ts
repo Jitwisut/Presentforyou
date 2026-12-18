@@ -27,7 +27,7 @@ interface FrontLayout extends BaseLayout {
 export type BouquetLayout = DomeLayout | FrontLayout;
 
 export const LAYOUT: Record<WrapStyle, BouquetLayout> = {
-  cone: { plane: "horizontal", width: 0.81, depth: 0.63, centerY: 0.88, drop: 0.23, tieY: -0.92, bottomY: -1.54, targetY: -0.14 },
+  cone: { plane: "horizontal", width: 0.81, depth: 0.63, centerY: 0.88, drop: 0.17, tieY: -0.92, bottomY: -1.54, targetY: -0.14 },
   round: { plane: "horizontal", width: 0.95, depth: 0.73, centerY: 0.69, drop: 0.36, tieY: -0.70, bottomY: -1.09, targetY: -0.04 },
   bag: { plane: "horizontal", width: 1.04, depth: 0.49, centerY: 0.39, drop: 0.19, tieY: -0.74, bottomY: -1.08, targetY: -0.02 },
   open: { plane: "front", width: 1.28, height: 0.60, centerY: 0.96, depth: 0.26, tieY: -0.65, bottomY: -1.39, targetY: 0.04, greenScale: 0.82 },
@@ -50,8 +50,8 @@ export function flowerPose(stem: Stem, layout: BouquetLayout, size: number) {
   // Front-facing shapes have depth too, with lower flowers set in front of the paper and tie.
   const z = layout.plane === "front" ? 0.12 - v * layout.depth + 0.18 * (1 - r * r) : v * layout.depth * size;
   const pos = new THREE.Vector3(x, y, z);
-  const normal = new THREE.Vector3(x * (green ? 1 : 0.56), 1, layout.plane === "front" ? (green ? 0.5 : 1.42) : 0.42 + z * 1.5);
+  const normal = new THREE.Vector3(x * (green ? 1 : 0.56), 1, layout.plane === "front" ? (green ? 0.5 : 1.42) : 0.64 + z * 1.25);
   const quat = new THREE.Quaternion().setFromUnitVectors(UP, normal.normalize());
-  const scale = green && layout.plane === "front" ? layout.greenScale : (layout.plane === "front" ? 1.02 : 1.13);
+  const scale = green && layout.plane === "front" ? layout.greenScale : (layout.plane === "front" ? 1.12 : 1.28);
   return { pos, quat, green, scale };
 }

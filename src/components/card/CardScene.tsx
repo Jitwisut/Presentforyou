@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/immutability -- update Three.js objects inside the frame loop */
 // The folded card in 3D: a hinged cover that swings open over the inside-right page.
 // Each face is a canvas (see cardRender.ts) used as a texture, so text and stickers stay crisp.
+import { shadeFold } from "../three/paperFold";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as T from "three";
@@ -36,7 +37,9 @@ export function useCardCanvases(doc: CardDoc) {
         })) as FaceCanvases);
         for (const [k, f] of Object.entries(faces)) {
           const c = canvases[k as keyof FaceCanvases];
-          renderFace(c.getContext("2d")!, TEX_W, f);
+          const ctx = c.getContext("2d")!;
+          renderFace(ctx, TEX_W, f);
+          shadeFold(ctx, c.width, c.height, k === "left" || k === "back" ? "right" : "left", k === "left" || k === "right");
         }
         return { canvases, version: (prev?.version ?? 0) + 1 };
       });
@@ -79,11 +82,11 @@ function Card({ canvases, version, open, onToggle }: { canvases: FaceCanvases; v
     amount.current += (to - amount.current) * Math.min(1, dt * 4.5);
     if (Math.abs(to - amount.current) < 0.001) amount.current = to;
     const a = amount.current, ease = a * a * (3 - 2 * a);
-    if (hinge.current) hinge.current.rotation.y = -ease * Math.PI;
+    if (hinge.current) hinge.current.rotation.y = -ease * (Math.PI - 0.085);
     if (group.current) {
       const t = clock.elapsedTime;
       group.current.position.x = ease * (W / 2);
-      group.current.rotation.y = (1 - ease) * (-0.32 + Math.sin(t * 0.8) * 0.06);
+      group.current.rotation.y = (1 - ease) * (-0.32 + Math.sin(t * 0.8) * 0.06) - ease * 0.0425;
       group.current.rotation.x = Math.sin(t * 0.6) * 0.02 - ease * 0.05;
       group.current.position.y = Math.sin(t * 1.1) * 0.015;
     }

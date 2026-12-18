@@ -73,12 +73,12 @@ function Baubles({ palette }: { palette: number }) {
   const { balls, caps } = useMemo(() => {
     const balls = new T.InstancedMesh(
       new T.SphereGeometry(1, 24, 16),
-      new T.MeshStandardMaterial({ metalness: 0.24, roughness: 0.21 }),
+      new T.MeshStandardMaterial({ metalness: 0.32, roughness: 0.24 }),
       24,
     );
     const caps = new T.InstancedMesh(
       new T.CylinderGeometry(3, 3.8, 5, 12),
-      new T.MeshStandardMaterial({ color: "#f9c962", metalness: 0.26 }),
+      new T.MeshStandardMaterial({ color: "#f9c962", metalness: 0.42, roughness: 0.3 }),
       24,
     );
     for (let i = 0; i < 24; i++) {
@@ -127,8 +127,8 @@ function Model({ frost, color, ready, lost, angle, lit, palette }: Props) {
   }, [camera, size.width, invalidate]);
   return (
     <>
-      <hemisphereLight args={["#fff1dc", "#8199c6", 1.36]} />
-      <directionalLight position={[-3, 5, 4]} intensity={2.32} />
+      <hemisphereLight args={["#fff1dc", "#8199c6", 1.19]} />
+      <directionalLight position={[-3, 5, 4]} intensity={2.64} color="#fff3de" />
       <directionalLight position={[4, 3, -2]} color="#9aeaff" intensity={2} />
       <group rotation-y={angle}>
         <mesh position-y={-152}>

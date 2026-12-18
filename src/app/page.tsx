@@ -2,8 +2,10 @@ import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import GlobeIcon from "@/components/globe/Icon";
 import Tree from "@/components/christmas/Tree";
 import Image from "next/image";
-import Link from "next/link";
 import Header from "@/components/Header";
+import ProductLink from "@/components/ProductLink";
+import DropGrid from "@/components/DropGrid";
+import StartButton from "@/components/StartButton";
 import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, LogoFull, Sparkle } from "@/components/Doodles";
 
 const PRODUCTS = [
@@ -28,7 +30,7 @@ const PERKS = [
 
 const FAQ = [
   ["ต้องสมัครสมาชิกไหม", "ไม่จำเป็น สามารถใช้งานได้ทั้งแบบฟรี และแบบสมัครสมาชิก ซึ่งแบบสมาชิกจะมีอะไรให้ใช้งานมากกว่า"],
-  ["ลิงก์เปิดได้นานแค่ไหน", "แบบฟรี 1 ชม. แบบสมาชิกมีทั้ง 7 วัน และ 30 วัน"],
+  ["ลิงก์เปิดได้นานแค่ไหน", "แบบฟรี (Starter) 1 ชม. แบบสมาชิกมี Lover 15 วัน และ Forever 30 วัน"],
   ["ส่งไปแล้วแก้ไขได้ไหม", "สามารถแก้ไขได้ตลอดเวลา กรณีที่ผู้รับไม่เปิดลิงก์"],
   ["ช่วยกันทำหลายคนยังไง", "ตอนจัดช่อ เปิดโหมด \"ชวนเพื่อนช่วยกัน\" แล้วส่งลิงก์ชวนให้เพื่อน แต่ละคนเลือกดอกไม้และเขียนข้อความของตัวเองได้ ผู้รับจะเห็นว่าดอกไหนมาจากใคร"],
   ["ตั้งเวลาส่งทำงานยังไง", "เลือกวันเวลาที่ต้องการ ถ้าผู้รับเปิดลิงก์ก่อนเวลา จะเห็นนับถอยหลังแทน ของขวัญจะเปิดได้เมื่อถึงเวลาตามนาฬิกาของเซิร์ฟเวอร์"],
@@ -56,9 +58,7 @@ export default function Home() {
               ออกแบบของขวัญให้คนที่คุณรัก หรือคนที่คุณห่วงใย ด้วยดอกไม้ การ์ด และของขวัญที่คุณทำขึ้นเองจากความคิดและการออกแบบ
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/christmas" className="btn btn-ghost">แต่งต้นคริสต์มาส</Link>
-              <Link href="/bouquet" className="btn btn-primary text-lg">เริ่มจัดช่อดอกไม้ — ฟรี</Link>
-              <Link href="/bouquet?group=1" className="btn btn-ghost">ชวนเพื่อนช่วยกันทำ</Link>
+              <StartButton className="btn btn-primary text-lg">เริ่มทำของขวัญ</StartButton>
             </div>
           </div>
           <div className="relative mx-auto w-64 sm:w-80">
@@ -69,7 +69,7 @@ export default function Home() {
         {/* products */}
         <section id="products" className="scroll-mt-20 py-6">
           <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">เลือกของขวัญที่อยากทำ</h2>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <DropGrid className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {PRODUCTS.map(({ href, title, desc, Doodle, bg, ready, ...rest }, i) => {
               const img = "img" in rest ? rest.img : undefined;
               const inner = (
@@ -94,12 +94,12 @@ export default function Home() {
               );
               const cls = `group sticker ${bg} flex flex-col p-5 ${i === 0 ? "ring-2 ring-emerald-700" : ""} ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
               return ready ? (
-                <Link key={title} href={href} className={cls}>{inner}</Link>
+                <ProductLink key={title} href={href} className={cls} style={{ "--i": i } as React.CSSProperties}>{inner}</ProductLink>
               ) : (
-                <div key={title} className={cls}>{inner}</div>
+                <div key={title} className={cls} style={{ "--i": i } as React.CSSProperties}>{inner}</div>
               );
             })}
-          </div>
+          </DropGrid>
         </section>
 
         {/* perks */}

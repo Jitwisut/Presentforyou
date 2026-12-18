@@ -5,8 +5,7 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { Bloom, EffectComposer, N8AO } from "@react-three/postprocessing";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
@@ -46,13 +45,13 @@ interface FinishDef {
 
 const FINISH: Record<Finish, FinishDef> = {
   matte: { roughness: 0.62 },
-  petal: { roughness: 0.55, sheen: 0.6, sheenRoughness: 0.45, sheenColor: "#ffffff", side: THREE.DoubleSide },
-  leaf: { roughness: 0.48, clearcoat: 0.25, clearcoatRoughness: 0.5, side: THREE.DoubleSide },
-  paper: { roughness: 0.82, sheen: 0.25, sheenRoughness: 0.8, sheenColor: "#ffffff", side: THREE.DoubleSide },
-  satin: { roughness: 0.38, sheen: 0.8, sheenRoughness: 0.3, sheenColor: "#ffffff" },
-  frosting: { roughness: 0.58, sheen: 0.3, sheenRoughness: 0.6, sheenColor: "#ffffff" },
-  glaze: { roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.15 },
-  wax: { roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 },
+  petal: { roughness: 0.62, sheen: 0.38, sheenRoughness: 0.58, sheenColor: "#fff0ef", side: THREE.DoubleSide },
+  leaf: { roughness: 0.53, clearcoat: 0.32, clearcoatRoughness: 0.36, side: THREE.DoubleSide },
+  paper: { roughness: 0.88, sheen: 0.12, sheenRoughness: 0.8, sheenColor: "#ffffff", side: THREE.DoubleSide },
+  satin: { roughness: 0.31, sheen: 0.85, sheenRoughness: 0.38, sheenColor: "#ffffff" },
+  frosting: { roughness: 0.69, sheen: 0.21, sheenRoughness: 0.48, sheenColor: "#ffffff" },
+  glaze: { roughness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.12 },
+  wax: { roughness: 0.5, clearcoat: 0.19, clearcoatRoughness: 0.4 },
   cookie: { roughness: 0.75 },
   gloss: { roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 },
   metal: { roughness: 0.28, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2 },
@@ -123,13 +122,10 @@ export function useSceneQuality() {
       if (!area) return;
       // Round down to quarter steps so small browser toolbar changes don't
       // churn render targets. Desktop also needs room for full-screen effects.
-      const budget = low ? 1_100_000 : 4_000_000;
+      const budget = low ? 900_000 : 2_000_000;
       const ratio = Math.floor(Math.sqrt(budget / area) * 4) / 4;
-      // Only supersample 1x displays when there is room. Keep the existing
-      // native resolution on large Retina screens even without headroom.
-      const min = ratio >= 1.25 ? 1.25 : 1;
-      const max = low ? THREE.MathUtils.clamp(ratio, 1.5, 2) : THREE.MathUtils.clamp(ratio, 2, 2.5);
-      setDpr(prev => prev[0] === min && prev[1] === max ? prev : [min, max]);
+      const max = THREE.MathUtils.clamp(ratio, 1, low ? 1.5 : 2);
+      setDpr(prev => prev[1] === max ? prev : [1, max]);
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -157,15 +153,24 @@ export function canvasGl(opts: { fx: boolean; alpha?: boolean }): Partial<THREE.
  * Studio rig: a warm key light, a cool rim from behind, sky/ground fill and a procedural environment
  * (big soft boxes rendered once into a cube map) so glossy and velvety surfaces have something to reflect.
  */
-export function StudioLights({ strength = 0.76 }: { strength?: number }) {
+export const StudioLights = memo(function StudioLights({ strength = 0.76, shadowSize }: { strength?: number; shadowSize?: number }) {
   const s = strength;
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#fbe6ee", 0.6 * s]} />
-      <directionalLight position={[3, 4.5, 6]} intensity={2.3 * s} color="#fff6ee" />
-      <directionalLight position={[-5, 3, -4.5]} intensity={1.1 * s} color="#efe6ff" />
-      <directionalLight position={[-3, -0.5, 5]} intensity={0.75 * s} color="#fff0f6" />
-      <Environment resolution={128} frames={1} environmentIntensity={0.62 * s}>
+      <hemisphereLight args={["#fffaff", "#efcfcb", 0.46 * s]} />
+      <directionalLight
+        position={[-3.8, 6, 3.4]} intensity={3.05 * s} color="#fff4e6"
+        castShadow={!!shadowSize}
+        shadow-mapSize-width={shadowSize ?? 512} shadow-mapSize-height={shadowSize ?? 512}
+        shadow-camera-left={-2.25} shadow-camera-right={2.25}
+        shadow-camera-bottom={-2.25} shadow-camera-top={2.25}
+        shadow-camera-near={4} shadow-camera-far={12}
+        shadow-normalBias={0.008} shadow-bias={-0.00085}
+        shadow-radius={shadowSize === 1024 ? 3 : 1.5} shadow-intensity={0.72}
+      />
+      <directionalLight position={[3, 3, -5]} intensity={1.55 * s} color="#e5edff" />
+      <directionalLight position={[2, -1.5, 5]} intensity={0.94 * s} color="#ffeef5" />
+      <Environment resolution={64} frames={1} environmentIntensity={0.55 * s}>
         <Lightformer form="rect" intensity={1.3} color="#ffffff" position={[0, 7, 0]} scale={[14, 14, 1]} />
         <Lightformer form="rect" intensity={1.4} color="#ffffff" position={[2, 2, 8]} scale={[9, 6, 1]} />
         <Lightformer form="rect" intensity={0.8} color="#ffe7f0" position={[-8, 2, 1]} scale={[8, 6, 1]} />
@@ -176,7 +181,7 @@ export function StudioLights({ strength = 0.76 }: { strength?: number }) {
       </Environment>
     </>
   );
-}
+});
 
 const SHADOW_COLOR = new THREE.Color("#4a3a5c");
 
@@ -285,33 +290,13 @@ export function SoftShadow({ y, scale, far, opacity = 0.42, blur = 2.6, low }: {
 
 /* ------------------------------------------------------------------ post-processing */
 
-const AO_TINT = new THREE.Color("#4a3858");
+// Touch devices and previews without effects never need the composer bundle.
+const Effects = lazy(() => import("./PostFX"));
 
-/**
- * Ambient occlusion (soft contact darkening in every crease), bloom for things that glow
- * (flames, bulbs: anything brighter than 1.0), and anti-aliasing.
- * On touch and low-power devices we use native MSAA instead, keeping the extra
- * resolution without paying for full-screen passes on every frame.
- */
-export function PostFX({ aoRadius = 0.26, aoIntensity = 1.9 }: { aoRadius?: number; aoIntensity?: number }) {
-  const ao = useRef<{ configuration: { gammaCorrection: boolean } } | null>(null);
-  useEffect(() => {
-    // other effects follow, so stay in linear space (the last pass encodes to sRGB once)
-    if (ao.current) ao.current.configuration.gammaCorrection = false;
-  });
+export function PostFX(props: { aoRadius?: number; aoIntensity?: number }) {
   return (
-    <EffectComposer multisampling={4} stencilBuffer={false}>
-      <N8AO
-        ref={ao as React.Ref<never>}
-        aoRadius={aoRadius}
-        distanceFalloff={0.6}
-        intensity={aoIntensity}
-        color={AO_TINT}
-        quality="medium"
-        halfRes
-        depthAwareUpsampling
-      />
-      <Bloom mipmapBlur luminanceThreshold={1.5} luminanceSmoothing={0.3} intensity={0.75} radius={0.6} />
-    </EffectComposer>
+    <Suspense fallback={null}>
+      <Effects {...props} />
+    </Suspense>
   );
 }

@@ -1379,7 +1379,7 @@ export function stitchTextures() {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "rgb(204,204,204)";
+  ctx.fillStyle = "rgb(180,180,180)";
   ctx.fillRect(0, 0, S, S);
   const loop = (cx: number, cy: number, rot: number) => {
     ctx.save();
@@ -1388,18 +1388,18 @@ export function stitchTextures() {
     const g = ctx.createRadialGradient(-2, -4, 1, 0, 0, 20);
     g.addColorStop(0, "rgb(250,250,250)");
     g.addColorStop(0.6, "rgb(234,234,234)");
-    g.addColorStop(1, "rgb(204,204,204)");
+    g.addColorStop(1, "rgb(195,195,195)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(0, 0, 13.6, 28, 0, 0, Math.PI * 2);
     ctx.fill();
     // plies of the yarn
-    ctx.strokeStyle = "rgba(205,205,205,0.5)";
+    ctx.strokeStyle = "rgba(185,185,185,0.48)";
     ctx.lineWidth = 1.2;
     for (let i = -3; i <= 3; i++) {
       ctx.beginPath();
       ctx.moveTo(i * 3 - 4, -16);
-      ctx.quadraticCurveTo(i * 3 + 2, 0, i * 3 - 4, 16);
+      ctx.bezierCurveTo(i * 3 + 1, -10, i * 3 + 4, 5, i * 3 + 1, 17);
       ctx.stroke();
     }
     ctx.restore();

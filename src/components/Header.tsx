@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark, LogoWord } from "./Doodles";
 import { currentUserId, supabase } from "@/lib/supabase";
+import { startGifts } from "@/lib/startGifts";
 
 const PRODUCTS = [
   { href: "/bouquet", label: "ช่อดอกไม้ 3D" },
@@ -158,7 +159,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
             ของขวัญของฉัน
             <Badge n={unread} />
           </Link>
-          <Link href="/#products" className="btn btn-primary ml-2 !px-4 !py-2 text-sm">
+          <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary ml-2 !px-4 !py-2 text-sm">
             เริ่มทำของขวัญ
           </Link>
         </nav>
@@ -208,7 +209,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
               </Link>
             ))}
           </div>
-          <Link href="/#products" onClick={close} className="btn btn-primary mt-3 w-full">
+          <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary mt-3 w-full">
             เริ่มทำของขวัญ
           </Link>
         </nav>

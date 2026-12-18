@@ -41,6 +41,7 @@ function skirt(snow: boolean) {
         [0.8, -0.04],
         [0, 0],
       ];
+  const shades: number[] = [];
   const pos: number[] = [],
     indices: number[] = [];
   const segments = 120;
@@ -48,7 +49,11 @@ function skirt(snow: boolean) {
     for (let i = 0; i < segments; i++) {
       const a = (i * Math.PI * 2) / segments;
       const wave = (Math.cos(10 * a) * 0.84 + 0.16 * Math.cos(20 * a) + 1) * 0.5;
-      const radius = r * (1 + 0.095 * r * wave);
+      const needles = Math.sin(27 * a + h * 3) * Math.cos(13 * a);
+      const radius = r * (1 + r * (0.095 * wave + 0.023 * needles));
+      const light = snow ? 0.91 + 0.08 * wave : 0.71 + 0.23 * wave + 0.06 * needles;
+      const shade = light * (h < 0 ? 0.52 : 1);
+      shades.push(shade, shade, shade * (snow ? 1.06 : 1));
       pos.push(radius * Math.sin(a), h - r * r * wave * 0.155, radius * Math.cos(a));
       const j = row * segments + i,
         k = row * segments + ((i + 1) % segments);
@@ -57,6 +62,7 @@ function skirt(snow: boolean) {
   });
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -112,11 +118,11 @@ export function Pine({
         return (
           <group key={i} position-y={0.035 + i * 0.178} scale={[r, 0.36, r]} rotation-y={0.32 * i}>
             <mesh geometry={branches}>
-              <meshStandardMaterial color={color} roughness={0.68} />
+              <meshStandardMaterial vertexColors color={color} roughness={0.76} />
             </mesh>
             {frost !== 2 && (
               <mesh geometry={icing} scale={frost === 1 ? 1 : 0.73} position-y={frost === 1 ? 0 : 0.27}>
-                <meshStandardMaterial color="#e5f6ff" roughness={0.5} />
+                <meshStandardMaterial vertexColors color="#e5f6ff" roughness={0.82} />
               </mesh>
             )}
           </group>
