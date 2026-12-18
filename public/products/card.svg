@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#F1EBFF"/><stop offset="1" stop-color="#D9CCF8"/></radialGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFEBDD"/></linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD0E1"/><stop offset="1" stop-color="#FF9DBF"/></linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B2057" stop-opacity="0"/><stop offset=".5" stop-color="#3B2057" stop-opacity=".16"/><stop offset="1" stop-color="#3B2057" stop-opacity="0"/></linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8FB4"/><stop offset="1" stop-color="#F0457D"/></linearGradient>
+    <path id="spark" d="M0-40Q6-6 40 0Q6 6 0 40Q-6 6-40 0Q-6-6 0-40Z"/>
+    <path id="hrt" d="M0 26C-44-4-34-42 0-20C34-42 44-4 0 26Z"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="320" cy="320" r="250" fill="url(#bg)"/>
+    <path d="M110 470q-4-40 36-40 14-30 50-22 30-18 56 10 34-6 40 34 0 18-14 18H128q-16 0-18-0z" fill="#F6F1FF" opacity=".9"/>
+    <path d="M440 440q4-34 40-30 22-24 52-4 26 4 28 34 0 14-12 14H448q-8 0-8-14z" fill="#F6F1FF" opacity=".9"/>
+    <ellipse cx="320" cy="534" rx="200" ry="24" fill="#B79BE4" opacity=".55"/>
+    <g transform="rotate(-4 320 340)">
+      <path d="M322 188H152Q122 188 122 218V452Q122 482 152 482H322Z" fill="url(#cream)" stroke="#46285A" stroke-width="9"/>
+      <path d="M318 188H488Q518 188 518 218V452Q518 482 488 482H318Z" fill="url(#pink)" stroke="#46285A" stroke-width="9"/>
+      <rect x="296" y="190" width="48" height="290" fill="url(#fold)"/>
+      <path d="M322 188V482" stroke="#46285A" stroke-width="7"/>
+      <use href="#hrt" transform="translate(222 268) scale(1.15)" fill="url(#heart)" stroke="#46285A" stroke-width="7"/>
+      <path d="M160 340H284M160 376H284M160 412H236" stroke="#F4A9C6" stroke-width="12"/>
+      <use href="#spark" transform="translate(266 440) scale(.42)" fill="#FFD93D" stroke="#46285A" stroke-width="14"/>
+      <use href="#hrt" transform="translate(432 262) scale(.9)" fill="#FFFFFF" stroke="#46285A" stroke-width="8"/>
+      <path d="M382 334q17-20 34 0M452 334q17-20 34 0" stroke="#46285A" stroke-width="9"/>
+      <path d="M418 372q16 32 32 0z" fill="#FF6F97" stroke="#46285A" stroke-width="8"/>
+      <ellipse cx="372" cy="366" rx="17" ry="11" fill="#FF7EA6" opacity=".6"/>
+      <ellipse cx="498" cy="366" rx="17" ry="11" fill="#FF7EA6" opacity=".6"/>
+      <path d="M342 424Q430 448 498 418" stroke="#FFFFFF" stroke-width="9" opacity=".55"/>
+      <path d="M146 214q-14 4-16 26" stroke="#FFFFFF" stroke-width="11" opacity=".9"/>
+      <path d="M342 214q-12 3-14 22" stroke="#FFFFFF" stroke-width="10" opacity=".8"/>
+    </g>
+    <use href="#hrt" transform="translate(168 150) scale(.8) rotate(-14)" fill="url(#heart)" stroke="#46285A" stroke-width="9"/>
+    <use href="#hrt" transform="translate(486 148) scale(.62) rotate(14)" fill="url(#heart)" stroke="#46285A" stroke-width="11"/>
+    <use href="#spark" transform="translate(320 130) scale(.9)" fill="#FFD93D" stroke="#46285A" stroke-width="8"/>
+    <use href="#spark" transform="translate(522 300) scale(.55)" fill="#FFD93D" stroke="#46285A" stroke-width="12"/>
+    <use href="#spark" transform="translate(112 330) scale(.5)" fill="#FFD93D" stroke="#46285A" stroke-width="13"/>
+    <circle cx="214" cy="118" r="7" fill="#FFFFFF"/><circle cx="440" cy="106" r="6" fill="#FFFFFF"/><circle cx="150" cy="232" r="5" fill="#FFFFFF"/>
+  </g>
+</svg>
