@@ -20,6 +20,7 @@ import {
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { supabase, uploadMedia } from "@/lib/supabase";
 import { composeStory, resizeImage, shareOrDownload } from "@/lib/media";
+import PlanSection, { usePackage } from "../PlanSection";
 
 const DRAFT_KEY = "pfy:bouquet-draft";
 const STEPS = ["ทรงช่อ", "ดอกไม้", "ข้อความ", "ส่ง"] as const;
@@ -366,6 +367,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
                 persist={persist}
                 run={run}
                 onSent={receiveSentGift}
+                setGift={setGift}
                 scene={scene}
                 resetDraft={() => {
                   if (editId) {
@@ -623,9 +625,10 @@ function SendStep(props: {
   payload: BouquetPayload; gift: GiftRow | null; groupMode: boolean; setGroupMode: (v: boolean) => void;
   contribs: Contribution[]; refreshContribs: () => Promise<void>; canSend: boolean; busy: string | null;
   persist: () => Promise<GiftRow>; run: (label: string, fn: () => Promise<void>) => Promise<void>;
-  onSent: (g: GiftRow) => void; scene: React.RefObject<SceneHandle | null>; resetDraft: () => void;
+  onSent: (g: GiftRow) => void; setGift: (g: GiftRow) => void; scene: React.RefObject<SceneHandle | null>; resetDraft: () => void;
 }) {
   const { gift, groupMode, busy } = props;
+  const pkg = usePackage(gift);
   const [when, setWhen] = useState<"now" | "later">("now");
   const unlockField = useRef<HTMLInputElement>(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -754,6 +757,8 @@ function SendStep(props: {
         </div>
       )}
 
+      <PlanSection gift={gift} plan={pkg} persist={props.persist} setGift={props.setGift} run={props.run} busy={busy} disabled={!props.canSend} />
+
       {/* --- schedule */}
       {!sent && (
         <Group title="ส่งเมื่อไหร่">
@@ -768,9 +773,9 @@ function SendStep(props: {
         </Group>
       )}
 
-      {!sent && (
+      {!sent && !pkg.needsPayment && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!props.canSend || !!busy} onClick={send}>
-          {busy === "send" ? "กำลังส่ง…" : !props.canSend ? "ใส่ดอกไม้ก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ"}
+          {busy === "send" ? "กำลังส่ง…" : !props.canSend ? "ใส่ดอกไม้ก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
         </button>
       )}
 
@@ -793,7 +798,7 @@ function SendStep(props: {
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && (
             <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>
           )}
-          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
+          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขช่อได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับได้ที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && (
             <button className="btn btn-ghost w-full" disabled={!!busy} onClick={saveEdits}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>

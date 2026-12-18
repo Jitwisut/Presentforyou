@@ -3,9 +3,8 @@
 import { PreviewMusic } from "../MediaFields";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState } from "react";
-import GiftCheckout from "../GiftCheckout";
-import { ASK_PLANS, DATE_OPTIONS, isPaidPlan, type AskPlan } from "@/lib/askPlans";
+import PlanSection, { usePackage } from "../PlanSection";
+import { DATE_OPTIONS, isPaidPlan, type AskPlan } from "@/lib/askPlans";
 import type { BookHandle } from "./BookScene";
 import type { AskDoc } from "@/lib/ask";
 import { giftUrl, type GiftRow } from "@/lib/gifts";
@@ -18,7 +17,6 @@ interface Props {
   simple: boolean;
   preview: "book" | "extras" | null;
   setPreview: (value: Props["preview"]) => void;
-  paymentsEnabled: boolean;
   setDates: (dates: AskDoc["dateOptions"]) => void;
   doc: AskDoc;
   gift: GiftRow<AskDoc> | null;
@@ -28,12 +26,12 @@ interface Props {
   scene: React.RefObject<BookHandle | null>;
 }
 
-export default function AskSend({ simple, preview, setPreview, paymentsEnabled, setDates, doc, gift, setGift, persist, reset, scene }: Props) {
+export default function AskSend({ simple, preview, setPreview, setDates, doc, gift, setGift, persist, reset, scene }: Props) {
   const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
-  const [selection, choose] = useState<AskPlan>("free");
-  const paid = isPaidPlan(gift?.ask_plan) ? gift.ask_plan : null;
-  const plan = paid ?? (gift?.status === "sent" ? "free" : selection);
-  const product = ASK_PLANS[plan];
+  const pkg = usePackage(gift);
+  // Forever unlocks every book extra (the legacy "ultimate" feature set); Starter and Lover share the free book.
+  const plan: AskPlan = isPaidPlan(gift?.ask_plan) ? gift.ask_plan : !pkg.paid && pkg.picked === "forever" ? "ultimate" : "free";
+  const premium = plan !== "free";
   const dates = DATE_OPTIONS.map((o, i) => doc.dateOptions?.[i] ?? { title: o.title, note: o.note });
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
@@ -58,23 +56,8 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
       </div>
 
 
-      {!paid && !sent && <section className="space-y-2">
-        <h3 className="font-bold">เลือกแพ็กเกจสำหรับเล่มนี้</h3>
-        <p className="text-xs text-ink-soft">จ่ายครั้งเดียวต่อเล่ม · คนรับเปิดฟรี · เริ่มนับเมื่อถึงเวลาเปิด</p>
-        <div className="grid grid-cols-2 gap-2">
-          {(Object.keys(ASK_PLANS) as AskPlan[]).map(id => {
-            const item = ASK_PLANS[id];
-            return <button key={id} aria-pressed={id === plan} disabled={!!busy} onClick={() => choose(id)}
-              className={`rounded-2xl border-2 p-3 text-left transition ${id === plan ? "border-ink bg-mint shadow-[2px_3px_0_var(--color-ink)]" : "border-ink/25 bg-white hover:border-ink"}`}>
-              <span className="block font-display font-bold">{item.name} {id === plan && "✓"}</span>
-              <span className="block text-sm font-bold">{item.price ? item.price + " ฿" : "ฟรี"} · {item.duration}</span>
-              <span className="mt-1 block text-xs leading-5 text-ink-soft">{item.details}</span>
-            </button>;
-          })}
-        </div>
-      </section>}
-      {paid && <p className="sticker-sm bg-mint p-3 text-sm font-bold">✓ ชำระแล้ว · {product.name}{!sent && ` · ${product.duration} · พร้อมสร้างลิงก์`}</p>}
-      {plan !== "free" && !gift?.opened_at && <details className="sticker-sm bg-white p-3">
+      <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={missing} />
+      {premium && !gift?.opened_at && <details className="sticker-sm bg-white p-3">
         <summary className="cursor-pointer text-sm font-bold">แต่งตัวเลือกเดต 3 แบบ</summary>
         <p className="mt-2 text-xs text-ink-soft">ใช้วัน เวลา และสถานที่จากตั๋วในขั้นคำถาม เว้นว่างเพื่อใช้ข้อความเริ่มต้น</p>
         {dates.map((o,i) => <div key={i} className="mt-3 space-y-1">
@@ -87,16 +70,15 @@ export default function AskSend({ simple, preview, setPreview, paymentsEnabled, 
       {plan === "ultimate" && <p className="text-xs text-ink-soft">ตู้ใช้รูปจากฉากในเล่มสูงสุด 4 รูป ถ้าไม่มีรูป ผู้รับเลือกรูปในเครื่องเองได้</p>}
       {(plan === "forever" || plan === "ultimate") && !doc.media.voice && <p className="text-xs text-ink-soft">เพิ่มเสียงพูดให้สมุดความทรงจำได้ในขั้นเพลง</p>}
       <button className="btn btn-ghost w-full" onClick={() => setPreview("book")}>ดูแบบที่ผู้รับจะเห็น</button>
-      {plan !== "free" && <button className="btn btn-ghost w-full" onClick={() => setPreview("extras")}>ลองของแถม {product.name}</button>}
+      {premium && <button className="btn btn-ghost w-full" onClick={() => setPreview("extras")}>ลองของแถม Forever</button>}
 
       {missing && !sent && <p className="sticker-sm bg-pink p-3 text-sm">ยังไม่ได้ใส่คำถาม — กลับไปขั้น “คำถาม” ก่อนนะ</p>}
 
       {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />}
 
-      {!sent && plan !== "free" && !paid && <GiftCheckout key={plan} plan={plan} enabled={paymentsEnabled} disabled={missing} busy={busy} run={run} persist={persist} setGift={setGift} />}
-      {!sent && (paid || plan === "free") && (
+      {!sent && !pkg.needsPayment && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy || missing} onClick={send}>
-          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : paid ? "สร้างลิงก์ " + product.name : "สร้างลิงก์ของขวัญ (ฟรี 24 ชม.)"}
+          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
         </button>
       )}
 

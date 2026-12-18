@@ -1,4 +1,3 @@
-import { livePaymentConfig } from "@/lib/payments";
 import type { Metadata } from "next";
 import DollBuilder from "@/components/doll/DollBuilder";
 
@@ -10,5 +9,5 @@ export const metadata: Metadata = {
 export default async function CrochetPage({ searchParams }: PageProps<"/crochet">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <DollBuilder paymentsEnabled={!!(await livePaymentConfig())} key={edit ?? "new"} editId={edit} />;
+  return <DollBuilder key={edit ?? "new"} editId={edit} />;
 }

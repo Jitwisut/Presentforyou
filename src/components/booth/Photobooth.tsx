@@ -18,6 +18,7 @@ import { useBoothRoom } from "@/lib/boothRoom";
 import { supabase, uploadMedia } from "@/lib/supabase";
 import { settleMedia } from "@/lib/mediaBusy";
 import { useGiftDraft } from "@/lib/useGiftDraft";
+import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { resizeImage, shareOrDownload } from "@/lib/media";
 
@@ -597,6 +598,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
   persist: () => Promise<GiftRow<StripDoc>>; reset: () => void;
 }) {
   const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
+  const pkg = usePackage(gift);
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
   const hasPhoto = doc.slots.some((s) => s.photo);
@@ -619,10 +621,13 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
 
       {!sent && (
         <>
+          <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={!hasPhoto} />
           <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
-          <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy} onClick={send}>
-            {busy === "send" ? "กำลังส่ง…" : !hasPhoto ? "ถ่ายหรือใส่รูปก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ"}
-          </button>
+          {!pkg.needsPayment && (
+            <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy} onClick={send}>
+              {busy === "send" ? "กำลังส่ง…" : !hasPhoto ? "ถ่ายหรือใส่รูปก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
+            </button>
+          )}
         </>
       )}
 
@@ -630,7 +635,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
           <GiftShare link={link} text="ถ่ายรูปไว้ให้นะ" lineText="ถ่ายรูปไว้ให้นะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
-          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
+          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
           <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={reset}>ถ่ายแถบใหม่</button>

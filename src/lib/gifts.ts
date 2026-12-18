@@ -17,6 +17,7 @@ export interface GiftRow<P = BouquetPayload> {
   group_mode: boolean;
   doll_plan?: import("./dollPlans").DollPlan | "free";
   ask_plan?: import("./askPlans").AskPlan;
+  package?: import("./packages").PackageId;
   tier: "free" | "days_7" | "days_15" | "month" | "year";
   status: "draft" | "sent";
   unlock_at: string | null;

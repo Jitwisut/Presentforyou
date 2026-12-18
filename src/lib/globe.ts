@@ -1,5 +1,5 @@
 import { choice, pieces, type Piece } from "./ornaments";
-export const globePlan = { name: "ลูกแก้วหิมะ 3D", price: 39, duration: "7 วัน" };
+export const globePlan = { name: "ลูกแก้วหิมะ 3D", price: 39, duration: "15 วัน" };
 export const skies = [
   { name: "คืนดาวเหนือ", sky: "#16345e", glow: "#619fc5", scarf: "#dc324e", pine: "#167367" },
   { name: "ชมพูเบอร์รี", sky: "#722f58", glow: "#f39da7", scarf: "#c52255", pine: "#7e578d" },

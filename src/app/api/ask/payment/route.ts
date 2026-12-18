@@ -2,14 +2,23 @@ import { createClient } from "@supabase/supabase-js";
 import promptpay from "promptpay-qr";
 import QRCode from "qrcode";
 import { globePlan } from "@/lib/globe";
-import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
-import { ASK_PLANS, isPaidPlan } from "@/lib/askPlans";
+import { DOLL_PLANS } from "@/lib/dollPlans";
+import { ASK_PLANS } from "@/lib/askPlans";
+import { PACKAGE_ORDERS } from "@/lib/packages";
 import { checkSlip } from "@/lib/slip2go";
 import { livePaymentConfig } from "@/lib/payments";
 import { serverSupabase } from "@/lib/supabase-server";
 
-const products = { ...ASK_PLANS, ...DOLL_PLANS, snowglobe: globePlan };
-const validPlan = (plan: unknown) => plan === "snowglobe" || isPaidPlan(plan) || isDollPlan(plan);
+// New orders are packages only. Legacy per-product plans stay in this table so orders opened before
+// the packages launched can still be verified with their slip.
+const products = { ...ASK_PLANS, ...DOLL_PLANS, snowglobe: globePlan, ...PACKAGE_ORDERS };
+const validOrder = (plan: unknown): plan is keyof typeof products => typeof plan === "string" && Object.hasOwn(products, plan) && plan !== "free";
+const validNewPlan = (plan: unknown): plan is keyof typeof PACKAGE_ORDERS => plan === "pkg_lover" || plan === "pkg_forever";
+
+/** Lets client components know whether checkout is open before they show a pay button. */
+export async function GET() {
+  return reply({ enabled: !!(await livePaymentConfig()) });
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (error: string, status = 400) => reply({ error }, status);
@@ -28,8 +37,8 @@ export async function POST(req: Request) {
   const type = req.headers.get("content-type") ?? "";
   if (type.startsWith("application/json") && length < 1024) {
     const body = await req.json().catch(() => null);
-    if (!validPlan(body?.plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");
-    const plan = body.plan as keyof typeof products;
+    const plan: unknown = body?.plan;
+    if (!validNewPlan(plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");
     const amount = products[plan].price;
     const { data, error } = await db.rpc("ask_checkout", {
       p_owner: user.id, p_gift: body.giftId, p_plan: plan, p_baht: amount,
@@ -47,7 +56,7 @@ export async function POST(req: Request) {
   if (!(file instanceof File) || !file.size || file.size > 4_000_000 || !["image/jpeg", "image/png"].includes(file.type))
     return fail("กรุณาเลือกรูปสลิป JPG หรือ PNG ไม่เกิน 4 MB");
   const { data: order, error } = await db.rpc("ask_begin_check", { p_owner: user.id, p_order: id });
-  if (error || !order?.id || !validPlan(order.plan) || products[order.plan as keyof typeof products].price !== order.baht)
+  if (error || !order?.id || !validOrder(order.plan) || products[order.plan as keyof typeof products].price !== order.baht)
     return fail("ตรวจสถานะรายการในของขวัญของฉัน หากเพิ่งส่งสลิป กรุณารออย่างน้อย 10 วินาทีก่อนลองอีกครั้ง", 409);
   try {
     const slip = await checkSlip(file, order.baht, order.created_at, config);

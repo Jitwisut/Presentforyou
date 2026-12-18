@@ -1,7 +1,7 @@
 import type { AskDoc } from "./ask";
 
 export const ASK_PLANS = {
-  free:     { name: "Free",     price: 0,   duration: "24 ชม.", details: "หนังสือ 3D พร้อมควิซ รูป เพลง และเสียง" },
+  free:     { name: "Free",     price: 0,   duration: "1 ชม.", details: "หนังสือ 3D พร้อมควิซ รูป เพลง และเสียง" },
   sweet:    { name: "Sweet",    price: 39,  duration: "7 วัน", details: "ให้คนรับเลือกเดตแล้วรับตั๋วนัดเฉพาะกิจกรรม" },
   forever:  { name: "Forever",  price: 79,  duration: "15 วัน", details: "รวม Sweet และอัลบั้มรูปกับข้อความที่เปิดฟังเสียงคุณได้" },
   ultimate: { name: "Ultimate", price: 129, duration: "30 วัน", details: "รวม Forever พร้อมช่อดอกไม้ ตุ๊กตา และตู้พิมพ์รูป 3D" },

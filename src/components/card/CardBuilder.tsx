@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
+import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import { useGiftDraft } from "@/lib/useGiftDraft";
@@ -131,7 +132,8 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
     setDoc(next);
     return save(next, { sender_name: next.from.trim(), recipient_name: next.to.trim(), group_mode: group });
   }
-  const { busy, error, when, setWhen, unlockField, send } = useGiftSend(persist, setGift);
+  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const pkg = usePackage(gift);
 
   if (!ready || loadError) return <GiftEditorPending error={loadError} />;
   if (preview) return <CardReveal doc={doc} close={() => setPreview(false)} />;
@@ -142,7 +144,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
       <Header compact container="max-w-5xl px-4" />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h1 className="text-center font-display text-3xl font-bold">การ์ดอวยพร 3D</h1>
-        <p className="mb-5 mt-2 text-center text-sm">แต่งฟรี ส่งฟรี · ผู้รับเปิดดูได้ 24 ชั่วโมง</p>
+        <p className="mb-5 mt-2 text-center text-sm">แต่งฟรี ส่งฟรี · ผู้รับเปิดดูได้ 1 ชั่วโมง หรือเลือกแพ็กเกจเพื่อให้เปิดได้นานขึ้น</p>
         <div className="grid items-start gap-5 md:grid-cols-[minmax(0,380px)_1fr]">
           <div className="space-y-3 md:sticky md:top-4">
             <div className="grid grid-cols-3 gap-1 rounded-2xl bg-paper p-1">
@@ -326,9 +328,12 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
               )}
             </fieldset>
 
-            <button className="btn btn-primary w-full" disabled={locked || !!gift?.opened_at || (group && when === "now" && !sent)} onClick={send}>
-              {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์การ์ด"}
-            </button>
+            <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} />
+            {!pkg.needsPayment && (
+              <button className="btn btn-primary w-full" disabled={locked || !!gift?.opened_at || (group && when === "now" && !sent)} onClick={send}>
+                {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : `สร้างลิงก์การ์ด (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
+              </button>
+            )}
             {(error || note) && <p role="alert">{error ?? note}</p>}
             {sent && gift && (
               <>

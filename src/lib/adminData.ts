@@ -40,13 +40,13 @@ export type OrderStatus = "paid" | "waiting" | "retry" | "expired";
 export interface OrderRow { id: string; at: string; product: GiftType; plan: string; amount: number; attempts: number; status: OrderStatus }
 export const loadOrders = (limit = 200) => load<OrderRow[]>(async () => {
   const rows = must(await adminDb().from("ask_orders")
-    .select("id,plan,baht,created_at,paid_at,attempts").order("created_at", { ascending: false }).limit(limit)) as
-    { id: string; plan: string; baht: number; created_at: string; paid_at: string | null; attempts: number }[];
+    .select("id,plan,baht,created_at,paid_at,attempts,gifts(type)").order("created_at", { ascending: false }).limit(limit)) as unknown as
+    { id: string; plan: string; baht: number; created_at: string; paid_at: string | null; attempts: number; gifts: { type: GiftType } | null }[];
   const now = Date.now();
   return rows.map((r) => {
     const fresh = now - Date.parse(r.created_at) < 86_400_000;
     return {
-      id: r.id, at: r.created_at, product: productOfPlan(r.plan), plan: r.plan, amount: r.baht, attempts: r.attempts,
+      id: r.id, at: r.created_at, product: r.gifts?.type ?? productOfPlan(r.plan), plan: r.plan, amount: r.baht, attempts: r.attempts,
       status: r.paid_at ? "paid" : !fresh ? "expired" : r.attempts > 0 ? "retry" : "waiting",
     };
   });
@@ -57,12 +57,12 @@ export type GiftStatus = "live" | "scheduled" | "expired" | "draft";
 export interface GiftListRow { slug: string; type: GiftType; created: string; unlock: string | null; expires: string | null; opened: boolean; status: GiftStatus; plan: string }
 export const loadGifts = (limit = 200) => load<GiftListRow[]>(async () => {
   const rows = must(await adminDb().from("gifts")
-    .select("slug,type,status,created_at,unlock_at,expires_at,opened_at,ask_plan,doll_plan,tier").order("created_at", { ascending: false }).limit(limit)) as unknown as
-    { slug: string; type: GiftType; status: "draft" | "sent"; created_at: string; unlock_at: string | null; expires_at: string | null; opened_at: string | null; ask_plan: string | null; doll_plan: string | null; tier: string }[];
+    .select("slug,type,status,created_at,unlock_at,expires_at,opened_at,ask_plan,doll_plan,tier,package").order("created_at", { ascending: false }).limit(limit)) as unknown as
+    { slug: string; type: GiftType; status: "draft" | "sent"; created_at: string; unlock_at: string | null; expires_at: string | null; opened_at: string | null; ask_plan: string | null; doll_plan: string | null; tier: string; package: string }[];
   const now = Date.now();
   return rows.map((g) => ({
     slug: g.slug, type: g.type, created: g.created_at, unlock: g.unlock_at, expires: g.expires_at, opened: !!g.opened_at,
-    plan: g.type === "ask" && g.ask_plan && g.ask_plan !== "free" ? g.ask_plan : g.type === "crochet" && g.doll_plan && g.doll_plan !== "free" ? g.doll_plan : g.tier === "free" ? "free" : g.tier,
+    plan: g.package !== "starter" ? g.package : g.type === "ask" && g.ask_plan && g.ask_plan !== "free" ? g.ask_plan : g.type === "crochet" && g.doll_plan && g.doll_plan !== "free" ? g.doll_plan : g.tier === "free" ? "free" : g.tier,
     status: g.status === "draft" ? "draft" : g.expires_at && Date.parse(g.expires_at) < now ? "expired" : g.unlock_at && Date.parse(g.unlock_at) > now ? "scheduled" : "live",
   }));
 });

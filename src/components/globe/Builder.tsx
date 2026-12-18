@@ -3,17 +3,18 @@ import { useState } from "react";
 import { Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
 import Header from "../Header";
-import GiftCheckout from "../GiftCheckout";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
 import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
-import { newGlobe, normalizeGlobe, skies, globePlan, type GlobeDoc } from "@/lib/globe";
+import { newGlobe, normalizeGlobe, skies, type GlobeDoc } from "@/lib/globe";
+import { paidPackage } from "@/lib/packages";
+import PlanSection, { usePackage } from "../PlanSection";
 import Globe from "./Globe";
 import Reveal from "./Reveal";
 
-export default function Builder({ editId, enabled }: { editId: string | null; enabled: boolean }) {
+export default function Builder({ editId }: { editId: string | null }) {
   const [doc, setDoc] = useState(newGlobe);
   const [decorating, toggle] = useState(false);
   const editor = useDecor(doc.decor, (decor) => setDoc((d) => ({ ...d, decor })), true);
@@ -33,7 +34,7 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
     restore: setDoc,
     normalize: normalizeGlobe,
   });
-  const paid = gift?.tier === "days_7",
+  const paid = !!paidPackage(gift),
     sent = gift?.status === "sent";
   async function persist() {
     let payload = doc;
@@ -45,6 +46,7 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
     return save(payload, { sender_name: doc.from.trim(), recipient_name: doc.to.trim(), group_mode: false });
   }
   const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const pkg = usePackage(gift, "lover"); // the snow globe is sent with Lover or Forever
   async function photo(file: File) {
     setLoading(true);
     setWarning("");
@@ -74,8 +76,7 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h1 className="text-center font-display text-3xl font-bold">ลูกแก้วหิมะ 3D</h1>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? "ชำระแล้ว" : "แต่งฟรี · ส่ง " + globePlan.price + " บาท"} · ผู้รับเปิดฟรี{" "}
-          {globePlan.duration}
+          {paid ? `ชำระแล้ว · ${paidPackage(gift)!.name} · ผู้รับเปิดได้ ${paidPackage(gift)!.duration}` : "แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover 39 บาท · ผู้รับเปิดฟรี"}
         </p>
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
           <div
@@ -221,19 +222,11 @@ export default function Builder({ editId, enabled }: { editId: string | null; en
               )}
             </fieldset>
             {!paid ? (
-              <GiftCheckout
-                plan="snowglobe"
-                enabled={enabled}
-                disabled={!valid}
-                persist={persist}
-                setGift={setGift}
-                run={run}
-                busy={busy}
-              />
+              <PlanSection gift={gift} plan={pkg} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />
             ) : (
               <button
                 className="btn btn-primary w-full"
-                disabled={!!busy || !valid || !!gift.opened_at}
+                disabled={!!busy || !valid || !!gift?.opened_at}
                 onClick={send}
               >
                 {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ของขวัญ"}
