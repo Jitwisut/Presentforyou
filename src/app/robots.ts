@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin", "/api/", "/dashboard", "/search", "/*?*q=", "/*?*search="],
     },
-    sitemap: site ? site + "/sitemap.xml" : undefined,
+    sitemap: site + "/sitemap.xml",
   };
 }

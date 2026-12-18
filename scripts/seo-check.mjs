@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const origin = process.env.SITE_URL && new URL(process.env.SITE_URL).origin;
+const configured = process.env.SITE_URL?.trim();
+const origin = configured && new URL(configured).origin !== "https://presentmellow.com"
+  ? new URL(configured).origin : "https://www.presentmellow.com";
 const get = async (path, code = 200) => {
   const response = await fetch(new URL(path, base), { redirect: "manual", headers: { "user-agent": "Googlebot" } });
   assert.equal(response.status, code, path);
@@ -16,21 +18,18 @@ for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "P
 }
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 19);
+assert.equal(routes.length, 20);
 assert.equal(new Set(routes).size, routes.length);
-if (origin) {
-  assert.deepEqual(urls, routes);
-  assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
-  assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, routes.length);
-} else {
-  assert.equal(urls.length, 0);
-  assert.ok(!robots.includes("Sitemap:"));
-}
+assert.deepEqual(urls, routes);
+assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
+assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, routes.length);
 const titles = new Set(), descriptions = new Set();
+const links = new Map();
+const shareImages = new Set();
 let questions = 0, editors = 0;
 for (const url of routes) {
   const path = new URL(url, base).pathname;
-  assert.equal(url, (origin ?? "") + path);
+  assert.equal(url, origin + path);
   assert.doesNotMatch(path, /^\/(?:my|g|join|api|admin)(?:\/|$)/);
   const { body, headers } = await get(path);
   const html = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
@@ -44,17 +43,24 @@ for (const url of routes) {
   const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
   assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), path + " title");
   assert.ok(description.length >= 140 && description.length <= 155 && !descriptions.has(description), path + " description");
+  const keyword = { "/": "ส่งของขวัญออนไลน์", "/bouquet": "ส่งดอกไม้ออนไลน์" }[path];
+  if (keyword) {
+    assert.ok(title.startsWith(keyword) && description.includes(keyword), path);
+    assert.ok(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].includes(keyword), path);
+  }
+  assert.ok(html.split("</head>")[0].includes('name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U"'), path);
   titles.add(title);
   descriptions.add(description);
   assert.ok(html.includes('name="twitter:card"') && html.includes('property="og:title"'), path);
-  if (origin) {
-    assert.ok(html.includes('rel="canonical" href="' + url + '"'), path + " canonical");
-    assert.ok(html.includes('hrefLang="th-TH" href="' + url + '"'), path);
-    assert.ok(html.includes('property="og:url" content="' + url + '"'), path);
-    assert.ok(html.includes('property="og:image" content="' + origin + '/'), path);
-  } else {
-    assert.doesNotMatch(html, /rel="canonical"/);
-  }
+  assert.ok(html.includes('rel="canonical" href="' + url + '"'), path + " canonical");
+  assert.ok(html.includes('hrefLang="th-TH" href="' + url + '"'), path);
+  assert.ok(html.includes('property="og:url" content="' + url + '"'), path);
+  assert.ok(html.includes('property="og:image" content="' + origin + '/'), path);
+  assert.equal(html.match(/rel="canonical"/g)?.length, 1, path);
+  const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(html.includes('name="twitter:image" content="' + image + '"'), path);
+  shareImages.add(image);
+  links.set(url, [...html.matchAll(/<a\s[^>]*?href="(\/[^"]*)"/g)].map(m => new URL(m[1], origin).href.split("#")[0]));
   const scripts = [...body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1, path);
   const graph = JSON.parse(scripts[0][1])["@graph"];
@@ -75,7 +81,21 @@ for (const url of routes) {
     editors++;
   }
 }
-assert.equal(editors, 8);
+assert.equal(editors, 9);
+const reachable = new Set([origin + "/"]);
+for (const url of reachable) {
+  for (const target of links.get(url) ?? []) {
+    if (target !== origin + "/my") {
+      assert.ok(links.has(target), "Unknown internal link " + target + " on " + url);
+      reachable.add(target);
+    }
+  }
+}
+assert.deepEqual(reachable, new Set(routes));
+for (const image of shareImages) {
+  const { headers } = await get(new URL(image).pathname);
+  assert.match(headers.get("content-type") ?? "", /^image\//);
+}
 for (const path of ["/my", "/admin/login"]) assert.match((await get(path)).body, /name="robots" content="noindex/);
 assert.equal((await get("/bouquet/", 308)).headers.get("location"), "/bouquet");
 await get("/gifts/not-a-guide", 404);

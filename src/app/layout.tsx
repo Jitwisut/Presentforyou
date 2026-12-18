@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Chonburi, IBM_Plex_Sans_Thai_Looped, Itim, Mali, Pacifico, Share_Tech_Mono, Sriracha } from "next/font/google";
 import "./globals.css";
 
-const display = Mali({ variable: "--font-display", subsets: ["thai", "latin"], weight: ["500", "600", "700"] });
-const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai", "latin"], weight: ["400", "500", "600", "700"] });
+const display = Mali({ variable: "--font-display", subsets: ["thai"], weight: ["500", "600", "700"] });
+const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai"], weight: ["400", "500", "600", "700"] });
 // photobooth caption / stamp fonts (preload off: only needed once the editor opens)
 const itim = Itim({ variable: "--font-itim", subsets: ["thai", "latin"], weight: "400", preload: false });
 const sriracha = Sriracha({ variable: "--font-sriracha", subsets: ["thai", "latin"], weight: "400", preload: false });

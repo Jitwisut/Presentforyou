@@ -7,6 +7,7 @@ const scenes: Record<string, () => Promise<unknown>> = {
   "/bouquet": () => import("./bouquet/BouquetScene"),
   "/cake": () => import("./cake/CakeScene"),
   "/crochet": () => import("./doll/DollScene"),
+  "/jar": () => import("./jar/JarScene"),
   "/snowglobe": () => import("./globe/Scene"),
   "/ask": () => import("./ask/BookScene"),
 };
@@ -27,6 +28,7 @@ export default function ProductLink({ href, ...props }: {
     <Link
       {...props}
       href={href}
+      prefetch={false}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") timer.current = window.setTimeout(warm, 160);
       }}

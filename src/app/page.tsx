@@ -3,7 +3,9 @@ import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import GlobeIcon from "@/components/globe/Icon";
+import JarIcon from "@/components/jar/Icon";
 import Tree from "@/components/christmas/Tree";
+import Link from "next/link";
 import Image from "next/image";
 import Header from "@/components/Header";
 import ProductLink from "@/components/ProductLink";
@@ -15,6 +17,7 @@ export const metadata = metadataFor("/");
 
 const PRODUCTS = [
   { href: "/card", img: "card.svg", title: "การ์ดอวยพร 3D", desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D · ฟรี", Doodle: LetterDoodle, bg: "bg-pink", ready: true },
+  { href: "/jar", title: "ขวดโหล \"เปิดเมื่อ…\"", desc: "เขียนจดหมายใส่ขวดโหล เปิดเมื่อเหนื่อย เปิดเมื่อคิดถึง ตั้งเวลาปลดล็อกทีละใบได้ · แต่งฟรี ส่งฟรี", Doodle: JarIcon, bg: "bg-lilac", ready: true },
   { href: "/snowglobe", img: "snowglobe.svg", title: "ลูกแก้วหิมะ 3D", desc: "ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · แต่งฟรี ส่ง 39 บาท", Doodle: GlobeIcon, bg: "bg-sky", ready: true },
   { href: "/christmas", title: "ต้นคริสต์มาสซ่อนคำอวยพร", desc: "แต่งต้นไม้แล้วซ่อนคำอวยพร 6 ชิ้น ให้คนรับเปิดไฟทั้งต้นด้วยตัวเอง", Doodle: Tree, bg: "bg-mint", ready: true },
   { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้และใบไม้รวม 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
@@ -34,6 +37,8 @@ const PERKS = [
 ];
 
 const FAQ = [
+  ["ส่งของขวัญออนไลน์ฟรีได้ไหม", "ได้ เช่น ช่อดอกไม้ เค้ก และการ์ดแบบ Starter เปิดดูได้ 1 ชั่วโมงนับจากเวลาเปิดที่ตั้งไว้ ส่วนลูกแก้วหิมะเริ่มส่งได้ที่ 39 บาท"],
+  ["ส่งของขวัญให้แฟนที่อยู่ไกลโดยไม่รู้ที่อยู่ได้ไหม", "ได้ ของขวัญเป็นดิจิทัล ใช้แค่ช่องทางแชตที่ติดต่อกันได้ ถ้าอยู่คนละเขตเวลา ลองนัดเวลาเปิดกันก่อน แล้วส่งลิงก์ให้ล่วงหน้าทาง LINE"],
   ["ต้องสมัครสมาชิกไหม", "ไม่ต้องสมัครสมาชิก เลือกแพ็กเกจตอนส่งของขวัญแต่ละชิ้น ผู้รับเปิดดูฟรี"],
   ["ลิงก์เปิดได้นานแค่ไหน", "Starter เปิดได้ 1 ชั่วโมง Lover 15 วัน และ Forever 30 วัน เริ่มนับเมื่อถึงเวลาเปิดที่กำหนด"],
   ["ส่งไปแล้วแก้ไขได้ไหม", "แก้ไขจากหน้า “ของขวัญของฉัน” ในเบราว์เซอร์เดิมได้ก่อนผู้รับเปิด เมื่อเปิดแล้วจะเปลี่ยนข้อความในชิ้นนั้นไม่ได้"],
@@ -54,17 +59,18 @@ export default function Home() {
               <Sparkle className="h-4 w-4" /> presentmellow · ของขวัญที่ทำเองกับมือ
             </p>
             <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl md:text-5xl lg:text-6xl">
-              ทำของขวัญออนไลน์<br />
+              ส่งของขวัญออนไลน์<br />
               <span className="relative inline-block">
-                <span className="relative z-10">ส่งให้คนพิเศษ</span>
+                <span className="relative z-10">ทำเองให้คนพิเศษ</span>
                 <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
               </span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-ink-soft">
-              เลือกช่อดอกไม้ เค้ก หรือการ์ด 3D ใส่รูปและคำอวยพร แล้วส่งลิงก์หรือ QR ให้แฟน เพื่อน และครอบครัวเปิดผ่านเว็บได้ฟรี
+              จัดช่อดอกไม้ แต่งเค้กวันเกิด หรือทำการ์ด 3D ใส่รูปและคำอวยพร แล้วส่งลิงก์ผ่าน LINE หรือแชร์ QR ให้คนรับเปิดดูฟรีบนเว็บ
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <StartButton className="btn btn-primary text-lg">เริ่มทำของขวัญ</StartButton>
+              <Link href="/bouquet" prefetch={false} className="btn btn-ghost">ส่งดอกไม้ออนไลน์</Link>
             </div>
           </div>
           <div className="relative mx-auto w-64 sm:w-80">
@@ -106,6 +112,15 @@ export default function Home() {
               );
             })}
           </DropGrid>
+        </section>
+
+        <section className="sticker-sm bg-white p-5 sm:p-7">
+          <h2 className="font-display text-2xl font-bold">ส่งอะไรให้คนพิเศษดี?</h2>
+          <ul className="mt-4 space-y-3 leading-7">
+            <li><Link prefetch={false} className="font-bold underline" href="/gifts/birthday">ของขวัญวันเกิดออนไลน์</Link> ลองนัดวิดีโอคอลตอนเป่าเทียน ให้เพื่อนเปิดเค้กพร้อมกับที่คุณร้องเพลงให้ฟัง</li>
+            <li><Link prefetch={false} className="font-bold underline" href="/gifts/long-distance">ของขวัญให้แฟนที่อยู่ไกล</Link> ถ้าเวลาไม่ตรงกัน อัดเสียงเล่าเรื่องวันนี้ใส่ช่อดอกไม้ให้เขาเปิดฟังหลังเลิกงาน</li>
+            <li><Link prefetch={false} className="font-bold underline" href="/gifts/group-card">การ์ดอวยพรจากเพื่อนทั้งกลุ่ม</Link> ชวนแต่ละคนเขียนถึงความทรงจำคนละเรื่อง แล้วส่งการ์ดใบเดียวให้คนรับค่อย ๆ อ่าน</li>
+          </ul>
         </section>
 
         {/* perks */}

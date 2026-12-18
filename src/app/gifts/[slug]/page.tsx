@@ -41,7 +41,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {idea.choice.map((tool, i) => (
                 <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={`/${tool}`}>
-                  เริ่มทำ{catalog[`/${tool}`].name}
+                  {tool === "bouquet" ? "ส่งดอกไม้ออนไลน์" : `เริ่มทำ${catalog[`/${tool}`].name}`}
                 </Link>
               ))}
             </div>
