@@ -3,14 +3,20 @@ const ink = "#3B2F4A";
 const S = { stroke: ink, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 export function LogoMark({ size = 36 }: { size?: number }) {
-  // presentforyou brand mark (gift box + bear); width follows the artwork's aspect ratio
+  // presentmellow brand mark (gift box + bear); width follows the artwork's aspect ratio (548x380)
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.4)} height={size} style={{ height: size, width: "auto" }} />;
+  return <img src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.44)} height={size} style={{ height: size, width: "auto" }} />;
+}
+
+export function LogoWord({ height = 24, className }: { height?: number; className?: string }) {
+  // the "presentmellow" lettering cut from the logo (600x97)
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/logo-word.png" alt="presentmellow" width={Math.round(height * 6.18)} height={height} className={className} style={{ height, width: "auto" }} />;
 }
 
 export function LogoFull({ width = 160, className }: { width?: number; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo.png" alt="presentforyou" width={width} height={Math.round(width * 0.826)} className={className} style={{ width, height: "auto" }} />;
+  return <img src="/logo.png" alt="presentmellow" width={width} height={Math.round(width * 0.826)} className={className} style={{ width, height: "auto" }} />;
 }
 
 export function BouquetDoodle({ className }: { className?: string }) {

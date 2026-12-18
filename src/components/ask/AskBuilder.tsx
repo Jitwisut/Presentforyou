@@ -25,7 +25,7 @@ const BookScene = dynamic(() => import("./BookScene"), {
 const DRAFT_KEY = "pfy:ask-draft";
 const STEPS = ["เรื่อง", "หน้าตา", "ฉาก", "คำถาม", "เพลง", "ส่ง"] as const;
 
-export default function AskBuilder({ editId, paymentsEnabled }: { editId?: string | null; paymentsEnabled: boolean }) {
+export default function AskBuilder({ editId }: { editId?: string | null }) {
   const scene = useRef<BookHandle | null>(null);
   const [preview, setPreview] = useState<"book" | "extras" | null>(null);
   const [simple, setSimple] = useState(false);
@@ -387,7 +387,7 @@ export default function AskBuilder({ editId, paymentsEnabled }: { editId?: strin
               </>
             )}
 
-            {step === 5 && <AskSend simple={simple} preview={preview} setPreview={(value) => { setSimple(false); setPreview(value); }} paymentsEnabled={paymentsEnabled} setDates={dateOptions => live(d => ({ ...d, dateOptions }))} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
+            {step === 5 && <AskSend simple={simple} preview={preview} setPreview={(value) => { setSimple(false); setPreview(value); }} setDates={dateOptions => live(d => ({ ...d, dateOptions }))} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
           </div>
         </aside>
       </div>

@@ -70,7 +70,7 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
   const s = 150 / Math.max(L.W, L.H);
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 py-8">
-      <Link href="/" className="flex items-center gap-2 self-center"><LogoMark size={28} /><span className="font-display font-bold">presentforyou</span></Link>
+      <Link href="/" className="flex items-center gap-2 self-center"><LogoMark size={28} /><span className="font-display font-bold">presentmellow</span></Link>
       <div className="text-center">
         <p className="text-sm text-ink-soft">{booth.th}</p>
         <h1 className="font-display text-2xl font-bold">

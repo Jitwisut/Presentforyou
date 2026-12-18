@@ -22,7 +22,7 @@ export function useCardCanvases(doc: CardDoc) {
     void (async () => {
       const back = {
         c1: doc.faces.cover.c1, c2: doc.faces.cover.c2, pattern: doc.faces.cover.pattern, ink: [],
-        layers: [{ t: "text" as const, text: "presentforyou", font: "mali" as const, color: "#FFFFFF", x: 50, y: 92, size: 5, w: 80, turn: 0 }],
+        layers: [{ t: "text" as const, text: "presentmellow", font: "mali" as const, color: "#FFFFFF", x: 50, y: 92, size: 5, w: 80, turn: 0 }],
       };
       const faces = { cover: doc.faces.cover, left: doc.faces.left, right: doc.faces.right, back };
       await Promise.all(Object.values(faces).flatMap((f) => [preloadFace(f), preloadImages(f)]));

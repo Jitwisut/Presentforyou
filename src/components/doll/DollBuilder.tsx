@@ -46,7 +46,7 @@ function restoreDoll(payload: DollDoc, row: GiftRow<DollDoc> | null) {
   return doc;
 }
 
-export default function DollBuilder({ editId, paymentsEnabled }: { editId?: string | null; paymentsEnabled: boolean }) {
+export default function DollBuilder({ editId }: { editId?: string | null }) {
   const [preview, setPreview] = useState(false);
   const scene = useRef<DollSceneHandle | null>(null);
   const [step, setStep] = useState(0);
@@ -193,7 +193,7 @@ export default function DollBuilder({ editId, paymentsEnabled }: { editId?: stri
             {step === 0 && tab === "body" && (
               <>
                 <Title t="ถักตุ๊กตาของคุณ" d="ทุกตัวถักทีละห่วง ผู้รับจะได้ดูมันถูกถักขึ้นมาตอนเปิด" />
-                <AnimalPicker doc={doc} update={update} gift={gift} setGift={setGift} persist={persist} enabled={paymentsEnabled} />
+                <AnimalPicker doc={doc} update={update} gift={gift} setGift={setGift} persist={persist} />
                 <Field label="ป้ายชื่อผ้า">
                   <div className="flex gap-2">
                     <input className="field min-w-0" maxLength={20} placeholder="ชื่อตุ๊กตา" value={doc.name} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, name: e.target.value })} />

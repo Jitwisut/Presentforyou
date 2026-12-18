@@ -64,7 +64,7 @@ export async function composeStory(render: Blob, bg: string, line: string): Prom
     ctx.fillText(line.slice(0, 28), W / 2, 200);
   }
   ctx.font = "600 40px sans-serif";
-  ctx.fillText("presentforyou", W / 2, H - 110);
+  ctx.fillText("presentmellow", W / 2, H - 110);
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("compose failed"))), "image/png"));
 }
 

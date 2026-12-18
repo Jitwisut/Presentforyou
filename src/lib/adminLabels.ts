@@ -26,7 +26,8 @@ export function pctChange(now: number, prev: number) {
 
 export const PLAN_NAME: Record<string, string> = {
   ...Object.fromEntries(Object.entries(ASK_PLANS).map(([k, v]) => [k, v.name])),
-  single: DOLL_PLANS.single.name, duo: DOLL_PLANS.duo.name, snowglobe: "ลูกแก้วหิมะ 7 วัน", free: "ฟรี",
+  single: DOLL_PLANS.single.name, duo: DOLL_PLANS.duo.name, snowglobe: "ลูกแก้วหิมะ 7 วัน (เดิม)", free: "ฟรี",
+  starter: "Starter", lover: "Lover", pkg_lover: "Lover 39฿", pkg_forever: "Forever 59฿",
   days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี",
 };
 export const productOfPlan = (plan: string): GiftType => (plan === "snowglobe" ? "snowglobe" : plan === "single" || plan === "duo" ? "crochet" : "ask");
@@ -35,8 +36,14 @@ export const productOfPlan = (plan: string): GiftType => (plan === "snowglobe" ?
 export const maskNumber = (n: string) => `${n.slice(0, 3)}${"•".repeat(Math.max(0, n.length - 6))}${n.slice(-3)}`;
 
 export const PLAN_GROUPS = [
-  { name: "บอกรัก (หนังสือป๊อปอัพ)", rows: Object.values(ASK_PLANS).map((p) => ({ name: p.name, price: p.price, duration: p.duration, note: p.details })) },
-  { name: "ตุ๊กตาถัก", rows: [{ name: "ฟรี", price: 0, duration: "24 ชม.", note: "1 ตัวจากหมวดฟรี" }, ...Object.values(DOLL_PLANS).map((p) => ({ name: p.name, price: p.price, duration: p.duration, note: "สัตว์พิเศษทั้ง 30 แบบ" }))] },
-  { name: "ลูกแก้วหิมะ 3D", rows: [{ name: "ส่งลิงก์", price: 39, duration: "7 วัน", note: "แต่งฟรี จ่ายก่อนสร้างลิงก์" }] },
-  { name: "ต้นคริสต์มาส / ช่อดอกไม้ / เค้ก / โฟโต้บูธ", rows: [{ name: "ฟรี", price: 0, duration: "24 ชม.", note: "ลิงก์ฟรีทุกชิ้น" }] },
+  { name: "แพ็กเกจ (ใช้กับของขวัญทุกชนิด)", rows: [
+    { name: "Starter", price: 0, duration: "1 ชั่วโมง", note: "ฟรีทุกชนิด" },
+    { name: "Lover", price: 39, duration: "15 วัน", note: "ปลดล็อกลูกแก้วหิมะ" },
+    { name: "Forever", price: 59, duration: "30 วัน", note: "ทำได้ทุกอย่าง (ตุ๊กตา 30 แบบ + คู่, หนังสือบอกรักครบ)" },
+  ] },
+  { name: "แพ็กเกจเดิม (ใช้กับของขวัญที่ซื้อไปก่อนหน้า)", rows: [
+    ...Object.values(ASK_PLANS).filter((p) => p.price).map((p) => ({ name: "บอกรัก " + p.name, price: p.price, duration: p.duration, note: p.details })),
+    ...Object.values(DOLL_PLANS).map((p) => ({ name: p.name, price: p.price, duration: p.duration, note: "สัตว์พิเศษทั้ง 30 แบบ" })),
+    { name: "ลูกแก้วหิมะ 3D", price: 39, duration: "7 วัน", note: "แต่งฟรี จ่ายก่อนสร้างลิงก์" },
+  ] },
 ];

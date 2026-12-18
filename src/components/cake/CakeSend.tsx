@@ -9,6 +9,7 @@ import { showcaseDesign, type CakeDoc, type CandleGift } from "@/lib/cake";
 import { giftUrl, joinUrl, ownerContributions, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMediaPath } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
+import PlanSection, { usePackage } from "../PlanSection";
 import { GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 
 const CakeReveal = dynamic(() => import("./CakeReveal"), { ssr: false });
@@ -27,6 +28,7 @@ type Friend = { name: string; message?: string; flower: CandleGift };
 
 export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: Props) {
   const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
+  const pkg = usePackage(gift);
   const [preview, setPreview] = useState(false);
   const [friends, setFriends] = useState<Friend[]>([]);
   const sent = gift?.status === "sent";
@@ -44,12 +46,12 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("ยังโหลดเค้กไม่เสร็จ");
-    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `สุขสันต์วันเกิด ${doc.card.to}` : "")), "presentforyou-cake.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `สุขสันต์วันเกิด ${doc.card.to}` : "")), "presentmellow-cake.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);
     if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
-    await shareOrDownload(v.blob, `presentforyou-cake.${v.ext}`);
+    await shareOrDownload(v.blob, `presentmellow-cake.${v.ext}`);
   });
 
   return (
@@ -84,11 +86,13 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
         </div>
       )}
 
+      <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} />
+
       {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} groupHint={gift?.group_mode ? "เพื่อนยังปักเทียนได้จนถึงเวลานั้น" : undefined} />}
 
-      {!sent && (
+      {!sent && !pkg.needsPayment && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy} onClick={send}>
-          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : "สร้างลิงก์ของขวัญ (ฟรี 24 ชม.)"}
+          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
         </button>
       )}
 
@@ -96,7 +100,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
           <GiftShare link={link} text="มีเค้กมาส่ง" lineText="มีเค้กมาส่ง อธิษฐานแล้วเป่าเทียนนะ" />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
-          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์ฟรีเปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลาที่เหลือ</p>}
+          {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลาที่เหลือ</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
           {!gift.opened_at && <button className="btn btn-ghost w-full" disabled={!!busy} onClick={() => run("save", async () => void (await persist()))}>{busy === "save" ? "กำลังบันทึก…" : "บันทึกการแก้ไขล่าสุด"}</button>}
           <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={reset}>แต่งเค้กใหม่</button>
@@ -114,7 +118,6 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
       <Showcase doc={doc} gift={gift} persist={persist} />
 
       {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
-      <div className="sticker-sm bg-butter p-3 text-sm"><b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้</div>
 
       {preview && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-paper">

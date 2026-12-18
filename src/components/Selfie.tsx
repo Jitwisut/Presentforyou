@@ -74,7 +74,7 @@ export default function Selfie({ title, background, filename, hint, onClose, sce
     ctx.font = "600 34px sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     ctx.textAlign = "right";
-    ctx.fillText("presentforyou", W - 36, H - 30);
+    ctx.fillText("presentmellow", W - 36, H - 30);
     setFlash(true);
     setTimeout(() => setFlash(false), 180);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.92));

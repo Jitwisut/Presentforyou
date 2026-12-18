@@ -20,7 +20,7 @@ export function MusicPicker({ value, onChange }: { value: string | null; onChang
   const audio = useRef<HTMLAudioElement>(null);
   return (
     <Group title="เพลงประกอบ">
-      <p className="mb-2 text-xs text-ink-soft">เพลงบรรเลงที่ทำขึ้นสำหรับ presentforyou · แตะฟังและเลือกเพลงที่จะเล่นเมื่อเปิดซอง</p>
+      <p className="mb-2 text-xs text-ink-soft">เพลงบรรเลงที่ทำขึ้นสำหรับ presentmellow · แตะฟังและเลือกเพลงที่จะเล่นเมื่อเปิดซอง</p>
       <div className="flex flex-wrap gap-2">
         {tracks.map((item) => (
           <button type="button" key={item.id} aria-pressed={item === track}

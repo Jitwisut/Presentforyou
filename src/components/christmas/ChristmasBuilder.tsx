@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Catalog, Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
 import Header from "../Header";
+import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
@@ -31,7 +32,8 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   });
   const persist = () =>
     save(doc, { sender_name: doc.from.trim(), recipient_name: doc.to.trim(), group_mode: false });
-  const { busy, error, when, setWhen, unlockField, send } = useGiftSend(persist, setGift);
+  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const pkg = usePackage(gift);
   const unsaved =
     gift?.status === "sent" && JSON.stringify(normalizeTree(gift.payload)) !== JSON.stringify(doc);
   const sent = gift?.status === "sent";
@@ -204,13 +206,16 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                 {!sent && (
                   <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
                 )}
-                <button
-                  className="btn btn-primary w-full"
-                  disabled={!valid || !!gift?.opened_at}
-                  onClick={send}
-                >
-                  {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ฟรี · 24 ชม."}
-                </button>
+                <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={!valid} />
+                {!pkg.needsPayment && (
+                  <button
+                    className="btn btn-primary w-full"
+                    disabled={!valid || !!gift?.opened_at}
+                    onClick={send}
+                  >
+                    {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : `สร้างลิงก์ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
+                  </button>
+                )}
                 {error && <p role="alert">{error}</p>}
                 {sent && gift && (
                   <>

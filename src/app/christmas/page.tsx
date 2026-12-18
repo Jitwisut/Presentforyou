@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ChristmasBuilder from "@/components/christmas/ChristmasBuilder";
 
-export const metadata = { title: "ต้นคริสต์มาสซ่อนคำอวยพร — presentforyou" };
+export const metadata = { title: "ต้นคริสต์มาสซ่อนคำอวยพร — presentmellow" };
 
 export default async function ChristmasPage({
   searchParams,

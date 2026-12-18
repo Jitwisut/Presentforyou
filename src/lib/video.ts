@@ -10,8 +10,8 @@ export function drawVideoCredit(ctx: CanvasRenderingContext2D) {
   ctx.strokeStyle = "rgba(32,20,34,0.78)";
   ctx.fillStyle = "white";
   const y = height - size * 1.6;
-  ctx.strokeText("presentforyou", width / 2, y);
-  ctx.fillText("presentforyou", width / 2, y);
+  ctx.strokeText("presentmellow", width / 2, y);
+  ctx.fillText("presentmellow", width / 2, y);
   ctx.restore();
 }
 

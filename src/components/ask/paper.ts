@@ -807,7 +807,7 @@ export function coverTexture(doc: AskDoc) {
   ctx.fillStyle = cv.ink;
   ctx.globalAlpha = 0.75;
   ctx.textAlign = "center";
-  ctx.fillText("presentforyou", W / 2, H - 80);
+  ctx.fillText("presentmellow", W / 2, H - 80);
   ctx.globalAlpha = 1;
   return finish(c);
 }

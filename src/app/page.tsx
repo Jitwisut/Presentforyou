@@ -1,7 +1,5 @@
-import { DOLL_PLANS } from "@/lib/dollPlans";
-import { ASK_PLANS } from "@/lib/askPlans";
+import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import GlobeIcon from "@/components/globe/Icon";
-import { globePlan } from "@/lib/globe";
 import Tree from "@/components/christmas/Tree";
 import Image from "next/image";
 import Link from "next/link";
@@ -24,14 +22,14 @@ const PERKS = [
   { t: "ตั้งเวลาส่งได้", d: "ให้ของขวัญเปิดได้ตอนเที่ยงคืนวันเกิดพอดี ก่อนเวลาจะเห็นนับถอยหลัง", c: "bg-butter" },
   { t: "ชวนเพื่อนช่วยกันทำ", d: "ส่งลิงก์ให้แก๊ง แต่ละคนใส่ดอกไม้หนึ่งดอกพร้อมข้อความของตัวเอง", c: "bg-mint" },
   { t: "เซฟเป็นรูป/วิดีโอ", d: "บันทึกช่อดอกไม้เป็นรูปหรือคลิปหมุน 360° ลง IG Story ได้เลย", c: "bg-lilac" },
-  { t: "ลิงก์ฟรีอยู่ได้ 24 ชั่วโมง", d: "ไม่ใช่แค่ชั่วโมงเดียว ผู้รับเปิดดูได้ทั้งวันแบบไม่ต้องรีบ", c: "bg-sky" },
+  { t: "เลือกอายุลิงก์ได้", d: "เริ่มต้นฟรี 1 ชั่วโมง หรือเลือกแพ็กเกจให้ผู้รับเปิดดูได้นานถึง 15 และ 30 วัน", c: "bg-sky" },
   { t: "เปิดได้ใน LINE", d: "ไม่ต้องโหลดแอป ไม่ต้องสมัคร เปิดลิงก์หรือสแกน QR ก็เห็นเลย", c: "bg-peach" },
 ];
 
 const FAQ = [
-  ["ต้องสมัครสมาชิกไหม", "ไม่ต้อง ทั้งคนส่งและคนรับ ระบบจะจำของขวัญของคุณไว้ในเครื่องนี้ให้อัตโนมัติ ดูได้ที่หน้า \"ของขวัญของฉัน\""],
-  ["ลิงก์เปิดได้นานแค่ไหน", "ลิงก์ฟรีเปิดได้ 24 ชั่วโมง นับจากเวลาที่ของขวัญเริ่มเปิดได้ (ถ้าตั้งเวลาส่ง จะนับจากเวลานั้น) หนังสือบอกรักมีตัวเลือก 7 วัน 15 วัน และ 30 วัน ส่วนตุ๊กตาถักมีตัวเลือก 7 และ 15 วัน"],
-  ["ส่งไปแล้วแก้ได้ไหม", "แก้ได้ที่ลิงก์เดิมจนกว่าผู้รับจะเปิดดู"],
+  ["ต้องสมัครสมาชิกไหม", "ไม่จำเป็น สามารถใช้งานได้ทั้งแบบฟรี และแบบสมัครสมาชิก ซึ่งแบบสมาชิกจะมีอะไรให้ใช้งานมากกว่า"],
+  ["ลิงก์เปิดได้นานแค่ไหน", "แบบฟรี 1 ชม. แบบสมาชิกมีทั้ง 7 วัน และ 30 วัน"],
+  ["ส่งไปแล้วแก้ไขได้ไหม", "สามารถแก้ไขได้ตลอดเวลา กรณีที่ผู้รับไม่เปิดลิงก์"],
   ["ช่วยกันทำหลายคนยังไง", "ตอนจัดช่อ เปิดโหมด \"ชวนเพื่อนช่วยกัน\" แล้วส่งลิงก์ชวนให้เพื่อน แต่ละคนเลือกดอกไม้และเขียนข้อความของตัวเองได้ ผู้รับจะเห็นว่าดอกไหนมาจากใคร"],
   ["ตั้งเวลาส่งทำงานยังไง", "เลือกวันเวลาที่ต้องการ ถ้าผู้รับเปิดลิงก์ก่อนเวลา จะเห็นนับถอยหลังแทน ของขวัญจะเปิดได้เมื่อถึงเวลาตามนาฬิกาของเซิร์ฟเวอร์"],
 ];
@@ -50,12 +48,12 @@ export default function Home() {
             <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl md:text-5xl lg:text-6xl">
               ส่งความรู้สึก<br />
               <span className="relative inline-block">
-                <span className="relative z-10">ผ่านลิงก์เดียว</span>
+                <span className="relative z-10">ผ่านจินตนาการ</span>
                 <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
               </span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-ink-soft">
-              จัดช่อดอกไม้ 3D ด้วยตัวเอง ใส่การ์ด รูป และเสียงของคุณ แล้วส่งเป็นลิงก์หรือ QR ผู้รับเปิดได้ทันที และตอบกลับหาคุณได้ด้วย
+              ออกแบบของขวัญให้คนที่คุณรัก หรือคนที่คุณห่วงใย ด้วยดอกไม้ การ์ด และของขวัญที่คุณทำขึ้นเองจากความคิดและการออกแบบ
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/christmas" className="btn btn-ghost">แต่งต้นคริสต์มาส</Link>
@@ -69,7 +67,7 @@ export default function Home() {
         </section>
 
         {/* products */}
-        <section className="py-6">
+        <section id="products" className="scroll-mt-20 py-6">
           <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">เลือกของขวัญที่อยากทำ</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {PRODUCTS.map(({ href, title, desc, Doodle, bg, ready, ...rest }, i) => {
@@ -126,9 +124,9 @@ export default function Home() {
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ทำยังไง</h2>
           <ol className="grid gap-4 sm:grid-cols-3">
             {[
-              ["จัดช่อ", "เลือกกระดาษห่อ ดอกไม้ และสี ลากแต่ละดอกไปวางตรงไหนก็ได้"],
-              ["ใส่ความรู้สึก", "เขียนการ์ด แนบรูป อัดเสียง หรือชวนเพื่อนมาใส่ดอกไม้ด้วยกัน"],
-              ["ส่ง", "ส่งลิงก์ หรือ QR ส่งทันทีหรือตั้งเวลาไว้ แล้วรอดูเขาตอบกลับ"],
+              ["เลือกของขวัญ", "เลือกสิ่งที่อยากจะทำให้คนพิเศษ ไม่ว่าจะเป็นดอกไม้ การ์ด หรืออะไรก็ตาม"],
+              ["ใส่ความรู้สึก", "ด้วยการใส่เพลง ข้อความ ตกแต่งด้วยตนเอง"],
+              ["ส่งให้ผู้รับ", "ส่งลิงก์ QR หรือรูป และวิดีโอที่เซฟมาจากเราได้เลย"],
             ].map(([t, d], i) => (
               <li key={t} className="sticker-sm bg-white p-5">
                 <span className="font-display grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-butter text-lg font-bold">{i + 1}</span>
@@ -140,28 +138,27 @@ export default function Home() {
         </section>
 
         {/* pricing */}
-        <section className="py-12">
+        <section id="pricing" className="scroll-mt-20 py-12">
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
-          <p className="mb-4 text-sm">ต้นคริสต์มาสส่งฟรี · ลูกแก้วหิมะและแพ็กพิเศษคิดราคาต่อของขวัญ ผู้รับเปิดฟรี</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Link href="/snowglobe" className="sticker bg-sky p-5"><h3 className="font-display text-xl font-bold">{globePlan.name} · {globePlan.price} ฿</h3><p className="mt-1 text-sm">{globePlan.duration} · ลองแต่งและใส่รูปได้ฟรี</p></Link>
-            {Object.values(DOLL_PLANS).map(item => (
-              <Link key={item.name} href="/crochet" className="sticker bg-white p-5">
-                <h3 className="font-display text-xl font-bold">{item.name} · {item.price} ฿</h3>
-                <p className="mt-1 text-sm">{item.duration} · เลือกได้จากสัตว์ทั้ง 30 แบบ</p>
-              </Link>
-            ))}
-            {Object.values(ASK_PLANS).map(item => (
-              <Link key={item.name} href="/ask" className={`sticker p-5 ${item.price ? "bg-white" : "bg-mint"}`}>
-                <h3 className="font-display text-xl font-bold">{item.name} · {item.price ? item.price + " ฿" : "ฟรี"}</h3>
-                <p className="mt-1 text-sm">{item.duration} · {item.details}</p>
-              </Link>
-            ))}
+          <p className="mb-4 text-sm">แต่งฟรีได้ทุกชิ้น เลือกแพ็กเกจตอนส่ง จ่ายครั้งเดียวต่อของขวัญ ผู้รับเปิดดูฟรี</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {PACKAGE_IDS.map((id) => {
+              const item = PACKAGES[id];
+              return (
+                <div key={id} className={`sticker flex flex-col p-5 ${item.bg}`}>
+                  <h3 className="font-display text-xl font-bold">{item.name} · {item.price ? `${item.price} ฿` : "ฟรี"}</h3>
+                  <p className="mt-1 text-sm font-bold">ลิงก์เปิดได้ {item.duration}</p>
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {item.perks.map((t) => <li key={t}>• {t}</li>)}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         </section>
 
         {/* faq */}
-        <section className="py-6">
+        <section id="faq" className="scroll-mt-20 py-6">
           <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">คำถามที่พบบ่อย</h2>
           <div className="space-y-3">
             {FAQ.map(([q, a]) => (
@@ -178,7 +175,7 @@ export default function Home() {
       </main>
       <footer className="border-t-2 border-dashed border-ink/30 flex flex-col items-center gap-2 py-6 text-center text-sm text-ink-soft">
         <LogoFull width={120} />
-        presentforyou · ทำด้วยใจ ส่งด้วยลิงก์
+        presentmellow · ทำด้วยใจ ส่งด้วยลิงก์
       </footer>
     </>
   );

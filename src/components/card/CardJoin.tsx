@@ -33,7 +33,7 @@ export default function CardJoin({ token, group }: { token: string; group: Group
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center">
-        <LogoMark size={28} /><span className="font-display font-bold">presentforyou</span>
+        <LogoMark size={28} /><span className="font-display font-bold">presentmellow</span>
       </Link>
       <div className="text-center">
         <LetterDoodle className="mx-auto h-28 w-28" />

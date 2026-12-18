@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
+import { paidPackage } from "@/lib/packages";
 import Header from "@/components/Header";
 import { currentUserId, supabase } from "@/lib/supabase";
 import { giftStatus, giftUrl, type GiftRow } from "@/lib/gifts";
@@ -86,11 +87,11 @@ export default function MyGifts() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
-                      {TYPE_TH[g.type] ?? "ของขวัญ"}{isDollPlan(g.doll_plan) && ` · ${DOLL_PLANS[g.doll_plan].name}`}{g.ask_plan && g.ask_plan !== "free" && ` · ${ASK_PLANS[g.ask_plan].name}`}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
+                      {TYPE_TH[g.type] ?? "ของขวัญ"}{g.package && g.package !== "starter" && ` · ${paidPackage(g)!.name}`}{isDollPlan(g.doll_plan) && ` · ${DOLL_PLANS[g.doll_plan].name}`}{g.ask_plan && g.ask_plan !== "free" && ` · ${ASK_PLANS[g.ask_plan].name}`}{g.recipient_name ? ` ถึง ${g.recipient_name}` : ""}
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-ink">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
-                      {g.type === "card" ? (g.contributions.length ? `เพื่อนเซ็นแล้ว ${g.contributions.length} คน` : "การ์ด 3 หน้า") : g.type === "snowglobe" ? (g.tier === "days_7" ? "ชำระแล้ว · 7 วัน" : "รอชำระเงิน") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
+                      {g.type === "card" ? (g.contributions.length ? `เพื่อนเซ็นแล้ว ${g.contributions.length} คน` : "การ์ด 3 หน้า") : g.type === "snowglobe" ? (g.tier !== "free" ? `ชำระแล้ว · ${paidPackage(g)?.duration ?? ""}` : "รอชำระเงิน") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
                         ? `${normalizeAsk(g.payload as unknown as AskDoc).pages.length} หน้า · “${normalizeAsk(g.payload as unknown as AskDoc).question.text || "คำถาม"}”`
                         : g.type === "photobooth"
                         ? `${(g.payload as unknown as { slots?: { photo: string | null }[] }).slots?.filter((s) => s.photo).length ?? 0} รูป${g.contributions.length ? ` + เพื่อน ${g.contributions.length} รูป` : ""}`

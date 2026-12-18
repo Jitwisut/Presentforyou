@@ -1,0 +1,42 @@
+/**
+ * The three packages every gift can be sent with. A package is bought once per gift:
+ * Starter is free (the link lives 1 hour), Lover and Forever are paid through the same PromptPay checkout.
+ * Legacy paid gifts (the old per-product plans) keep their own tier and are shown as "แพ็กเกจเดิม".
+ */
+export type PackageId = "starter" | "lover" | "forever";
+export type PaidPackage = Exclude<PackageId, "starter">;
+
+export const PACKAGES = {
+  starter: {
+    name: "Starter", price: 0, duration: "1 ชั่วโมง",
+    perks: ["แต่งและส่งฟรีทุกชนิด", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้"],
+    bg: "bg-white",
+  },
+  lover: {
+    name: "Lover", price: 39, duration: "15 วัน",
+    perks: ["ลิงก์เปิดได้ 15 วัน", "ทำลูกแก้วหิมะ 3D ได้", "ฟีเจอร์อื่นเท่า Starter"],
+    bg: "bg-pink",
+  },
+  forever: {
+    name: "Forever", price: 59, duration: "30 วัน",
+    perks: ["ลิงก์เปิดได้ 30 วัน", "ทำได้ทุกอย่างทุกชนิด", "ตุ๊กตาถัก 30 แบบ + ตุ๊กตาคู่ และหนังสือบอกรักครบทุกของแถม"],
+    bg: "bg-butter",
+  },
+} as const;
+
+export const PACKAGE_IDS = ["starter", "lover", "forever"] as const;
+export const isPaidPackage = (v: unknown): v is PaidPackage => v === "lover" || v === "forever";
+
+/** DB order ids. 'forever' alone is already a legacy 79-baht book order, so packages use their own ids. */
+export const orderPlan = (p: PaidPackage) => (p === "lover" ? "pkg_lover" : "pkg_forever") as "pkg_lover" | "pkg_forever";
+export const PACKAGE_ORDERS = { pkg_lover: { name: "Lover", price: 39 }, pkg_forever: { name: "Forever", price: 59 } } as const;
+
+const LEGACY_DURATION: Record<string, string> = { days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี" };
+
+/** What the sender already paid for on this gift, or null while it is still Starter. */
+export function paidPackage(g: { package?: PackageId; tier?: string } | null | undefined): { name: string; duration: string } | null {
+  if (!g) return null;
+  if (g.package && g.package !== "starter") return PACKAGES[g.package];
+  if (g.tier && g.tier !== "free") return { name: "แพ็กเกจเดิม", duration: LEGACY_DURATION[g.tier] ?? "" };
+  return null;
+}

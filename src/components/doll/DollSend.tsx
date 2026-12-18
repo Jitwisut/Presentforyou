@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import type { DollSceneHandle } from "./DollScene";
-import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
+import PlanSection, { usePackage } from "../PlanSection";
 import type { DollDoc } from "@/lib/doll";
 import { friendDolls, type FriendDoll } from "./friends";
 import { giftUrl, joinUrl, ownerContributions, type GiftRow } from "@/lib/gifts";
@@ -27,7 +27,7 @@ interface Props {
 
 export default function DollSend({ preview, setPreview, doc, gift, setGift, persist, reset, scene }: Props) {
   const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
-  const duration = isDollPlan(gift?.doll_plan) ? DOLL_PLANS[gift.doll_plan].duration : "ฟรี 24 ชม.";
+  const pkg = usePackage(gift);
   const [friends, setFriends] = useState<FriendDoll[]>([]);
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
@@ -43,12 +43,12 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("ยังถักไม่เสร็จ");
-    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `ถักให้ ${doc.card.to}` : "")), "presentforyou-doll.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `ถักให้ ${doc.card.to}` : "")), "presentmellow-doll.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);
     if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
-    await shareOrDownload(v.blob, `presentforyou-doll.${v.ext}`);
+    await shareOrDownload(v.blob, `presentmellow-doll.${v.ext}`);
   });
 
   return (
@@ -83,11 +83,13 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
         </div>
       )}
 
+      <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} />
+
       {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} groupHint={gift?.group_mode ? "เพื่อนยังมาร่วมได้จนถึงเวลานั้น" : undefined} />}
 
-      {!sent && (
+      {!sent && !pkg.needsPayment && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy} onClick={send}>
-          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${duration})`}
+          {busy === "send" ? "กำลังส่ง…" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
         </button>
       )}
 

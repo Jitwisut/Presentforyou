@@ -1,4 +1,4 @@
-// Original instrumental loops composed and synthesized for presentforyou.
+// Original instrumental loops composed and synthesized for presentmellow.
 // Only these local recordings can be selected or played, including in old gifts.
 export const tracks = [
   { id: "pfy:petals", title: "กลีบดอกไม้", src: "/music/petals.mp3" },

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Showcase from "@/components/cake/Showcase";
 
 export const metadata: Metadata = {
-  title: "ตู้โชว์เค้ก — presentforyou",
+  title: "ตู้โชว์เค้ก — presentmellow",
   description: "เค้กที่ทุกคนแต่งเอง แตะดูใกล้ ๆ แล้วกดหัวใจให้ก้อนที่ชอบ",
 };
 

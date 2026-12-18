@@ -1,5 +1,5 @@
 import CardBuilder from "@/components/card/CardBuilder";
-export const metadata = { title: "การ์ดอวยพร 3D — presentforyou" };
+export const metadata = { title: "การ์ดอวยพร 3D — presentmellow" };
 export default async function Page({
   searchParams,
 }: {
