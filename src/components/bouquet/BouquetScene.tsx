@@ -6,9 +6,9 @@ import { OrbitControls } from "@react-three/drei";
 import { memo, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { BouquetPayload, Stem } from "@/lib/bouquet";
-import { Mat, PostFX, SELECT_GLOW, SoftShadow, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
+import { Mat, PostFX, SELECT_GLOW, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
 import {
-  basketGeometry, bowGeometry, exposedStemGeometry, flowerParts, frontWrapGeometry, paperTexture, wrapGeometry,
+  basketGeometry, bowGeometry, exposedStemGeometry, wrappedStemGeometry, flowerParts, frontWrapGeometry, paperTexture, wrapGeometry,
 } from "./geometry";
 import { BOUQUET_RADIUS, LAYOUT, flowerPose, type BouquetLayout } from "./layout";
 
@@ -41,7 +41,7 @@ const Flower = memo(function Flower({
   onDown: (e: ThreeEvent<PointerEvent>, stem: Stem, position: THREE.Vector3) => void;
   onDrag: (e: ThreeEvent<PointerEvent>) => void;
   onEnd: (e: ThreeEvent<PointerEvent>) => void;
-  appearDelay: number;
+  appearDelay: number | null;
 }) {
   const group = useRef<THREE.Group>(null);
   const t0 = useRef<number | null>(null);
@@ -51,15 +51,15 @@ const Flower = memo(function Flower({
 
   const stemGeo = useMemo(() => {
     if (exposed) return exposedStemGeometry(stem, pos, green, layout.tieY, layout.bottomY);
-    const curve = new THREE.LineCurve3(pos, new THREE.Vector3(0, layout.tieY, 0));
-    return new THREE.TubeGeometry(curve, 20, 0.014, 7, false);
+    return wrappedStemGeometry(stem, pos, green, layout.tieY);
   }, [stem, pos, layout, exposed, green]);
   useEffect(() => () => stemGeo.dispose(), [stemGeo]);
 
   useFrame((state) => {
     if (!group.current) return;
     if (t0.current === null) t0.current = state.clock.elapsedTime;
-    const t = Math.min(1, Math.max(0, (state.clock.elapsedTime - t0.current - appearDelay) / 0.6));
+    const t = appearDelay === null ? 1 : Math.min(1, Math.max(0, (state.clock.elapsedTime - t0.current - appearDelay) / 0.6));
+    if (t < 1 || selected) state.invalidate();
     const ease = 1 - Math.pow(1 - t, 3);
     const pop = selected ? 1.12 + Math.sin(state.clock.elapsedTime * 6) * 0.02 : 1;
     group.current.scale.setScalar(stem.scale * scale * ease * pop);
@@ -67,8 +67,8 @@ const Flower = memo(function Flower({
 
   return (
     <>
-      <mesh key={exposed ? "exposed" : "covered"} geometry={stemGeo} raycast={noRaycast}>
-        <Mat color={green ? "#76AE83" : "#7DB98A"} vertexColors={exposed && !green} finish="leaf" />
+      <mesh castShadow receiveShadow key={exposed ? "exposed" : "covered"} geometry={stemGeo} raycast={noRaycast}>
+        <Mat color={green ? "#76AE83" : "#7DB98A"} vertexColors={!exposed || !green} finish="leaf" />
       </mesh>
       <group
         ref={group}
@@ -86,7 +86,7 @@ const Flower = memo(function Flower({
           </mesh>
         )}
         {parts.map((p, i) => (
-          <mesh key={i} geometry={p.geo}>
+          <mesh castShadow receiveShadow key={i} geometry={p.geo}>
             <Mat
               color={p.role === "petal" ? stem.color : p.color ?? stem.color}
               vertexColors
@@ -106,41 +106,46 @@ const BAND_HEIGHT = 0.075;
 function Ribbon({ color, y, top, bottom }: { color: string; y: number; top: number; bottom: number }) {
   return (
     <>
-      <mesh position={[0, y, 0]}>
+      <mesh castShadow receiveShadow position={[0, y, 0]}>
         <cylinderGeometry args={[top, bottom, BAND_HEIGHT, 72, 1, true]} />
         <Mat color={color} finish="satin" side={THREE.DoubleSide} />
       </mesh>
-      <mesh geometry={bowGeometry()} position={[0, y + 0.01, (top + bottom) / 2 + 0.02]}>
+      <mesh castShadow receiveShadow geometry={bowGeometry()} scale={1.5} position={[0, y + 0.01, (top + bottom) / 2 + 0.065]}>
         <Mat color={color} finish="satin" side={THREE.DoubleSide} />
       </mesh>
     </>
   );
 }
 
-function Wrap({ wrap }: { wrap: BouquetPayload["wrap"] }) {
+function Wrap({ wrap, filled }: { wrap: BouquetPayload["wrap"]; filled: boolean }) {
   const { style, paper, pattern, ribbon, size } = wrap;
   const radius = BOUQUET_RADIUS[size];
   const { tieY } = LAYOUT[style];
   if (style === "handTied") return <Ribbon color={ribbon} y={tieY} top={0.115} bottom={0.105} />;
 
   if (style === "bag") {
-    const { body, liner, rim, handle, bowY, bowZ } = basketGeometry(radius);
+    const { body, liner, rim, handle, bowY, bowZ, foliage } = basketGeometry(radius);
     const fiber = "#" + new THREE.Color(paper).lerp(new THREE.Color("#B68A66"), 0.29).getHexString();
     return (
       <>
-        <mesh geometry={body} raycast={noRaycast}>
+        <mesh castShadow receiveShadow geometry={body} raycast={noRaycast}>
           <Mat color={fiber} vertexColors finish="paper" />
         </mesh>
-        <mesh geometry={liner} raycast={noRaycast}>
+        <mesh castShadow receiveShadow geometry={liner} raycast={noRaycast}>
           <Mat color={paper} finish="paper" />
         </mesh>
-        <mesh geometry={rim} raycast={noRaycast}>
+        {filled && (
+          <mesh castShadow receiveShadow geometry={foliage} raycast={noRaycast}>
+            <Mat color="#76A574" vertexColors finish="leaf" />
+          </mesh>
+        )}
+        <mesh castShadow receiveShadow geometry={rim} raycast={noRaycast}>
           <Mat color={fiber} finish="matte" />
         </mesh>
-        <mesh geometry={handle} raycast={noRaycast}>
+        <mesh castShadow receiveShadow geometry={handle} raycast={noRaycast}>
           <Mat color={fiber} vertexColors finish="matte" />
         </mesh>
-        <mesh geometry={bowGeometry()} position={[0, bowY, bowZ]} scale={1.3} raycast={noRaycast}>
+        <mesh castShadow receiveShadow geometry={bowGeometry()} position={[0, bowY, bowZ]} scale={1.3} raycast={noRaycast}>
           <Mat color={ribbon} finish="satin" side={THREE.DoubleSide} />
         </mesh>
       </>
@@ -149,19 +154,24 @@ function Wrap({ wrap }: { wrap: BouquetPayload["wrap"] }) {
 
   const tex = paperTexture(paper, pattern);
   if (style === "cone" || style === "round") {
-    const { outer, liner, bed, bandY, bandR } = wrapGeometry(style, radius);
+    const { outer, liner, bed, foliage, bandY, bandR } = wrapGeometry(style, radius);
     const linerColor = "#" + new THREE.Color(paper).lerp(new THREE.Color("#FFFFFF"), 0.56).getHexString();
     return (
       <>
-        <mesh geometry={outer} raycast={noRaycast}>
-          <Mat map={tex} finish="paper" />
+        <mesh castShadow receiveShadow geometry={outer} raycast={noRaycast}>
+          <Mat map={tex} vertexColors finish="paper" />
         </mesh>
-        <mesh geometry={liner} raycast={noRaycast}>
+        <mesh castShadow receiveShadow geometry={liner} raycast={noRaycast}>
           <Mat color={linerColor} finish="paper" />
         </mesh>
-        <mesh geometry={bed} raycast={noRaycast}>
+        <mesh receiveShadow geometry={bed} raycast={noRaycast}>
           <Mat color={paper} vertexColors finish="paper" />
         </mesh>
+        {filled && (
+          <mesh castShadow receiveShadow geometry={foliage} raycast={noRaycast}>
+            <Mat color="#76A574" vertexColors finish="leaf" />
+          </mesh>
+        )}
         <Ribbon color={ribbon} y={bandY} top={bandR(bandY + BAND_HEIGHT / 2) + 0.024} bottom={bandR(bandY - BAND_HEIGHT / 2) + 0.024} />
       </>
     );
@@ -170,13 +180,13 @@ function Wrap({ wrap }: { wrap: BouquetPayload["wrap"] }) {
   const { outer, liner, folds } = frontWrapGeometry(style, radius);
   return (
     <>
-      <mesh geometry={outer} raycast={noRaycast}>
+      <mesh castShadow receiveShadow geometry={outer} raycast={noRaycast}>
         <Mat color="#E9CCD9" map={tex} vertexColors finish="paper" />
       </mesh>
-      <mesh geometry={liner} raycast={noRaycast}>
+      <mesh castShadow receiveShadow geometry={liner} raycast={noRaycast}>
         <Mat color={paper} vertexColors finish="paper" />
       </mesh>
-      {folds && <mesh geometry={folds} raycast={noRaycast}><Mat map={tex} vertexColors finish="paper" /></mesh>}
+      {folds && <mesh castShadow receiveShadow geometry={folds} raycast={noRaycast}><Mat map={tex} vertexColors finish="paper" /></mesh>}
       <Ribbon color={ribbon} y={tieY} top={0.128} bottom={0.116} />
     </>
   );
@@ -207,9 +217,33 @@ interface FlowerDrag {
   position: THREE.Vector3;
 }
 
-function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRotate, bloomIn, low }: Props & {
-  spin: React.RefObject<{ active: boolean; angle: number }>;
-  low: boolean;
+// The floating bouquet needs only a diffuse footprint. Keep the depth pass for
+// the much more visible shadows between petals and on the wrapping paper.
+function GroundShadow({ y, size, wide }: { y: number; size: number; wide: boolean }) {
+  const geometry = useMemo(() => {
+    const plane = new THREE.PlaneGeometry(1, 1, 32, 32);
+    const points = plane.attributes.position;
+    const colors = new Float32Array(points.count * 4);
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), z = points.getY(i);
+      const r2 = x * x + z * z;
+      const offset = (x - 0.09) ** 2 + (z - 0.06) ** 2;
+      colors.set([1, 1, 1, 0.19 * Math.exp(-72 * r2) + 0.13 * Math.exp(-23 * offset)], i * 4);
+    }
+    plane.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+    return plane;
+  }, []);
+  const width = (wide ? 3.6 : 2.2) * size;
+  return (
+    <mesh geometry={geometry} position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]}
+      scale={[width, width * 0.72, 1]} raycast={noRaycast}>
+      <meshBasicMaterial vertexColors color="#543348" transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
+function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRotate, bloomIn }: Props & {
+  spin: React.RefObject<{ active: boolean; started: number }>;
 }) {
   const { style, size } = bouquet.wrap;
   const layout = LAYOUT[style];
@@ -262,22 +296,21 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     if (target.hasPointerCapture(e.pointerId)) target.releasePointerCapture(e.pointerId);
   };
 
-  /* eslint-disable react-hooks/immutability -- spin is a mutable ref shared with recordSpin */
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     if (!group.current) return;
     if (spin.current.active) {
-      spin.current.angle += dt * ((Math.PI * 2) / 4);
-      group.current.rotation.y = spin.current.angle;
+      state.invalidate();
+      group.current.rotation.y = (performance.now() - spin.current.started) * (Math.PI * 2 / 4000);
     } else if (autoRotate && !drag.current) {
+      state.invalidate();
       group.current.rotation.y += dt * 0.3;
     }
   });
-  /* eslint-enable react-hooks/immutability */
 
   return (
     <group onPointerMissed={() => editable && onSelect?.(null)}>
       <group ref={group} position={[0, 0.05, 0]}>
-        <Wrap key={style} wrap={bouquet.wrap} />
+        <Wrap key={style} wrap={bouquet.wrap} filled={bouquet.stems.length > 0} />
         {bouquet.stems.map((s, i) => (
           <Flower
             key={s.id}
@@ -286,22 +319,22 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
             layout={layout}
             selected={s.id === selectedId}
             editable={!!editable && !s.by}
-            appearDelay={bloomIn ? 0.4 + i * 0.07 : 0}
+            appearDelay={bloomIn ? 0.4 + i * 0.07 : editable ? 0 : null}
             onDown={startDrag}
             onDrag={moveDrag}
             onEnd={endDrag}
           />
         ))}
       </group>
-      {/* the bouquet floats: a wide, very soft shadow rather than a sharp contact one */}
-      <SoftShadow y={layout.bottomY - 0.08} scale={3.7} far={1.2} blur={8} opacity={0.5} low={low} />
+      <GroundShadow y={layout.bottomY - 0.08} size={scale} wide={style === "bag"} />
     </group>
   );
 }
 
 export default function BouquetScene(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const spin = useRef({ active: false, angle: 0 });
+  const spin = useRef({ active: false, started: 0 });
+  const invalidate = useRef<() => void>(null);
   const { low, ref, dpr } = useSceneQuality();
   const { style, size } = props.bouquet.wrap;
   const layout = LAYOUT[style];
@@ -315,7 +348,8 @@ export default function BouquetScene(props: Props) {
         requestAnimationFrame(() => c.toBlob((b) => resolve(b), "image/png"));
       }),
     recordSpin: (seconds = 4) => recordScene(canvasRef.current, seconds, (active) => {
-      spin.current = { active, angle: 0 };
+      spin.current = { active, started: performance.now() };
+      invalidate.current?.();
     }),
   }));
 
@@ -324,17 +358,20 @@ export default function BouquetScene(props: Props) {
       className={props.className}
       ref={ref}
       dpr={dpr}
+      shadows="percentage"
+      frameloop="demand"
       flat
       camera={{ position: [0, 0.9, 5.2], fov: 38 }}
       gl={canvasGl({ fx: !low })}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, invalidate: requestFrame }) => {
+        invalidate.current = requestFrame;
         canvasRef.current = gl.domElement;
       }}
     >
       <color attach="background" args={[props.bouquet.background]} />
       <FitCamera layout={layout} radius={BOUQUET_RADIUS[size]} />
-      <StudioLights />
-      <Bouquet {...props} spin={spin} low={low} />
+      <StudioLights shadowSize={low ? 512 : 1024} />
+      <Bouquet {...props} spin={spin} />
       <OrbitControls
         enabled={!props.selectedId}
         enablePan={false}

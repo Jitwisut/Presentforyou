@@ -92,6 +92,11 @@ export function paintTier(g: THREE.BufferGeometry, doc: CakeDoc, h: number) {
       default:
         c.copy(a);
     }
+    // Shaded base and faint spatula ridges follow the icing around the perimeter.
+    if (!top) {
+      const stroke = Math.sin(33 * t + 0.65 * Math.sin(5 * x + 3 * z));
+      c.multiplyScalar(0.98 + 0.022 * stroke - 0.19 * (1 - t) ** 9);
+    }
     col[i * 3] = c.r;
     col[i * 3 + 1] = c.g;
     col[i * 3 + 2] = c.b;

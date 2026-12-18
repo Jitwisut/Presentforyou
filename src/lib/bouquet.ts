@@ -165,11 +165,12 @@ const SAMPLE_FLOWERS = [
   ["peony", "#F28DB2"], ["daisy", "#FFFFFF"], ["tulip", "#C3A3F7"], ["cosmos", "#E07BD8"],
   ["cosmos", "#FF8FB8"], ["daisy", "#FFF3B0"], ["tulip", "#FF9AB0"], ["peony", "#FFB7C9"],
   ["cosmos", "#E07BD8"], ["babysbreath", "#FFFFFF"], ["eucalyptus", "#9CC9B4"], ["daisy", "#FFE7F0"],
+  ["peony", "#FDA5AB"], ["cosmos", "#FFF3DB"], ["daisy", "#FFFAEE"],
 ] as const;
 
 export function bouquetSample(size: BouquetSize, style: WrapStyle): Stem[] {
   return autoArrange(SAMPLE_FLOWERS.slice(0, SIZE_LIMIT[size]).map(([kind, color], index) => ({
-    id: `sample-${index}`, kind, color, theta: 0, r: 0, lift: 0, scale: 0.9,
+    id: `sample-${index}`, kind, color, theta: 0, r: 0, lift: 0, scale: 1,
   })), style);
 }
 

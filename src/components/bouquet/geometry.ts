@@ -51,7 +51,7 @@ export function merge(list: THREE.BufferGeometry[]) {
 }
 
 function ball(r: number, x = 0, y = 0, z = 0, seg = 12): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.7)));
+  const g = new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * 0.7)));
   g.translate(x, y, z);
   return g;
 }
@@ -174,8 +174,11 @@ function petal(o: PetalOpts): THREE.BufferGeometry {
       const py = c.y - Math.sin(c.a) * z;
       const pz = c.z + Math.cos(c.a) * z;
       pos.push(x, py, pz);
-      const sh = lerp(sb, st, smooth(0, 0.75, v)) * (1 - 0.05 * Math.abs(u));
-      col.push(sh, sh, sh);
+      // Deeper folds receive less light. A thin rim catches more light.
+      const rim = smooth(0.83, 1, Math.max(v, Math.abs(u)));
+      const sh = lerp(sb * 0.74, st, smooth(0, 0.8, v)) * (1 + 0.07 * rim);
+      const vein = 0.025 * Math.cos(10 * u + v * 2 + seed) * (1 - v);
+      col.push(sh + vein, sh * (0.92 + 0.08 * v) + vein, sh * (0.96 + 0.04 * v));
       uv.push(i / su, v);
     }
   }
@@ -207,7 +210,13 @@ function place(g: THREE.BufferGeometry, tilt: number, az: number, offset = 0, y 
 
 function ring(count: number, make: (i: number) => THREE.BufferGeometry, tilt: number, offset = 0, y = 0, azShift = 0, spin = 0) {
   const out: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < count; i++) out.push(place(make(i), tilt, (i / count) * Math.PI * 2 + azShift, offset, y, spin));
+  for (let i = 0; i < count; i++) {
+    const phase = i * GOLDEN + azShift;
+    const g = make(i);
+    const length = 1 + 0.045 * Math.sin(phase);
+    g.scale(1, length, 1);
+    out.push(place(g, tilt + 0.055 * Math.cos(phase), (i / count) * Math.PI * 2 + azShift, offset, y, spin + 0.07 * Math.sin(phase)));
+  }
   return out;
 }
 
@@ -272,12 +281,12 @@ function build(kind: FlowerKind): FlowerPart[] {
     }
     case "peony": {
       const p: THREE.BufferGeometry[] = [];
-      const N = 38;
+      const N = 32;
       for (let i = 0; i < N; i++) {
         const t = i / (N - 1);
         const g = petal({
           w: lerp(0.09, 0.18, t), len: lerp(0.12, 0.22, t), cup: lerp(1.1, 0.6, t), bend: lerp(-0.35, 0.02, t), curl: lerp(0.05, 0.5, t),
-          edgeRoll: lerp(0, 0.3, t), widest: 0.66, base: 0.38, ruffle: lerp(0.12, 0.09, t), ruffleFreq: 3, segU: 12, segV: 10,
+          edgeRoll: lerp(0, 0.3, t), widest: 0.66, base: 0.38, ruffle: lerp(0.12, 0.09, t), ruffleFreq: 3, segU: 10, segV: 9,
           shadeBase: lerp(0.55, 0.7, t), shadeTip: lerp(0.9, 1, t), seed: i * 1.7,
         });
         p.push(place(g, lerp(0.2, 1.42, Math.pow(t, 0.85)), i * GOLDEN, lerp(0.012, 0.07, t), lerp(0.07, -0.02, t), (rnd() - 0.5) * 0.4));
@@ -429,7 +438,7 @@ function build(kind: FlowerKind): FlowerPart[] {
         for (let k = 0; k < 6; k++) {
           const c = tipPt.clone().add(new THREE.Vector3((rnd() - 0.5) * 0.12, (rnd() - 0.3) * 0.08, (rnd() - 0.5) * 0.12));
           twigs.push(stalk([tipPt, c], 0.0025, 3, 4, 0.7));
-          for (let m = 0; m < 4; m++) dots.push(shade(ball(0.011, c.x + (rnd() - 0.5) * 0.018, c.y + (rnd() - 0.5) * 0.014, c.z + (rnd() - 0.5) * 0.018, 7), 0.82 + rnd() * 0.18));
+          for (let m = 0; m < 4; m++) dots.push(shade(ball(0.011, c.x + (rnd() - 0.5) * 0.018, c.y + (rnd() - 0.5) * 0.014, c.z + (rnd() - 0.5) * 0.018, 5), 0.82 + rnd() * 0.18));
         }
       }
       return [
@@ -486,6 +495,36 @@ export function flowerParts(kind: FlowerKind) {
   return parts;
 }
 
+// A cached spray below each bloom fills gaps without adding pick targets or draw calls.
+function leafSpray() {
+  const parts = [0, 1, 2, 3].map(i => {
+    const leaf = petal({ w: 0.117, len: 0.38 + 0.045 * (i % 2), cup: 0.5, curl: 0.48,
+      widest: 0.46, twist: 0.25, tip: "point", segU: 4, segV: 7 });
+    const { uv, color, position } = leaf.attributes;
+    for (let j = 0; j < uv.count; j++) {
+      const v = uv.getY(j), mid = uv.getX(j) === 0.5;
+      const light = (0.32 + 0.56 * v + (mid ? 0.12 : 0)) * (1 - 0.06 * i);
+      color.setXYZ(j, light * 0.72, light, light * 0.77);
+      if (mid) position.setZ(j, position.getZ(j) + 0.018 * Math.sin(Math.PI * v));
+    }
+    leaf.computeVertexNormals();
+    return place(leaf, 0.91 + 0.13 * i, i * 1.61, 0, 0, 0.2);
+  });
+  return merge(parts);
+}
+let spray: THREE.BufferGeometry | undefined;
+
+export function wrappedStemGeometry(stem: Stem, head: THREE.Vector3, green: boolean, tieY: number) {
+  const tie = new THREE.Vector3(0, tieY, 0);
+  const tube = new THREE.TubeGeometry(new THREE.LineCurve3(head, tie), 2, 0.014, 7, false);
+  if (green) return shade(tube, 0.76);
+  const base = head.clone().lerp(tie, Math.min(0.38, 0.155 / head.distanceTo(tie)));
+  const leaves = (spray ??= leafSpray()).clone();
+  const scale = Math.min(stem.scale, 1.15);
+  leaves.scale(scale, scale, scale).rotateY(stem.theta).translate(base.x, base.y, base.z);
+  return merge([shade(tube, 0.68), leaves]);
+}
+
 export function exposedStemGeometry(stem: Stem, head: THREE.Vector3, green: boolean, tieY: number, bottomY: number) {
   // Keep each cut end and leaf position stable while the flower is edited or moved.
   let hash = 0;
@@ -505,7 +544,10 @@ export function exposedStemGeometry(stem: Stem, head: THREE.Vector3, green: bool
   const leafBase = curve.getPointAt(0.52 + t * 0.19);
   place(leaf, 0.98, (x < 0 ? -1 : 1) * (0.9 + t * 0.48));
   leaf.translate(leafBase.x, leafBase.y, leafBase.z);
-  return merge([tube, leaf]);
+  const crown = (spray ??= leafSpray()).clone();
+  const basePoint = curve.getPointAt(0.91);
+  crown.scale(0.82, 0.82, 0.82).rotateY(angle).translate(basePoint.x, basePoint.y, basePoint.z);
+  return merge([tube, leaf, crown]);
 }
 
 /* ================================================================ wrapping paper */
@@ -522,10 +564,11 @@ function pleatedLathe(prof: THREE.Vector2[], segs: number, pleats: number, amp: 
     const a = Math.atan2(x, z);
     // the smoothed profile can overshoot its end points a hair: clamp, or pow() of a negative gives NaN
     const h = Math.min(1, Math.max(0, (y - yMin) / (yMax - yMin)));
-    const s = Math.sin(a * pleats + phase);
+    const s = Math.sin(a * pleats + phase + (1 - h) * 2.8);
     const fold = Math.sign(s) * Math.pow(Math.abs(s), 0.55);
     const rr = r + amp * Math.pow(h, 1.2) * fold;
-    const yy = y + rimLift * Math.pow(h, 8) * (0.5 + 0.5 * fold) - rimTilt * Math.cos(a) * h ** 4;
+    const corner = 1 - Math.abs(Math.sin(3 * a + phase + 0.42));
+    const yy = y + rimLift * h ** 6 * (0.5 + 0.5 * fold + 1.8 * corner) - rimTilt * Math.cos(a) * h ** 4;
     p.setXYZ(i, (x / r) * rr, yy, (z / r) * rr);
   }
   g.computeVertexNormals();
@@ -546,6 +589,7 @@ export interface WrapGeo {
   liner: THREE.BufferGeometry;
   /** crumpled tissue that fills the opening so no bare stems / empty paper shows between the flowers */
   bed: THREE.BufferGeometry;
+  foliage: THREE.BufferGeometry;
   bandY: number;
   bandR: (y: number) => number;
 }
@@ -565,13 +609,36 @@ export function wrapGeometry(style: ClosedWrap, radius: number): WrapGeo {
   const spline = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y)));
   const pts = spline.getPoints(30);
   const pleats = round ? 12 : 6;
-  const rimTilt = round ? 0.06 : 0.23;
+  const rimTilt = round ? 0.08 : 0.29;
   const pleatDepth = round ? 0.06 : 0.045;
-  const outer = pleatedLathe(pts, 120, pleats, pleatDepth, round ? 0.08 : 0.10, 0, rimTilt);
+  const shell = pleatedLathe(pts, 96, pleats, pleatDepth, 0.12, 0, rimTilt);
+  // Overlapping sheets start at the cinch and flare out into asymmetric corners.
+  const sheets: THREE.BufferGeometry[] = [shell];
+  const start = pts.findIndex(p => p.y >= LAYOUT[style].tieY + 0.07);
+  for (let i = 0; i < 7; i++) {
+    const sheet = new THREE.PlaneGeometry(1, 1, 12, pts.length - start - 1);
+    const { position, uv } = sheet.attributes;
+    const colors = new Float32Array(position.count * 3);
+    for (let j = 0; j < position.count; j++) {
+      const u = uv.getX(j), v = uv.getY(j);
+      const q = pts[start + Math.round(v * (pts.length - 1 - start))];
+      const a = (i + 0.15) * Math.PI * 2 / 7 + (u - 0.5) * (0.9 + 0.36 * v) + 0.36 * (1 - v);
+      const crease = Math.abs(u - 0.67);
+      const r = q.x + 0.014 + v * (0.045 + 0.072 * u + 0.06 * crease + 0.016 * Math.sin(u * 11 + i));
+      const y = q.y - rimTilt * Math.cos(a) * v ** 3 + v ** 5 * (0.15 - 0.43 * crease + 0.045 * Math.sin(i * 5));
+      position.setXYZ(j, r * Math.sin(a), y, r * Math.cos(a));
+      uv.setXY(j, (i + u) / 7, v * 0.75);
+      colors.fill(0.68 + 0.32 * u, j * 3, j * 3 + 3);
+    }
+    sheet.computeVertexNormals();
+    sheet.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    sheets.push(sheet);
+  }
+  const outer = merge(sheets);
   // the liner: a lighter sheet just inside, a little taller so it peeks over the rim between the folds
   const top = pts[pts.length - 1].y, mid = lerp(pts[0].y, top, 0.55);
   const linerPts = pts.map((v) => new THREE.Vector2(v.x * 0.935, v.y + 0.06 * smooth(mid, top, v.y)));
-  const liner = pleatedLathe(linerPts, 120, pleats, pleatDepth * 0.9, 0.065, 0, rimTilt);
+  const liner = pleatedLathe(linerPts, 96, pleats, pleatDepth * 0.85, 0.13, 1.45, rimTilt);
   const bandY = LAYOUT[style].tieY;
   // radius of the (smoothed) profile at height y
   const bandR = (y: number) => {
@@ -595,13 +662,37 @@ export function wrapGeometry(style: ClosedWrap, radius: number): WrapGeo {
     const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
     const a = Math.atan2(x, z), rr = Math.hypot(x, z);
     const n = Math.sin(a * 7 + rr * 9) * 0.5 + Math.sin(a * 13 - rr * 17) * 0.3 + Math.sin(a * 3 + rr * 23) * 0.2;
-    bp.setY(i, y - rimTilt * Math.cos(a) * (rr / R) ** 1.3 + n * 0.018 * Math.min(1, rr / 0.2));
+    // Gather the tissue around the stems, tapering creases at the centre and rim.
+    const t = rr / R;
+    const crease = Math.abs(Math.sin(8 * a + 1.4 * n + 2 * t));
+    const lift = (0.09 * crease + 0.045 * n) * Math.sin(Math.PI * t);
+    bp.setY(i, y - rimTilt * Math.cos(a) * t ** 1.3 + lift);
   }
   bed.computeVertexNormals();
-  shade(bed, (x, y, z) => lerp(0.8, 0.95, Math.min(1, Math.hypot(x, z) / R)));
-  const out = { outer, liner, bed, bandY, bandR };
+  shade(bed, (x, y, z) => lerp(0.51, 0.94, Math.min(1, Math.hypot(x, z) / R)));
+  const foliage = rimLeaves(R, rim, rimTilt);
+  const out = { outer, liner, bed, foliage, bandY, bandR };
   wrapCache.set(key, out);
   return out;
+}
+
+function rimLeaves(R: number, rim: number, rimTilt: number) {
+  // One shared wreath of small, curved leaves conceals the stem ends at the rim.
+  return merge(Array.from({ length: 26 }, (_, i) => {
+    const a = i * Math.PI * 2 / 26;
+    const leaf = petal({ w: 0.12, len: 0.34 + 0.06 * Math.sin(i * 7), cup: 0.48,
+      widest: 0.43, tip: "point", twist: 0.45, curl: 0.58, segU: 4, segV: 7 });
+    const r = R * (0.55 + 0.07 * Math.sin(i * 5));
+    const y = rim + 0.05 - rimTilt * Math.cos(a) * 0.68;
+    place(leaf, 0.68 + 0.28 * Math.cos(i * 5), a + 0.48, 0, 0, 0.32);
+    leaf.translate(r * Math.sin(a), y, r * Math.cos(a));
+    const col = leaf.attributes.color;
+    for (let j = 0; j < col.count; j++) {
+      const shade = (0.52 + 0.48 * leaf.attributes.uv.getY(j)) * (0.88 + 0.12 * Math.sin(i));
+      col.setXYZ(j, shade * (i % 2 ? 0.9 : 0.65), shade, shade * (i % 2 ? 0.72 : 1));
+    }
+    return leaf;
+  }));
 }
 
 function buildBasket(radius: number) {
@@ -626,7 +717,8 @@ function buildBasket(radius: number) {
   });
   const handle = stalk(points, 0.044, 48, 8, 1);
   shade(handle, (x, y) => 0.85 + 0.15 * Math.sin((x + y) * 102) ** 2);
-  return { body: merge([woven, foot]), liner, rim, handle, bowZ: opening * 0.68 + 0.03, bowY: top - 0.15 };
+  const foliage = rimLeaves(opening, top - 0.075, 0).scale(1.13, 1, 0.68);
+  return { foliage, body: merge([woven, foot]), liner, rim, handle, bowZ: opening * 0.68 + 0.03, bowY: top - 0.15 };
 }
 
 const basketCache = new Map<number, ReturnType<typeof buildBasket>>();
@@ -699,6 +791,26 @@ function shapedPaper(style: "heart" | "crescent", radius: number, liner: boolean
   return shade(geometry, (x, y) => 0.78 + 0.22 * smooth(-0.3, 1.3, y - 0.1 * x));
 }
 
+/** The two front corners cross below the flowers, gathered under the bow. */
+function crossedPaper(radius: number) {
+  return merge([-1, 1].map(side => {
+    const sheet = new THREE.PlaneGeometry(1, 1, 24, 12);
+    const { position, uv } = sheet.attributes;
+    for (let j = 0; j < position.count; j++) {
+      const u = uv.getX(j), v = uv.getY(j);
+      const angle = -0.52 + 2.17 * u;
+      const fold = Math.sin(u * 13 + v * 2) * 0.028 * v;
+      const width = lerp(0.096, radius * 1.65, v);
+      const top = 0.03 + 0.64 * u - 0.2 * Math.abs(u - 0.72);
+      position.setXYZ(j, side * Math.sin(angle) * width,
+        lerp(LAYOUT.open.tieY, top, v),
+        Math.cos(angle) * (lerp(0.1, 0.5 + side * 0.045, v) + fold));
+    }
+    sheet.computeVertexNormals();
+    return shade(sheet, (x, y) => 0.72 + 0.28 * smooth(-0.6, 0.6, y + side * x * 0.4));
+  }));
+}
+
 const frontWrapCache = new Map<string, { outer: THREE.BufferGeometry; liner: THREE.BufferGeometry; folds?: THREE.BufferGeometry }>();
 export function frontWrapGeometry(style: FrontPaper, radius: number) {
   const key = style + radius;
@@ -706,7 +818,7 @@ export function frontWrapGeometry(style: FrontPaper, radius: number) {
   if (!geometry) {
     geometry = style === "heart" || style === "crescent"
       ? { outer: shapedPaper(style, radius, false), liner: shapedPaper(style, radius, true), folds: openPaperSheet(style, radius * 0.67, false) }
-      : { outer: openPaperSheet(style, radius, false), liner: openPaperSheet(style, radius, true) };
+      : { outer: openPaperSheet(style, radius, false), liner: openPaperSheet(style, radius, true), folds: style === "open" ? crossedPaper(radius) : undefined };
     frontWrapCache.set(key, geometry);
   }
   return geometry;

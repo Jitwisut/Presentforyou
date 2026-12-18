@@ -50,11 +50,11 @@ function DollMat({ kind }: { kind: MatKind }) {
   switch (kind) {
     case "yarn":
       // double sided: while it is being knitted you look into the open (hollow) top, like real amigurumi
-      return <meshPhysicalMaterial {...common} map={tex.map} normalMap={tex.normal} normalScale={[1, 1]} roughness={0.9} sheen={0.4} sheenRoughness={0.8} sheenColor="#ffffff" side={THREE.DoubleSide} />;
+      return <meshPhysicalMaterial {...common} map={tex.map} normalMap={tex.normal} normalScale={[0.88, 0.88]} roughness={0.92} sheen={0.56} sheenRoughness={0.72} sheenColor="#ffffff" side={THREE.DoubleSide} />;
     case "felt":
       return <meshPhysicalMaterial {...common} roughness={0.95} sheen={0.5} sheenRoughness={0.9} sheenColor="#ffffff" />;
     case "gloss":
-      return <meshPhysicalMaterial {...common} roughness={0.12} clearcoat={1} clearcoatRoughness={0.05} />;
+      return <meshPhysicalMaterial {...common} roughness={0.19} clearcoat={0.92} clearcoatRoughness={0.09} />;
     case "metal":
       return <meshPhysicalMaterial {...common} metalness={0.85} roughness={0.28} clearcoat={0.4} clearcoatRoughness={0.2} />;
     case "satin":

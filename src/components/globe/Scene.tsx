@@ -13,7 +13,7 @@ const puffGeometry = new T.SphereGeometry(1, 32, 20);
 function Puff({ at, size, color = "#fffaff" }: { at: Point; size: Point; color?: string }) {
   return (
     <mesh geometry={puffGeometry} position={at} scale={size}>
-      <meshStandardMaterial color={color} roughness={0.47} />
+      <meshStandardMaterial color={color} roughness={color === "#2b1e35" ? 0.18 : 0.76} />
     </mesh>
   );
 }
@@ -185,8 +185,8 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
   });
   return (
     <>
-      <hemisphereLight args={["#fff7ee", "#9fbcdf", 1.42]} />
-      <directionalLight position={[-3, 5, 4]} intensity={2.05} />
+      <hemisphereLight args={["#fff7ee", "#9fbcdf", 1.24]} />
+      <directionalLight position={[-3, 5, 4]} intensity={2.45} color="#fff1dc" />
       <directionalLight position={[3, 1, -3]} color="#e3ffff" intensity={2.2} />
       <group ref={group}>
         <Puff at={[0, -0.681, 0]} size={[0.79, 0.187, 0.76]} color="#ebf6ff" />
@@ -243,7 +243,7 @@ function Village({ doc, angle, burst, reduced }: Controls & { doc: GlobeDoc }) {
             {[-1, 1].map((s) => (
               <mesh key={s} position={[s * 0.041, 0.135, 0]} rotation-z={s * 0.45}>
                 <torusGeometry args={[0.036, 0.011, 6, 14]} />
-                <meshStandardMaterial color="#ffdb80" />
+                <meshStandardMaterial color="#ffdb80" metalness={0.34} roughness={0.3} />
               </mesh>
             ))}
           </group>

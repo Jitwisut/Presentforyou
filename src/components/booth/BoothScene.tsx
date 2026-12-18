@@ -42,9 +42,17 @@ function Curtain({ color }: { color: string }) {
   const pivot = useRef<THREE.Group>(null);
   // The pleats are fixed. Only sway the fabric around the rod, not every vertex.
   const geo = useMemo(() => {
-    const plane = new THREE.PlaneGeometry(0.95, 1.75, 72, 1);
+    const plane = new THREE.PlaneGeometry(0.95, 1.75, 64, 7);
     const pos = plane.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 34) * 0.026);
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      const fall = 0.5 - y / 1.75;
+      const wave = Math.sin(x * 34 + fall * Math.sin(x * 11));
+      pos.setXYZ(i, x, y + 0.02 * fall ** 4 * wave, wave * (0.018 + 0.019 * fall));
+      colors.fill(0.85 + 0.15 * wave - 0.15 * (1 - fall) ** 6, i * 3, i * 3 + 3);
+    }
+    plane.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     plane.computeVertexNormals();
     return plane;
   }, []);
@@ -55,7 +63,7 @@ function Curtain({ color }: { color: string }) {
   return (
     <group ref={pivot} position={[-0.3, 0.975, BD / 2 + 0.05]}>
       <mesh geometry={geo} position={[0, -0.875, 0]}>
-        <Mat color={color} finish="satin" side={THREE.DoubleSide} />
+        <Mat color={color} vertexColors finish="satin" side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
