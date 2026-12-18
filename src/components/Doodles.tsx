@@ -11,7 +11,7 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 
 export function LogoWord({ height = 24, className }: { height?: number; className?: string }) {
   // the "presentmellow" lettering cut from the logo (600x97)
-  return <Image loading="eager" src="/logo-word.png" alt="presentmellow" width={Math.round(height * 6.18)} height={height} className={className} style={{ height, width: "auto" }} />;
+  return <Image loading="eager" src="/logo-word.png" alt="presentmellow" width={Math.round(height * 6.18)} height={height} className={className} />;
 }
 
 export function LogoFull({ width = 160, className }: { width?: number; className?: string }) {

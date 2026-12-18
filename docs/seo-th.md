@@ -1,6 +1,18 @@
 # presentmellow · รายงาน SEO, AEO และ GEO ภาษาไทย
 
-ตรวจจากโค้ดสาขา `feat/greeting-card` และ production build ในเครื่อง 18 ธันวาคม 2026 (UTC) ขอบเขตคือหน้าเว็บภาษาไทยสำหรับทุกกลุ่มผู้รับ ขณะตรวจยังไม่มีโดเมนหลักที่ยืนยัน จึงไม่ได้ทดสอบสถานะการจัดทำดัชนี อันดับ หรือยอดคลิกของเว็บจริง
+## ผลตรวจ https://www.presentmellow.com วันที่ 18 ธันวาคม 2026 (UTC)
+
+โดเมนไม่มี www ตอบ 308 ไปยัง www หน้าสาธารณะ 19 หน้าใน llms.txt ตอบ 200 มี title, description, H1 และแท็กยืนยัน Google แต่ไม่พบ canonical และ og:image ทั้ง 19 หน้า ส่วน sitemap.xml ไม่มี URL และ robots.txt ไม่มีบรรทัด Sitemap ตรวจ /my และ /bouquet?edit=test พบ noindex ตามที่ต้องการ
+
+รุ่นแก้ไขในเครื่องมี 20 หน้า รวม /jar ที่ยังตอบ 404 บนเว็บจริง ตรวจด้วย scripts/seo-check.mjs ครอบคลุม 9 เครื่องมือ 24 คำถาม และการเข้าถึงทุกหน้าจากหน้าแรก โดยตรวจลิงก์ใน HTML ก่อนรัน JavaScript
+
+- หน้าแรกเน้น “ส่งของขวัญออนไลน์” และการแชร์ผ่าน LINE ส่วน /bouquet เน้น “ส่งดอกไม้ออนไลน์” แบบช่อดิจิทัล 3D ทั้งสองหน้ามีคำหลักใน title, description และ H1
+- หลังเผยแพร่ ใช้คำสั่ง `node scripts/seo-check.mjs https://www.presentmellow.com` ตรวจรุ่นที่รวม /jar แล้วส่ง `https://www.presentmellow.com/sitemap.xml` ไปยัง Search Console ตรวจ URL หน้าแรกและ /bouquet ด้วย URL Inspection
+- บันทึกวันเผยแพร่และเปรียบเทียบช่วง 28 วันก่อนและหลังในรายงานประสิทธิภาพ เลือกประเทศไทย แยกตามหน้าและคำค้น ใช้ regex `ส่ง(ของขวัญ|ดอกไม้)\s*(ออนไลน์|online)` และดูคำใกล้เคียงอย่าง “จัดช่อดอกไม้ออนไลน์” แยกต่างหาก ยังไม่มีข้อมูลอันดับ ปริมาณการค้นหา หรือจำนวนลิงก์จากภายนอกที่ยืนยันได้
+
+## บันทึกการตรวจครั้งแรกก่อนยืนยันโดเมน
+
+ผลตรวจต่อไปนี้อ้างอิงโค้ด 19 หน้าก่อนเพิ่ม /jar
 
 ## 1. ไฟล์ที่เกี่ยวข้อง
 
@@ -60,10 +72,10 @@
 
 ## 3. TODO_SEO_DATA และขั้นตอนเปิดใช้งาน
 
-1. ตั้ง `SITE_URL` เป็น origin HTTPS ของโดเมนหลักที่ยืนยันแล้ว ไม่มี path หรือ query ทั้งตอน build และตอนรัน แล้ว build ใหม่ ถ้ายังไม่ตั้ง ระบบจะงด canonical, hreflang, URL และภาพแชร์แบบ absolute รวมถึงรายการ sitemap เพื่อไม่ส่งโดเมนผิดออกสู่สาธารณะ
+1. ถ้าไม่ตั้ง `SITE_URL` ระบบจะใช้ `https://www.presentmellow.com` โดยอัตโนมัติ หากตั้งเป็นโดเมนหลักแบบไม่มี www ระบบจะใช้ www ตามการเปลี่ยนเส้นทางจริง เมื่อย้ายโดเมนให้กำหนด origin HTTPS เดียวกันตอน build และตอนรัน แล้ว build ใหม่
 2. เติมชื่อผู้ดำเนินการในหน้าเกี่ยวกับเราและอีเมลสาธารณะกับลิงก์ทางการใน `contact` ของ `src/lib/seo/catalog.ts` เพื่อเปิดส่วนติดต่อและ sameAs ข้อมูลที่ไม่มีจะไม่ถูกเผยแพร่
 3. หน้า /privacy เป็นคู่มือการแชร์เท่านั้น ต้องยืนยันผู้ดูแลข้อมูล ระยะเก็บไฟล์ ผู้ประมวลผล ช่องทางขอใช้สิทธิ และนโยบายฉบับเต็มก่อนประกาศ หากเพิ่มบทความภายหลัง ให้ใช้ผู้เขียนและวันเผยแพร่จริง ไม่สร้างรีวิวหรือผู้เชี่ยวชาญสมมติ
-4. ทดสอบซ้ำด้วย `npm run build` และ `npm run start` จากนั้นเปิดอีกเทอร์มินัลใน environment เดียวกัน รัน `node scripts/seo-check.mjs http://localhost:3000` ตรวจว่า sitemap มี 19 รายการก่อนส่งไปภายนอก เมื่อเปลี่ยนสาระสำคัญ ให้อัปเดตวันที่เฉพาะหน้าผ่านอาร์กิวเมนต์ที่สี่ของ page ใน catalog
+4. ทดสอบซ้ำด้วย `npm run build` และ `npm run start` จากนั้นเปิดอีกเทอร์มินัลใน environment เดียวกัน รัน `node scripts/seo-check.mjs http://localhost:3000` ตรวจว่า sitemap มี 20 รายการก่อนส่งไปภายนอก เมื่อเปลี่ยนสาระสำคัญ ให้อัปเดตวันที่เฉพาะหน้าผ่านอาร์กิวเมนต์ที่สี่ของ page ใน catalog
 5. หลัง deploy ตรวจ /robots.txt, /sitemap.xml, /llms.txt และรูปแชร์จากโดเมนจริง ยืนยันเว็บไซต์แล้วส่ง sitemap ผ่าน [Google Search Console](https://support.google.com/webmasters/answer/7451001?hl=en) และ [Bing Webmaster Tools](https://www.bing.com/webmasters/about) ใช้ [Schema Markup Validator](https://validator.schema.org/) ตรวจชนิดข้อมูลและเช็ก HTML ผ่าน URL Inspection เพิ่มเติม การตรวจ syntax ในเครื่องไม่รับรอง rich results
 6. หากใช้ [IndexNow](https://www.indexnow.org/documentation) ให้สร้างและยืนยันกุญแจบนโฮสต์จริง แล้วแจ้งเฉพาะ URL สาธารณะที่เปลี่ยนแปลง อย่าส่งลิงก์ส่วนตัว เปิดให้บอตเข้าถึงคำสั่ง noindex ของหน้า /my และลิงก์ส่วนตัวตาม [แนวทาง Google](https://developers.google.com/search/docs/crawling-indexing/block-indexing) ตรวจ CDN และ firewall สำหรับ [OAI-SearchBot](https://developers.openai.com/api/docs/bots/) และบอตที่ต้องการรองรับ
 7. ใช้โปรไฟล์จริงของแบรนด์และตัวอย่างของขวัญที่ได้รับอนุญาตเพื่อแนะนำเว็บภายนอก วัด impressions, clicks และ CTR แยกหน้าและคำค้นหลังมีข้อมูล ตรวจ Core Web Vitals จากผู้ใช้จริงอีกครั้ง ไม่มีการรับประกันอันดับหรือการถูกอ้างโดย AI

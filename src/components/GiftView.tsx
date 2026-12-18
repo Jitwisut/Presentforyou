@@ -1,6 +1,7 @@
 "use client";
 
 import { normalizeGlobe, type GlobeDoc } from "@/lib/globe";
+import { normalizeJar, type JarDoc } from "@/lib/jar";
 import { normalizeTree, type TreeDoc } from "@/lib/christmas";
 import { cardSong, normalizeCard, type CardDoc } from "@/lib/card";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import type { GiftPeek } from "@/lib/supabase-server";
 const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
 const CakeReveal = dynamic(() => import("./cake/CakeReveal"), { ssr: false });
 const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
+const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
 const GlobeReveal = dynamic(() => import("./globe/Reveal"), { ssr: false });
 const ChristmasReveal = dynamic(() => import("./christmas/ChristmasReveal"), { ssr: false });
 const CardReveal = dynamic(() => import("./card/CardReveal"), { ssr: false });
@@ -159,6 +161,7 @@ function OpenedGift({ gift, slug, stage, setStage }: {
       />
     );
   }
+  if (gift.type === "jar") return <JarReveal doc={normalizeJar(gift.payload as Partial<JarDoc>)} slug={slug} serverNow={gift.server_now} />;
   if (gift.type === "snowglobe") return <GlobeReveal doc={normalizeGlobe(gift.payload as GlobeDoc)} slug={slug}/>;
   if (gift.type === "christmas") return <ChristmasReveal doc={normalizeTree(gift.payload as Partial<TreeDoc>)} slug={slug}/>;
   if (gift.type === "card") {
@@ -211,7 +214,7 @@ function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening }: {
     if (lockedUntil && left === 0) onUnlocked();
   }, [left, lockedUntil, onUnlocked]);
 
-  const what = peek.type === "card" ? "การ์ดอวยพร" : peek.type === "snowglobe" ? "ลูกแก้วหิมะ" : peek.type === "christmas" ? "ต้นคริสต์มาส" : peek.type === "photobooth" ? "แถบรูป" : peek.type === "cake" ? "เค้ก" : peek.type === "ask" ? "หนังสือเล่มเล็ก" : "ของขวัญ";
+  const what = peek.type === "card" ? "การ์ดอวยพร" : peek.type === "jar" ? "ขวดโหลจดหมาย" : peek.type === "snowglobe" ? "ลูกแก้วหิมะ" : peek.type === "christmas" ? "ต้นคริสต์มาส" : peek.type === "photobooth" ? "แถบรูป" : peek.type === "cake" ? "เค้ก" : peek.type === "ask" ? "หนังสือเล่มเล็ก" : "ของขวัญ";
   const d = Math.floor(left / 86_400_000), h = Math.floor(left / 3_600_000) % 24, m = Math.floor(left / 60_000) % 60, s = Math.floor(left / 1000) % 60;
   return (
     <div className="pop-in flex max-w-sm flex-col items-center text-center">

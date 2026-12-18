@@ -13,6 +13,7 @@ const PRODUCTS = [
   { href: "/crochet", label: "ตุ๊กตาถัก" },
   { href: "/photobooth", label: "โฟโต้บูธ" },
   { href: "/ask", label: "บอกรัก" },
+  { href: "/jar", label: "ขวดโหลเปิดเมื่อ…" },
   { href: "/snowglobe", label: "ลูกแก้วหิมะ 3D" },
   { href: "/christmas", label: "ต้นคริสต์มาส" },
 ];
@@ -25,9 +26,9 @@ const LINKS = [
 
 function Brand({ compact }: { compact: boolean }) {
   return (
-    <Link href="/" aria-label="presentmellow — หน้าแรก" className="flex shrink-0 items-center gap-2 rounded-xl outline-offset-4">
+    <Link href="/" aria-label="presentmellow — หน้าแรก" className="flex min-w-0 items-center gap-2 rounded-xl outline-offset-4">
       <LogoMark size={compact ? 32 : 46} />
-      <LogoWord height={compact ? 18 : 25} className="min-w-0 shrink" />
+      <LogoWord height={compact ? 18 : 25} className="min-w-0 shrink h-auto" />
     </Link>
   );
 }
@@ -166,7 +167,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
         </nav>
 
         {/* mobile: my gifts + hamburger */}
-        <div className="flex items-center gap-1.5 lg:hidden">
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lilac">
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
               <rect x="3.5" y="9" width="17" height="11" rx="2.5" fill="#ffd9e2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
