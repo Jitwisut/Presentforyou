@@ -1,3 +1,6 @@
+import { Faq, GuideLinks, Plans } from "@/components/seo/Content";
+import { Graph } from "@/components/seo/Graph";
+import { metadataFor } from "@/lib/seo/site";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import GlobeIcon from "@/components/globe/Icon";
 import Tree from "@/components/christmas/Tree";
@@ -8,11 +11,13 @@ import DropGrid from "@/components/DropGrid";
 import StartButton from "@/components/StartButton";
 import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, LogoFull, Sparkle } from "@/components/Doodles";
 
+export const metadata = metadataFor("/");
+
 const PRODUCTS = [
   { href: "/card", img: "card.svg", title: "การ์ดอวยพร 3D", desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D · ฟรี", Doodle: LetterDoodle, bg: "bg-pink", ready: true },
   { href: "/snowglobe", img: "snowglobe.svg", title: "ลูกแก้วหิมะ 3D", desc: "ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · แต่งฟรี ส่ง 39 บาท", Doodle: GlobeIcon, bg: "bg-sky", ready: true },
   { href: "/christmas", title: "ต้นคริสต์มาสซ่อนคำอวยพร", desc: "แต่งต้นไม้แล้วซ่อนคำอวยพร 6 ชิ้น ให้คนรับเปิดไฟทั้งต้นด้วยตัวเอง", Doodle: Tree, bg: "bg-mint", ready: true },
-  { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้ 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
+  { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้และใบไม้รวม 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
   { href: "/cake", img: "cake.webp", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
   { href: "/crochet", img: "crochet.webp", title: "ตุ๊กตาถัก", desc: "สัตว์ถัก 30 แบบ ตั้งชื่อ แต่งตัว เลือกท่า หรือจับคู่ให้เขา บีบแล้วพูดด้วยเสียงคุณ", Doodle: BearDoodle, bg: "bg-peach", ready: true },
   { href: "/photobooth", img: "photobooth.webp", title: "โฟโต้บูธ", desc: "เข้าตู้ 3D ถ่ายแถบรูป ใส่ฟิล์ม สติกเกอร์ ตรายาง ชวนเพื่อนที่อยู่คนละที่มาถ่ายลงแถบเดียวกัน", Doodle: BoothDoodle, bg: "bg-sky", ready: true },
@@ -29,40 +34,41 @@ const PERKS = [
 ];
 
 const FAQ = [
-  ["ต้องสมัครสมาชิกไหม", "ไม่จำเป็น สามารถใช้งานได้ทั้งแบบฟรี และแบบสมัครสมาชิก ซึ่งแบบสมาชิกจะมีอะไรให้ใช้งานมากกว่า"],
-  ["ลิงก์เปิดได้นานแค่ไหน", "แบบฟรี (Starter) 1 ชม. แบบสมาชิกมี Lover 15 วัน และ Forever 30 วัน"],
-  ["ส่งไปแล้วแก้ไขได้ไหม", "สามารถแก้ไขได้ตลอดเวลา กรณีที่ผู้รับไม่เปิดลิงก์"],
+  ["ต้องสมัครสมาชิกไหม", "ไม่ต้องสมัครสมาชิก เลือกแพ็กเกจตอนส่งของขวัญแต่ละชิ้น ผู้รับเปิดดูฟรี"],
+  ["ลิงก์เปิดได้นานแค่ไหน", "Starter เปิดได้ 1 ชั่วโมง Lover 15 วัน และ Forever 30 วัน เริ่มนับเมื่อถึงเวลาเปิดที่กำหนด"],
+  ["ส่งไปแล้วแก้ไขได้ไหม", "แก้ไขจากหน้า “ของขวัญของฉัน” ในเบราว์เซอร์เดิมได้ก่อนผู้รับเปิด เมื่อเปิดแล้วจะเปลี่ยนข้อความในชิ้นนั้นไม่ได้"],
   ["ช่วยกันทำหลายคนยังไง", "ตอนจัดช่อ เปิดโหมด \"ชวนเพื่อนช่วยกัน\" แล้วส่งลิงก์ชวนให้เพื่อน แต่ละคนเลือกดอกไม้และเขียนข้อความของตัวเองได้ ผู้รับจะเห็นว่าดอกไหนมาจากใคร"],
   ["ตั้งเวลาส่งทำงานยังไง", "เลือกวันเวลาที่ต้องการ ถ้าผู้รับเปิดลิงก์ก่อนเวลา จะเห็นนับถอยหลังแทน ของขวัญจะเปิดได้เมื่อถึงเวลาตามนาฬิกาของเซิร์ฟเวอร์"],
-];
+] as const;
 
 export default function Home() {
   return (
     <>
+      <Graph path="/" faq={FAQ} />
       <Header container="max-w-6xl px-4 sm:px-8" />
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
         {/* hero */}
         <section className="grid items-center gap-8 py-8 md:grid-cols-[1.2fr_1fr] md:py-14">
           <div>
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
-              <Sparkle className="h-4 w-4" /> ของขวัญออนไลน์ที่ทำเองกับมือ
+              <Sparkle className="h-4 w-4" /> presentmellow · ของขวัญที่ทำเองกับมือ
             </p>
             <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl md:text-5xl lg:text-6xl">
-              ส่งความรู้สึก<br />
+              ทำของขวัญออนไลน์<br />
               <span className="relative inline-block">
-                <span className="relative z-10">ผ่านจินตนาการ</span>
+                <span className="relative z-10">ส่งให้คนพิเศษ</span>
                 <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
               </span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-ink-soft">
-              ออกแบบของขวัญให้คนที่คุณรัก หรือคนที่คุณห่วงใย ด้วยดอกไม้ การ์ด และของขวัญที่คุณทำขึ้นเองจากความคิดและการออกแบบ
+              เลือกช่อดอกไม้ เค้ก หรือการ์ด 3D ใส่รูปและคำอวยพร แล้วส่งลิงก์หรือ QR ให้แฟน เพื่อน และครอบครัวเปิดผ่านเว็บได้ฟรี
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <StartButton className="btn btn-primary text-lg">เริ่มทำของขวัญ</StartButton>
             </div>
           </div>
           <div className="relative mx-auto w-64 sm:w-80">
-            <BouquetDoodle className="wiggle relative w-full" />
+            <BouquetDoodle hero className="wiggle relative w-full" />
           </div>
         </section>
 
@@ -83,7 +89,7 @@ export default function Home() {
                     <span className="relative mx-auto my-2 block size-40">
                       {/* soft ground shadow + lift on hover give the flat illustration some depth */}
                       <span aria-hidden className="absolute inset-x-6 bottom-0 h-4 rounded-full bg-ink/15 blur-md transition duration-300 group-hover:scale-75 group-hover:bg-ink/10" />
-                      <Image src={`/products/${img}`} alt="" width={640} height={640} unoptimized draggable={false}
+                      <Image src={`/products/${img}`} alt={title} width={640} height={640} unoptimized draggable={false}
                         className="relative size-full object-contain drop-shadow-[0_8px_10px_rgba(59,47,74,0.28)] transition duration-300 ease-out group-hover:-translate-y-2 group-hover:rotate-[-3deg] group-hover:scale-105" />
                     </span>
                   ) : (
@@ -104,8 +110,8 @@ export default function Home() {
 
         {/* perks */}
         <section className="py-12">
-          <h2 className="font-display mb-2 text-2xl font-bold sm:text-3xl">มีอะไรพิเศษกว่า</h2>
-          <p className="mb-6 text-ink-soft">ของขวัญไม่ควรจบแค่การส่ง มันควรเป็นบทสนทนา</p>
+          <h2 className="font-display mb-2 text-2xl font-bold sm:text-3xl">คนรับทำอะไรกับของขวัญได้บ้าง?</h2>
+          <p className="mb-6 text-ink-soft">คนรับเปิดของขวัญผ่านเว็บแล้วเล่นกับสิ่งที่คุณทำไว้ได้ เช่น หมุนช่อดอกไม้ เป่าเทียนบนเค้ก หรือบีบตุ๊กตาฟังเสียงคุณ จากนั้นส่งหัวใจหรือเขียนข้อความตอบกลับให้คุณอ่านได้</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {PERKS.map((p) => (
               <div key={p.t} className="sticker-sm flex gap-3 bg-white p-4">
@@ -121,12 +127,13 @@ export default function Home() {
 
         {/* how */}
         <section className="py-6">
-          <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ทำยังไง</h2>
+          <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ส่งของขวัญออนไลน์อย่างไร?</h2>
+          <p className="mb-5 text-ink-soft">เลือกของขวัญแล้วตกแต่งในเว็บ เมื่อพร้อมให้เลือกแพ็กเกจและเวลาเปิด จากนั้นส่งลิงก์ให้คนรับด้วยตัวเอง ถ้าเปิดลิงก์ก่อนเวลาที่ตั้งไว้ คนรับจะเห็นหน้าจอนับถอยหลัง</p>
           <ol className="grid gap-4 sm:grid-cols-3">
             {[
-              ["เลือกของขวัญ", "เลือกสิ่งที่อยากจะทำให้คนพิเศษ ไม่ว่าจะเป็นดอกไม้ การ์ด หรืออะไรก็ตาม"],
-              ["ใส่ความรู้สึก", "ด้วยการใส่เพลง ข้อความ ตกแต่งด้วยตนเอง"],
-              ["ส่งให้ผู้รับ", "ส่งลิงก์ QR หรือรูป และวิดีโอที่เซฟมาจากเราได้เลย"],
+              ["เลือกของขวัญ", "เลือกเค้กสำหรับวันเกิด หรือการ์ดกลุ่มถ้าอยากให้เพื่อนร่วมเขียน"],
+              ["ใส่ความรู้สึก", "ใส่ชื่อเล่น รูป หรือคำอวยพร แล้วตรวจตัวอย่างก่อนส่ง"],
+              ["ส่งให้ผู้รับ", "คัดลอกลิงก์สำหรับผู้รับไปส่งในแชต หรือให้ผู้รับสแกน QR"],
             ].map(([t, d], i) => (
               <li key={t} className="sticker-sm bg-white p-5">
                 <span className="font-display grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-butter text-lg font-bold">{i + 1}</span>
@@ -139,8 +146,8 @@ export default function Home() {
 
         {/* pricing */}
         <section id="pricing" className="scroll-mt-20 py-12">
-          <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ราคา</h2>
-          <p className="mb-4 text-sm">แต่งฟรีได้ทุกชิ้น เลือกแพ็กเกจตอนส่ง จ่ายครั้งเดียวต่อของขวัญ ผู้รับเปิดดูฟรี</p>
+          <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ส่งของขวัญออนไลน์ราคาเท่าไร?</h2>
+          <p className="mb-4 text-sm">แต่งของขวัญได้ฟรี เลือกแพ็กเกจเมื่อพร้อมส่งและจ่ายครั้งเดียวต่อชิ้น ผู้รับเปิดดูฟรี ถ้าต้องการส่งลูกแก้วหิมะ ให้เลือก Lover หรือ Forever</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {PACKAGE_IDS.map((id) => {
               const item = PACKAGES[id];
@@ -157,23 +164,14 @@ export default function Home() {
           </div>
         </section>
 
-        {/* faq */}
-        <section id="faq" className="scroll-mt-20 py-6">
-          <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">คำถามที่พบบ่อย</h2>
-          <div className="space-y-3">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="sticker-sm group bg-white px-5 py-4">
-                <summary className="cursor-pointer list-none font-bold">
-                  <span className="mr-2 inline-block transition group-open:rotate-45">+</span>
-                  {q}
-                </summary>
-                <p className="mt-2 text-ink-soft">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        <details className="mb-6">
+          <summary className="mb-3 cursor-pointer font-bold underline">ตารางเปรียบเทียบแพ็กเกจทั้ง 3 แบบ</summary>
+          <Plans />
+        </details>
+        <Faq items={FAQ} />
       </main>
       <footer className="border-t-2 border-dashed border-ink/30 flex flex-col items-center gap-2 py-6 text-center text-sm text-ink-soft">
+        <GuideLinks />
         <LogoFull width={120} />
         presentmellow · ทำด้วยใจ ส่งด้วยลิงก์
       </footer>

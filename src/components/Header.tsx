@@ -18,6 +18,7 @@ const PRODUCTS = [
 ];
 
 const LINKS = [
+  { href: "/gifts", label: "ไอเดียของขวัญ" },
   { href: "/#pricing", label: "ราคา" },
   { href: "/#faq", label: "คำถามที่พบบ่อย" },
 ];
@@ -126,7 +127,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
         <Brand compact={false} />
 
         {/* desktop nav */}
-        <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 text-sm font-semibold md:flex">
+        <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 text-sm font-semibold lg:flex">
           <div ref={shopRef} className="relative">
             <button
               type="button"
@@ -165,7 +166,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
         </nav>
 
         {/* mobile: my gifts + hamburger */}
-        <div className="flex items-center gap-1.5 md:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
           <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lilac">
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
               <rect x="3.5" y="9" width="17" height="11" rx="2.5" fill="#ffd9e2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
@@ -193,7 +194,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
       </div>
 
       {menu && (
-        <nav id="mobile-menu" aria-label="เมนูหลัก" className={`mx-auto w-full pb-4 md:hidden ${container}`}>
+        <nav id="mobile-menu" aria-label="เมนูหลัก" className={`mx-auto w-full pb-4 lg:hidden ${container}`}>
           <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">เลือกของขวัญ</p>
           <div className="grid grid-cols-2 gap-2">
             {PRODUCTS.map((p) => (

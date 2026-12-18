@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
 import { Caveat, Chonburi, IBM_Plex_Sans_Thai_Looped, Itim, Mali, Pacifico, Share_Tech_Mono, Sriracha } from "next/font/google";
 import "./globals.css";
 
@@ -12,11 +12,6 @@ const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "
 const pacifico = Pacifico({ variable: "--font-pacifico", subsets: ["latin"], weight: "400", preload: false });
 const mono = Share_Tech_Mono({ variable: "--font-mono", subsets: ["latin"], weight: "400", preload: false });
 
-export const metadata: Metadata = {
-  title: "presentmellow — ของขวัญที่ทำเองกับมือ ส่งเป็นลิงก์",
-  description: "จัดช่อดอกไม้ 3D แต่งเค้ก ถักตุ๊กตา ถ่ายโฟโต้บูธ แล้วส่งเป็นลิงก์หรือ QR ให้คนที่คุณรัก ผู้รับตอบกลับได้ ตั้งเวลาส่งได้ ชวนเพื่อนช่วยกันทำได้",
-};
-
 export const viewport: Viewport = {
   themeColor: "#fff9f4",
   width: "device-width",
@@ -27,7 +22,7 @@ const fontVars = [display, body, itim, sriracha, chonburi, caveat, pacifico, mon
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${fontVars} h-full antialiased`}>
+    <html lang="th-TH" className={`${fontVars} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -1,0 +1,82 @@
+// Run against a production build started with the same SITE_URL.
+import assert from "node:assert/strict";
+
+const base = process.argv[2] ?? "http://localhost:3000";
+const origin = process.env.SITE_URL && new URL(process.env.SITE_URL).origin;
+const get = async (path, code = 200) => {
+  const response = await fetch(new URL(path, base), { redirect: "manual", headers: { "user-agent": "Googlebot" } });
+  assert.equal(response.status, code, path);
+  return { headers: response.headers, body: await response.text() };
+};
+const { body: robots } = await get("/robots.txt");
+const { body: sitemap } = await get("/sitemap.xml");
+const { body: llms } = await get("/llms.txt");
+for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "ClaudeBot", "Applebot"]) {
+  assert.ok(robots.includes("User-Agent: " + agent), agent);
+}
+const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
+const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+assert.equal(routes.length, 19);
+assert.equal(new Set(routes).size, routes.length);
+if (origin) {
+  assert.deepEqual(urls, routes);
+  assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
+  assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, routes.length);
+} else {
+  assert.equal(urls.length, 0);
+  assert.ok(!robots.includes("Sitemap:"));
+}
+const titles = new Set(), descriptions = new Set();
+let questions = 0, editors = 0;
+for (const url of routes) {
+  const path = new URL(url, base).pathname;
+  assert.equal(url, (origin ?? "") + path);
+  assert.doesNotMatch(path, /^\/(?:my|g|join|api|admin)(?:\/|$)/);
+  const { body, headers } = await get(path);
+  const html = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+  assert.equal(headers.has("x-robots-tag"), false, path);
+  assert.doesNotMatch(html, /noindex|TODO_SEO_DATA/);
+  assert.match(html, /<html lang="th-TH"/);
+  for (const tag of ["h1", "main", "title"]) {
+    assert.equal(html.match(new RegExp("<" + tag + "\\b", "g"))?.length, 1, path + " " + tag);
+  }
+  const title = html.match(/<title>(.*?)<\/title>/)?.[1] ?? "";
+  const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
+  assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), path + " title");
+  assert.ok(description.length >= 140 && description.length <= 155 && !descriptions.has(description), path + " description");
+  titles.add(title);
+  descriptions.add(description);
+  assert.ok(html.includes('name="twitter:card"') && html.includes('property="og:title"'), path);
+  if (origin) {
+    assert.ok(html.includes('rel="canonical" href="' + url + '"'), path + " canonical");
+    assert.ok(html.includes('hrefLang="th-TH" href="' + url + '"'), path);
+    assert.ok(html.includes('property="og:url" content="' + url + '"'), path);
+    assert.ok(html.includes('property="og:image" content="' + origin + '/'), path);
+  } else {
+    assert.doesNotMatch(html, /rel="canonical"/);
+  }
+  const scripts = [...body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1, path);
+  const graph = JSON.parse(scripts[0][1])["@graph"];
+  assert.equal(new Set(graph.map(e => e["@id"])).size, graph.length);
+  const page = graph.find(e => e["@id"] === url + "#page");
+  assert.equal(page.name, title);
+  assert.equal(page.description, description);
+  assert.equal(page.mainEntity?.length ?? 0, (html.match(/<summary\b/g) ?? []).length - (path === "/" ? 1 : 0));
+  const printed = html.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+  for (const question of page.mainEntity ?? []) {
+    assert.ok(printed.includes(question.name) && printed.includes(question.acceptedAnswer.text), path);
+    questions++;
+  }
+  const app = graph.find(e => e["@type"] === "WebApplication");
+  if (app) {
+    assert.deepEqual(app.offers.map(o => o.price), path === "/snowglobe" ? [39, 59] : [0, 39, 59]);
+    assert.match((await get(path + "?edit=test")).headers.get("x-robots-tag") ?? "", /noindex/);
+    editors++;
+  }
+}
+assert.equal(editors, 8);
+for (const path of ["/my", "/admin/login"]) assert.match((await get(path)).body, /name="robots" content="noindex/);
+assert.equal((await get("/bouquet/", 308)).headers.get("location"), "/bouquet");
+await get("/gifts/not-a-guide", 404);
+console.log({ pages: routes.length, editors, questions, sitemap: urls.length });

@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
+import ToolPage from "@/components/seo/ToolPage";
+import { metadataFor } from "@/lib/seo/site";
 import DollBuilder from "@/components/doll/DollBuilder";
 
-export const metadata: Metadata = {
-  title: "ถักตุ๊กตา 3D — presentmellow",
-  description: "เลือกตัว สีไหมพรม หน้าตา เสื้อผ้า แล้วส่งให้เขาดูตุ๊กตาถูกถักขึ้นมาทีละแถว บีบแล้วพูดด้วยเสียงคุณ",
-};
+export const metadata = metadataFor("/crochet");
 
 export default async function CrochetPage({ searchParams }: PageProps<"/crochet">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <DollBuilder key={edit ?? "new"} editId={edit} />;
+  return (
+    <ToolPage tool="crochet">
+      <DollBuilder key={edit ?? "new"} editId={edit} />
+    </ToolPage>
+  );
 }

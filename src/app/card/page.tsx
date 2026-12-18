@@ -1,5 +1,7 @@
+import ToolPage from "@/components/seo/ToolPage";
+import { metadataFor } from "@/lib/seo/site";
 import CardBuilder from "@/components/card/CardBuilder";
-export const metadata = { title: "การ์ดอวยพร 3D — presentmellow" };
+export const metadata = metadataFor("/card");
 export default async function Page({
   searchParams,
 }: {
@@ -7,5 +9,9 @@ export default async function Page({
 }) {
   const { edit } = await searchParams;
   const id = typeof edit === "string" ? edit : null;
-  return <CardBuilder key={id ?? "new"} editId={id} />;
+  return (
+    <ToolPage tool="card">
+      <CardBuilder key={id ?? "new"} editId={id} />
+    </ToolPage>
+  );
 }

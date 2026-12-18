@@ -142,8 +142,8 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
   return (
     <>
       <Header compact container="max-w-5xl px-4" />
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-4">
-        <h1 className="text-center font-display text-3xl font-bold">การ์ดอวยพร 3D</h1>
+      <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
+        <h2 className="text-center font-display text-3xl font-bold">การ์ดอวยพร 3D</h2>
         <p className="mb-5 mt-2 text-center text-sm">แต่งฟรี ส่งฟรี · ผู้รับเปิดดูได้ 1 ชั่วโมง หรือเลือกแพ็กเกจเพื่อให้เปิดได้นานขึ้น</p>
         <div className="grid items-start gap-5 md:grid-cols-[minmax(0,380px)_1fr]">
           <div className="space-y-3 md:sticky md:top-4">
@@ -354,7 +354,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
             )}
           </section>
         </div>
-      </main>
+      </section>
     </>
   );
 }

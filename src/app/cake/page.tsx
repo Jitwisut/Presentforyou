@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
+import ToolPage from "@/components/seo/ToolPage";
+import { metadataFor } from "@/lib/seo/site";
 import CakeBuilder from "@/components/cake/CakeBuilder";
 
-export const metadata: Metadata = {
-  title: "แต่งเค้กวันเกิด 3D — presentmellow",
-  description: "แต่งเค้กเอง บีบครีม โรยหน้า ปักเทียน แล้วส่งให้เขาเป่าเทียนผ่านไมค์ได้จริง",
-};
+export const metadata = metadataFor("/cake");
 
 export default async function CakePage({ searchParams }: PageProps<"/cake">) {
   const sp = await searchParams;
   const edit = typeof sp.edit === "string" ? sp.edit : null;
-  return <CakeBuilder key={edit ?? "new"} editId={edit} />;
+  return (
+    <ToolPage tool="cake">
+      <CakeBuilder key={edit ?? "new"} editId={edit} />
+    </ToolPage>
+  );
 }

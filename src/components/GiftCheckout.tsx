@@ -70,7 +70,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled || !enabled} onClick={start}>
         {busy === "order" ? "กำลังสร้าง QR…" : `ชำระด้วย PromptPay · ${product.price} บาท`}
       </button>
-      {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี หรือเลือก Starter เพื่อส่งฟรี</p>}
+      {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง</p>}
       {order && (
         <div className="fixed inset-0 z-[80] overflow-y-auto bg-ink/50 p-3" role="dialog" aria-modal="true" aria-label="ชำระด้วย PromptPay">
           <div className="sticker mx-auto my-3 max-w-sm space-y-3 bg-white p-4 text-center">
