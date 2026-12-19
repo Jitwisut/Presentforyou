@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark, LogoWord } from "./Doodles";
 import { currentUserId, supabase } from "@/lib/supabase";
 import { startGifts } from "@/lib/startGifts";
+import { useAccount } from "@/lib/account";
 
 const PRODUCTS = [
   { href: "/bouquet", label: "ช่อดอกไม้ 3D" },
@@ -30,6 +31,30 @@ function Brand({ compact }: { compact: boolean }) {
     <Link href="/" aria-label="presentmellow — หน้าแรก" className="flex min-w-0 items-center gap-2 rounded-xl outline-offset-4">
       <LogoMark size={compact ? 32 : 46} />
       <LogoWord height={compact ? 18 : 25} className="min-w-0 shrink h-auto" />
+    </Link>
+  );
+}
+
+/** Round account button: a person icon for guests, the first letter of the name once signed in. */
+function AccountButton() {
+  const account = useAccount();
+  if (account === undefined) return <span className="size-10 shrink-0" aria-hidden />;
+  const member = account && !account.guest;
+  return (
+    <Link
+      href={member ? "/account" : "/login"}
+      aria-label={member ? `บัญชีของ ${account.username}` : "เข้าสู่ระบบ"}
+      title={member ? account.username : "เข้าสู่ระบบ"}
+      className={`grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink font-bold ${member ? "bg-pink-deep" : "bg-white hover:bg-lilac"}`}
+    >
+      {member ? (
+        <span aria-hidden>{Array.from(account.username)[0]?.toUpperCase()}</span>
+      ) : (
+        <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+          <circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M4.5 20c.8-4 3.8-5.8 7.5-5.8s6.7 1.8 7.5 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      )}
     </Link>
   );
 }
@@ -109,6 +134,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
             ของขวัญของฉัน
             <Badge n={unread} />
           </Link>
+          <AccountButton />
         </nav>
       </header>
     );
@@ -162,6 +188,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
             ของขวัญของฉัน
             <Badge n={unread} />
           </Link>
+          <span className="ml-1"><AccountButton /></span>
           <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary ml-2 !px-4 !py-2 text-sm">
             เริ่มทำของขวัญ
           </Link>
@@ -169,6 +196,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
 
         {/* mobile: my gifts + hamburger */}
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+          <AccountButton />
           <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lilac">
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
               <rect x="3.5" y="9" width="17" height="11" rx="2.5" fill="#ffd9e2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
@@ -211,6 +239,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
                 {l.label}
               </Link>
             ))}
+
           </div>
           <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary mt-3 w-full">
             เริ่มทำของขวัญ

@@ -7,6 +7,7 @@ import { ASK_PLANS } from "@/lib/askPlans";
 import { paidPackage } from "@/lib/packages";
 import Header from "@/components/Header";
 import { currentUserId, supabase } from "@/lib/supabase";
+import { useAccount } from "@/lib/account";
 import { giftStatus, giftUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";
@@ -28,6 +29,7 @@ export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const account = useAccount();
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -62,10 +64,19 @@ export default function MyGifts() {
 
   return (
     <>
-      <Header container="max-w-3xl px-4" />
+      <Header container="max-w-5xl px-4" />
       <main className="mx-auto w-full max-w-3xl px-4 pb-20">
         <h1 className="font-display text-3xl font-bold">ของขวัญของฉัน</h1>
-        <p className="mb-6 text-sm text-ink-soft">ดูว่าใครเปิดแล้ว ใครตอบกลับมา · ข้อมูลผูกกับเบราว์เซอร์นี้ (ยังไม่ต้องสมัครสมาชิก)</p>
+        <p className="mb-3 text-sm text-ink-soft">
+          ดูว่าใครเปิดแล้ว ใครตอบกลับมา ·{" "}
+          {account && !account.guest ? `บัญชีของ ${account.username}` : "ตอนนี้ข้อมูลผูกกับเบราว์เซอร์นี้เท่านั้น"}
+        </p>
+        {account?.guest && (
+          <div className="sticker mb-6 flex flex-wrap items-center justify-between gap-3 bg-butter p-4 text-sm">
+            <p className="min-w-0 flex-1">เข้าสู่ระบบเพื่อเก็บของขวัญไว้ดูข้ามเครื่อง และไม่หายถ้าล้างเบราว์เซอร์</p>
+            <Link href="/login?next=/my" className="btn btn-primary !px-4 !py-2">เข้าสู่ระบบ / สมัคร</Link>
+          </div>
+        )}
 
         {loadFailed && <p role="alert">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
