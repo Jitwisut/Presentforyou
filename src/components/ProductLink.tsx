@@ -8,6 +8,7 @@ const scenes: Record<string, () => Promise<unknown>> = {
   "/cake": () => import("./cake/CakeScene"),
   "/crochet": () => import("./doll/DollScene"),
   "/jar": () => import("./jar/JarScene"),
+  "/grow": () => import("./grow/PlantScene"),
   "/snowglobe": () => import("./globe/Scene"),
   "/ask": () => import("./ask/BookScene"),
 };

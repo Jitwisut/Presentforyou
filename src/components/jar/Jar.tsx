@@ -2,16 +2,21 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Boundary from "../christmas/SceneBoundary";
+import Backdrop, { useResolvedScene } from "../Backdrop";
 import { glasses, letterColors } from "@/lib/jar";
+import { sceneBackground } from "@/lib/scenes";
 import type { JarStar } from "./JarScene";
 
 const Scene = dynamic(() => import("./JarScene"), { ssr: false });
 
 /** The 3D jar. Tap a star to open its letter, drag sideways to turn the jar. */
-export default function Jar({ stars, glass, lid, selected, onPick }: {
+export default function Jar({ stars, glass, lid, ribbon = 0, tag = "", scene = 0, selected, onPick }: {
   stars: JarStar[];
   glass: number;
   lid: number;
+  ribbon?: number;
+  tag?: string;
+  scene?: number;
   selected: string | null;
   onPick?: (id: string) => void;
 }) {
@@ -23,6 +28,7 @@ export default function Jar({ stars, glass, lid, selected, onPick }: {
   const [reduced, setReduced] = useState(false);
   const lost = useCallback(() => setFailed(true), []);
   const theme = glasses[glass];
+  const resolved = useResolvedScene(scene);
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -48,7 +54,7 @@ export default function Jar({ stars, glass, lid, selected, onPick }: {
     <div
       ref={wrap}
       className="relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-3xl border-2 border-ink shadow-[3px_4px_0_var(--color-ink)]"
-      style={{ background: `linear-gradient(180deg, ${theme.sky} 0%, ${theme.sky} 58%, ${theme.ground} 58%)` }}
+      style={{ background: sceneBackground(resolved, `linear-gradient(180deg, ${theme.sky} 0%, ${theme.sky} 58%, ${theme.ground} 58%)`) }}
       role="group"
       aria-label="ขวดโหลใส่จดหมาย ลากซ้ายขวาเพื่อหมุน แตะดาวเพื่อเปิดจดหมาย"
       onPointerDown={(e) => {
@@ -63,6 +69,7 @@ export default function Jar({ stars, glass, lid, selected, onPick }: {
       onPointerLeave={() => (drag.current = null)}
       onPointerCancel={() => (drag.current = null)}
     >
+      <Backdrop resolved={resolved} />
       {failed ? (
         <div className="grid h-full place-items-center p-6">
           <svg viewBox="0 0 200 240" className="w-2/3" role="img" aria-label="ขวดโหล">
@@ -76,9 +83,14 @@ export default function Jar({ stars, glass, lid, selected, onPick }: {
       ) : (
         <div className="absolute inset-0 touch-pan-y">
           <Boundary lost={lost}>
-            <Scene stars={stars} glass={glass} lid={lid} selected={selected} onPick={onPick} angle={angle} active={active} reduced={reduced} lost={lost} />
+            <Scene stars={stars} glass={glass} lid={lid} ribbon={ribbon} dim={resolved === 2} selected={selected} onPick={onPick} angle={angle} active={active} reduced={reduced} lost={lost} />
           </Boundary>
         </div>
+      )}
+      {tag.trim() && (
+        <p className="pointer-events-none absolute bottom-3 left-1/2 max-w-[80%] -translate-x-1/2 -rotate-2 break-words rounded-lg border-2 border-ink bg-[#fff7e6] px-3 py-1 text-center text-sm font-bold shadow-[2px_2px_0_var(--color-ink)]">
+          {tag}
+        </p>
       )}
     </div>
   );

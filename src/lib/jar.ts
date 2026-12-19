@@ -1,4 +1,5 @@
 import { choice } from "./ornaments";
+import { scenes } from "./scenes";
 
 /** "ขวดโหลเปิดเมื่อ…": up to 12 letters in a glass jar, each with its own optional unlock time. */
 export const JAR_MAX = 12;
@@ -13,6 +14,14 @@ export const glasses = [
   { name: "มิ้นต์", tint: "#d2f4e3", sky: "#dff6ec", ground: "#fff7e3" },
   { name: "ลาเวนเดอร์", tint: "#e4daff", sky: "#ece4ff", ground: "#fff1f4" },
 ];
+export const ribbons = [
+  { name: "ไม่มี", color: "" },
+  { name: "ชมพู", color: "#f698c8" },
+  { name: "ทอง", color: "#e8b94a" },
+  { name: "ฟ้า", color: "#7bbfe8" },
+  { name: "แดง", color: "#e2475a" },
+];
+export const TAG_MAX = 20;
 export const lids = ["จุกไม้ก๊อก", "ฝาทองเหลือง", "ผูกโบว์"];
 /** "เปิดเมื่อ…" quick picks. */
 export const moods = ["เหนื่อย", "คิดถึง", "เสียใจ", "ท้อ", "เหงา", "ดีใจ", "นอนไม่หลับ", "ครบรอบ", "ทะเลาะกัน", "ต้องการกำลังใจ"];
@@ -42,6 +51,9 @@ export function newJar() {
     intro: "ฉันเขียนจดหมายใส่ขวดโหลนี้ไว้ให้เธอ เปิดใบที่ตรงกับความรู้สึกตอนนี้ได้เลยนะ",
     glass: 0,
     lid: 0,
+    ribbon: 0,
+    tag: "",
+    scene: 0,
     letters: [] as Letter[],
   };
 }
@@ -84,6 +96,9 @@ export function normalizeJar(raw: Partial<JarDoc> | null | undefined): JarDoc {
     intro: str(raw?.intro, 300),
     glass: choice(raw?.glass, glasses.length),
     lid: choice(raw?.lid, lids.length),
+    ribbon: choice(raw?.ribbon, ribbons.length),
+    tag: str(raw?.tag, TAG_MAX),
+    scene: choice(raw?.scene, scenes.length),
     letters,
   };
 }

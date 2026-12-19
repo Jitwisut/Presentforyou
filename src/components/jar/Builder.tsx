@@ -5,6 +5,7 @@ import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../Gift
 import { VoiceRecorder } from "../MediaFields";
 import PlanSection, { usePackage } from "../PlanSection";
 import Jar from "./Jar";
+import { SceneChips } from "../Backdrop";
 import Reveal from "./Reveal";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
@@ -13,7 +14,7 @@ import { resizeImage } from "@/lib/media";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { paidPackage } from "@/lib/packages";
 import {
-  JAR_MAX, LABEL_MAX, PACKAGE_MS, TEXT_MAX, TIER_MS, glasses, letterColorNames, letterColors, letterReady, lids, moods,
+  JAR_MAX, LABEL_MAX, PACKAGE_MS, TEXT_MAX, TIER_MS, TAG_MAX, glasses, letterColorNames, letterColors, letterReady, lids, moods, ribbons,
   newJar, newLetter, normalizeJar, untilText, type JarDoc, type Letter,
 } from "@/lib/jar";
 
@@ -114,7 +115,7 @@ export default function Builder({ editId }: { editId: string | null }) {
         </p>
         <div className="grid items-start gap-5 md:grid-cols-2">
           <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
-            <Jar stars={stars} glass={doc.glass} lid={doc.lid} selected={openId} onPick={setOpenId} />
+            <Jar stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag} scene={doc.scene} selected={openId} onPick={setOpenId} />
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             <fieldset className="min-w-0 space-y-4" disabled={!!busy}>
@@ -152,6 +153,22 @@ export default function Builder({ editId }: { editId: string | null }) {
                   ))}
                 </div>
               </div>
+              <div>
+                <p className="mb-1 font-bold">ริบบิ้นที่คอขวด</p>
+                <div className="flex flex-wrap gap-2">
+                  {ribbons.map((r, i) => (
+                    <button key={r.name} type="button" className="chip inline-flex min-h-11 items-center gap-1 text-sm" aria-pressed={doc.ribbon === i} onClick={() => setDoc((d) => ({ ...d, ribbon: i }))}>
+                      {r.color && <span className="size-4 rounded-full border border-ink" style={{ background: r.color }} />}
+                      {r.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="block font-bold">
+                ป้ายชื่อติดขวด (ไม่บังคับ)
+                <input className="field mt-1 font-normal" maxLength={TAG_MAX} value={doc.tag} onChange={(e) => setDoc((d) => ({ ...d, tag: e.target.value }))} placeholder="เช่น ขวดแห่งกำลังใจ" />
+              </label>
+              <SceneChips value={doc.scene} onChange={(scene) => setDoc((d) => ({ ...d, scene }))} />
 
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">

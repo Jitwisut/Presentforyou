@@ -14,6 +14,7 @@ const PRODUCTS = [
   { href: "/photobooth", label: "โฟโต้บูธ" },
   { href: "/ask", label: "บอกรัก" },
   { href: "/jar", label: "ขวดโหลเปิดเมื่อ…" },
+  { href: "/grow", label: "ต้นไม้ที่โตทุกวัน" },
   { href: "/snowglobe", label: "ลูกแก้วหิมะ 3D" },
   { href: "/christmas", label: "ต้นคริสต์มาส" },
 ];

@@ -1,0 +1,157 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ReplyPanel from "../ReplyPanel";
+import Plant from "./Plant";
+import { GROW_NEED, decorNames, decorOf, grownOfStage, normalizeGrow, species, stageNames, stageOf, type GrowDoc, type GrowState } from "@/lib/grow";
+import { supabase } from "@/lib/supabase";
+
+/**
+ * The plant the sender and the recipient look after together.
+ * Growth and the hidden message are decided by the database: this view only asks it to water, then shows the answer.
+ * With `close` (the sender's preview before sending) there is no server state, so a slider shows every stage.
+ */
+export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
+  doc: GrowDoc;
+  slug?: string;
+  grow?: GrowState | null;
+  close?: () => void;
+}) {
+  const preview = !!close;
+  const [doc, setDoc] = useState(first);
+  const [grow, setGrow] = useState<GrowState | null>(firstGrow ?? null);
+  const [demo, setDemo] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const burst = useRef(0);
+
+  const grown = preview ? grownOfStage(demo) : (grow?.grown ?? 0);
+  const decor = decorOf(grown);
+  const need = grow?.need ?? GROW_NEED;
+  const stage = preview ? demo : stageOf(grown, need);
+  const bloomed = stage >= 4;
+  const role = grow?.role ?? "owner";
+  const mine = role === "owner" ? grow?.owner_today : grow?.recipient_today;
+  const theirs = role === "owner" ? grow?.recipient_today : grow?.owner_today;
+  const them = role === "owner" ? doc.to || "ผู้รับ" : doc.from || "ผู้ส่ง";
+
+  const apply = useCallback((data: { grow?: GrowState | null; payload?: unknown } | null) => {
+    if (data?.grow) setGrow(data.grow);
+    if (data?.payload) setDoc(normalizeGrow(data.payload as Partial<GrowDoc>));
+  }, []);
+
+  // coming back to the tab: the other person may have watered in the meantime
+  useEffect(() => {
+    if (preview || !slug) return;
+    const refresh = async () => {
+      if (document.hidden) return;
+      try {
+        const { data } = await supabase().rpc("open_gift", { p_slug: slug });
+        apply(data);
+      } catch {
+        // the next visit tries again
+      }
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [preview, slug, apply]);
+
+  async function water() {
+    if (!slug || busy || mine) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { data, error: err } = await supabase().rpc("water_grow", { p_slug: slug });
+      if (err || !data) throw err ?? new Error();
+      burst.current = 1;
+      apply(data);
+    } catch {
+      setError("รดน้ำไม่สำเร็จ ลองอีกครั้งนะ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const label = doc.name.trim() || species[doc.species].name;
+  return (
+    <main className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
+      {close && (
+        <button className="chip" onClick={close}>
+          กลับไปแต่งต่อ
+        </button>
+      )}
+      <h1 className="font-display break-words text-2xl font-bold">
+        {doc.to ? `${label} ของ ${doc.to}` : label}
+      </h1>
+      <Plant species={doc.species} pot={doc.pot} stage={stage} burst={burst} scene={doc.scene} decor={decor} />
+
+      <p className="font-bold" aria-live="polite">
+        {stageNames[stage]}
+        {!bloomed && ` · โตแล้ว ${grown}/${need} วัน`}
+      </p>
+      <div className="flex justify-center gap-1.5" aria-hidden="true">
+        {Array.from({ length: need }, (_, i) => (
+          <span key={i} className={`size-4 rounded-full border-2 border-ink ${i < grown ? "bg-mint" : "bg-white"}`} />
+        ))}
+      </div>
+
+      {preview ? (
+        <div className="sticker bg-white p-4 text-left">
+          <label className="block font-bold">
+            ลองดูการเติบโตของต้นไม้ (เฉพาะตัวอย่าง)
+            <input type="range" min={0} max={4} step={1} value={demo} onChange={(e) => setDemo(Number(e.target.value))} className="mt-2 w-full" />
+          </label>
+          <p className="mt-1 text-sm">{stageNames[demo]}</p>
+        </div>
+      ) : (
+        <div className="sticker space-y-3 bg-white p-4 text-left">
+          <p className="text-sm">ต้นไม้จะโตก็ต่อเมื่อ <b>ทั้งสองคนรดน้ำในวันเดียวกัน</b> ครบ {need} วันจึงจะออกดอกและเปิดข้อความที่ซ่อนไว้</p>
+          <ul className="space-y-1 text-sm">
+            <li>{mine ? "✓" : "○"} คุณ{role === "owner" ? " (ผู้ส่ง)" : ""}: {mine ? "รดวันนี้แล้ว" : "ยังไม่ได้รดวันนี้"}</li>
+            <li className="break-words">{theirs ? "✓" : "○"} {them}: {theirs ? "รดวันนี้แล้ว" : "ยังไม่ได้รดวันนี้"}</li>
+          </ul>
+          {!bloomed && (
+            <button className="btn btn-primary w-full" disabled={busy || !!mine} onClick={water}>
+              {mine ? "รดวันนี้แล้ว · พรุ่งนี้มารดอีกนะ" : busy ? "กำลังรด…" : "💧 รดน้ำวันนี้"}
+            </button>
+          )}
+          {mine && !theirs && !bloomed && <p className="text-xs text-ink-soft">รอ {them} มารดวันนี้ด้วย ต้นไม้ถึงจะนับวันนี้</p>}
+          {error && <p role="alert">{error}</p>}
+        </div>
+      )}
+
+      <div className="sticker bg-white p-4 text-left">
+        <p className="font-bold">
+          ของตกแต่งที่ปลดล็อกแล้ว {decor}/{decorNames.length}
+        </p>
+        <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+          {decorNames.map((n, i) => (
+            <li key={n} className={`rounded-full border-2 border-ink px-3 py-1 ${i < decor ? "bg-butter font-bold" : "bg-white text-ink-soft"}`}>
+              {i < decor ? n : `วันที่ ${i + 1}`}
+            </li>
+          ))}
+          <li className={`rounded-full border-2 border-ink px-3 py-1 ${bloomed ? "bg-butter font-bold" : "bg-white text-ink-soft"}`}>{bloomed ? "กลีบดอกไม้โปรยปราย" : `วันที่ ${GROW_NEED}`}</li>
+        </ul>
+        {!bloomed && !preview && <p className="mt-2 text-xs text-ink-soft">ทุกวันที่ทั้งสองคนรดน้ำ จะปลดล็อกของตกแต่งใหม่ 1 ชิ้น</p>}
+      </div>
+
+      <div aria-live="polite" className="sticker bg-white p-5 text-left">
+        {bloomed && (doc.message || doc.photo || preview) ? (
+          <>
+            <h2 className="font-display text-center text-xl font-bold">ข้อความที่ซ่อนอยู่ในดอก</h2>
+            {doc.message && <p className="mt-3 whitespace-pre-wrap break-words">{doc.message}</p>}
+            {preview && !doc.message && <p className="mt-3 text-center text-sm">ยังไม่ได้เขียนข้อความ</p>}
+            {doc.photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={doc.photo} alt="รูปที่ซ่อนอยู่" className="mx-auto mt-3 max-h-80 rounded-2xl border-2 border-ink object-contain" />
+            )}
+            {doc.from && <p className="mt-3 break-words text-center font-bold">จาก {doc.from}</p>}
+          </>
+        ) : (
+          <p className="text-center">มีข้อความซ่อนอยู่ในต้นไม้ต้นนี้ จะเปิดเมื่อออกดอก{!preview && ` (อีก ${Math.max(0, need - grown)} วัน)`}</p>
+        )}
+      </div>
+
+      {slug && bloomed && role === "recipient" && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+    </main>
+  );
+}
