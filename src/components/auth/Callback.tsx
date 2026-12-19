@@ -23,7 +23,7 @@ export default function Callback() {
       const type = params.get("type");
       const code = params.get("code");
       if (params.get("error") || params.get("error_description")) return fail();
-      if (hash && (type === "magiclink" || type === "email" || type === "recovery" || type === "email_change" || type === "signup")) {
+      if (hash && type === "magiclink") {
         const { error } = await sb.auth.verifyOtp({ token_hash: hash, type });
         if (error) return fail();
       } else {
@@ -36,7 +36,7 @@ export default function Callback() {
         if (!data.session) return fail();
       }
       const { data } = await sb.auth.getSession();
-      if (!data.session || data.session.user.is_anonymous) return next === "/account" ? router.replace("/account") : fail();
+      if (!data.session || data.session.user.is_anonymous) return fail();
       await mergeGuest();
       router.replace(next);
     })().catch(fail);

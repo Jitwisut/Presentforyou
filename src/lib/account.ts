@@ -2,30 +2,36 @@
 import { useEffect, useState } from "react";
 import type { AuthError, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { PASSWORD_MIN, checkUsername, isPlaceholderEmail, normalizeUsername, usernameEmail, usernameOf } from "./usernames";
+
+export { PASSWORD_MIN };
 
 export interface Account {
   id: string;
+  /** real address (Google); null for username and LINE accounts */
   email: string | null;
+  /** the name shown around the site */
   username: string;
+  /** the name used to sign in, for username accounts */
+  loginName: string | null;
   /** a silent anonymous sender who has not signed in */
   guest: boolean;
   /** "email" | "google" | "line" | … */
   provider: string;
 }
 
-export const PASSWORD_MIN = 8;
-export const USERNAME_MAX = 30;
-const LINE_DOMAIN = "@line.presentmellow.invalid";
 
 export function toAccount(user: User | null | undefined): Account | null {
   if (!user) return null;
   const meta = user.user_metadata ?? {};
-  const email = user.email && !user.email.endsWith(LINE_DOMAIN) ? user.email : null;
+  const email = user.email && !isPlaceholderEmail(user.email) ? user.email : null;
+  const loginName = usernameOf(user.email);
   const name = typeof meta.username === "string" && meta.username.trim() ? meta.username.trim() : typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "";
   return {
     id: user.id,
     email,
-    username: name || email?.split("@")[0] || "บัญชีของฉัน",
+    username: name || loginName || email?.split("@")[0] || "บัญชีของฉัน",
+    loginName,
     guest: !!user.is_anonymous,
     provider: typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email",
   };
@@ -76,48 +82,43 @@ export async function mergeGuest() {
 export function authMessage(error: AuthError | { code?: string; message?: string } | null | undefined) {
   const code = error?.code ?? "";
   const msg = (error?.message ?? "").toLowerCase();
-  if (code === "invalid_credentials" || msg.includes("invalid login")) return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-  if (code === "email_not_confirmed") return "ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ในอีเมลที่เราส่งให้ก่อน";
-  if (code === "email_exists" || code === "user_already_exists" || msg.includes("already")) return "อีเมลนี้มีบัญชีอยู่แล้ว ลองเข้าสู่ระบบแทน";
+  if (code === "invalid_credentials" || msg.includes("invalid login")) return "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
   if (code === "weak_password" || msg.includes("password")) return `รหัสผ่านไม่ปลอดภัยพอ ใช้อย่างน้อย ${PASSWORD_MIN} ตัวอักษร`;
-  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || msg.includes("rate limit")) return "ขอบ่อยเกินไป รอสักครู่แล้วลองใหม่";
-  if (code === "signup_disabled") return "ตอนนี้ปิดรับสมัครสมาชิกชั่วคราว";
-  if (code === "validation_failed" || msg.includes("email")) return "ตรวจอีเมลอีกครั้งนะ";
+  if (code === "over_request_rate_limit" || msg.includes("rate limit")) return "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่";
   return "ทำรายการไม่สำเร็จ ลองอีกครั้งนะ";
 }
 
-export function checkCredentials(email: string, password: string) {
-  if (!/^\S+@\S+\.\S+$/.test(email.trim()) || email.length > 254) return "ตรวจอีเมลอีกครั้งนะ";
-  if (email.trim().toLowerCase().endsWith(LINE_DOMAIN)) return "อีเมลนี้ใช้ไม่ได้";
+export function checkCredentials(username: string, password: string) {
+  const bad = checkUsername(username);
+  if (bad) return bad;
   if (password.length < PASSWORD_MIN) return `รหัสผ่านต้องยาวอย่างน้อย ${PASSWORD_MIN} ตัวอักษร`;
   if (password.length > 72) return "รหัสผ่านยาวเกินไป";
   return null;
 }
 
-export async function signInEmail(email: string, password: string) {
+export async function signInUsername(username: string, password: string) {
   await rememberGuest();
-  const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
+  const { error } = await supabase().auth.signInWithPassword({ email: usernameEmail(username), password });
   if (error) return { error: authMessage(error) };
   const moved = await mergeGuest();
   return { moved };
 }
 
-/** "done": signed up and signed in; "confirm": check your email first. */
-export async function signUpEmail(email: string, password: string, username: string) {
-  const sb = supabase();
-  const data = { username: username.trim().slice(0, USERNAME_MAX) };
-  const redirectTo = `${origin()}/auth/callback?next=/account`;
-  const { data: current } = await sb.auth.getUser();
-  if (current.user?.is_anonymous) {
-    // upgrade the guest in place: same account id, so every gift the guest made stays theirs
-    const { error } = await sb.auth.updateUser({ email: email.trim(), password, data }, { emailRedirectTo: redirectTo });
-    if (error) return { error: authMessage(error) };
-    const { data: after } = await sb.auth.getUser();
-    return { status: after.user && !after.user.is_anonymous ? ("done" as const) : ("confirm" as const) };
+/** Creates the account on the server (no email, nothing to confirm), then signs in and brings the guest's gifts along. */
+export async function signUpUsername(username: string, password: string) {
+  try {
+    const res = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: normalizeUsername(username), password }),
+    });
+    if (res.status === 409) return { error: "ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่นนะ" };
+    if (res.status === 429) return { error: "สมัครบ่อยเกินไป รอสักครู่แล้วลองใหม่" };
+    if (!res.ok) return { error: "สมัครไม่สำเร็จ ตรวจชื่อผู้ใช้และรหัสผ่านอีกครั้ง" };
+  } catch {
+    return { error: "เชื่อมต่อไม่ได้ ลองอีกครั้งนะ" };
   }
-  const { data: res, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data, emailRedirectTo: redirectTo } });
-  if (error) return { error: authMessage(error) };
-  return { status: res.session ? ("done" as const) : ("confirm" as const) };
+  return signInUsername(username, password);
 }
 
 export async function signInGoogle(next: string) {
@@ -134,11 +135,6 @@ export async function signInLine(next: string) {
   // a full navigation on purpose: this is an API route that redirects to LINE, not a page
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   location.assign(`${origin()}/api/auth/line/start?next=${encodeURIComponent(next)}`);
-}
-
-export async function sendPasswordReset(email: string) {
-  const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin()}/auth/callback?next=${encodeURIComponent("/account?reset=1")}` });
-  return error ? { error: authMessage(error) } : {};
 }
 
 export async function signOut() {

@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PASSWORD_MIN, USERNAME_MAX, checkCredentials, sendPasswordReset, signInEmail, signInGoogle, signInLine, signUpEmail, useAccount } from "@/lib/account";
+import { PASSWORD_MIN, checkCredentials, signInGoogle, signInLine, signInUsername, signUpUsername, useAccount } from "@/lib/account";
 
-type Mode = "login" | "signup" | "forgot";
+type Mode = "login" | "signup";
 const ERRORS: Record<string, string> = {
   line_failed: "เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองอีกครั้งนะ",
   line_off: "ตอนนี้ยังไม่เปิดใช้ LINE Login",
@@ -33,12 +33,10 @@ export default function LoginForm() {
   const next = safeNext(params.get("next"));
   const account = useAccount();
   const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signup" : "login");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(ERRORS[params.get("error") ?? ""] ?? "");
-  const [notice, setNotice] = useState("");
   const [providers, setProviders] = useState<{ google: boolean; line: boolean } | null>(null);
 
   useEffect(() => {
@@ -56,37 +54,19 @@ export default function LoginForm() {
   const switchTo = (m: Mode) => {
     setMode(m);
     setError("");
-    setNotice("");
   };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     setError("");
-    setNotice("");
-    if (mode === "forgot") {
-      if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("ตรวจอีเมลอีกครั้งนะ");
-      setBusy(true);
-      const r = await sendPasswordReset(email);
-      setBusy(false);
-      if (r.error) return setError(r.error);
-      return setNotice("ถ้าอีเมลนี้มีบัญชี เราส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้แล้ว (ดูในกล่องสแปมด้วยนะ)");
-    }
-    const bad = checkCredentials(email, password);
+    const bad = checkCredentials(username, password);
     if (bad) return setError(bad);
-    if (mode === "signup" && !username.trim()) return setError("ตั้งชื่อที่ใช้แสดงก่อนนะ");
     setBusy(true);
     try {
-      if (mode === "login") {
-        const r = await signInEmail(email, password);
-        if (r.error) return setError(r.error);
-        router.replace(next);
-      } else {
-        const r = await signUpEmail(email, password, username);
-        if (r.error) return setError(r.error);
-        if (r.status === "done") router.replace(next);
-        else setNotice("ส่งลิงก์ยืนยันไปที่อีเมลแล้ว กดลิงก์นั้นเพื่อเปิดใช้บัญชี (ดูในกล่องสแปมด้วยนะ)");
-      }
+      const r = mode === "login" ? await signInUsername(username, password) : await signUpUsername(username, password);
+      if (r.error) return setError(r.error);
+      router.replace(next);
     } finally {
       setBusy(false);
     }
@@ -112,15 +92,15 @@ export default function LoginForm() {
     );
 
   const verb = mode === "login" ? "เข้าสู่ระบบ" : "สมัคร";
-  const title = mode === "login" ? "เข้าสู่ระบบ" : mode === "signup" ? "สมัครสมาชิก" : "ลืมรหัสผ่าน";
+  const title = mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก";
   return (
     <div className="sticker space-y-4 bg-white p-5 sm:p-6">
       <h1 className="text-center font-display text-3xl font-bold">{title}</h1>
-      {account?.guest && mode !== "forgot" && (
+      {account?.guest && (
         <p className="rounded-2xl bg-butter p-3 text-sm">ของขวัญที่คุณทำไว้ในเบราว์เซอร์นี้จะย้ายเข้าบัญชีให้อัตโนมัติ</p>
       )}
 
-      {mode !== "forgot" && (
+      {(
         <div className="space-y-2">
           <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.google} onClick={google}>
             <GoogleMark /> {verb}ด้วย Google
@@ -133,48 +113,46 @@ export default function LoginForm() {
               {[!providers.google && "Google", !providers.line && "LINE"].filter(Boolean).join(" และ ")} ยังไม่เปิดใช้งาน
             </p>
           )}
-          <p className="text-center text-sm text-ink-soft">หรือใช้อีเมล</p>
+          <p className="text-center text-sm text-ink-soft">หรือใช้ชื่อผู้ใช้</p>
         </div>
       )}
 
       <form onSubmit={submit} className="space-y-3" noValidate>
-        {mode === "signup" && (
-          <label className="block font-bold">
-            ชื่อที่ใช้แสดง (username)
-            <input className="field mt-1 font-normal" autoComplete="nickname" maxLength={USERNAME_MAX} value={username} onChange={(e) => setUsername(e.target.value)} />
-          </label>
-        )}
         <label className="block font-bold">
-          อีเมล
-          <input className="field mt-1 font-normal" type="email" inputMode="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+          ชื่อผู้ใช้ (username)
+          <input
+            className="field mt-1 font-normal"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={20}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">a-z ตัวเลข และ _ ยาว 3–20 ตัว</span>}
         </label>
-        {mode !== "forgot" && (
-          <label className="block font-bold">
-            รหัสผ่าน
-            <input
-              className="field mt-1 font-normal"
-              type="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              maxLength={72}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">อย่างน้อย {PASSWORD_MIN} ตัวอักษร</span>}
-          </label>
-        )}
+        <label className="block font-bold">
+          รหัสผ่าน
+          <input
+            className="field mt-1 font-normal"
+            type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            maxLength={72}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">อย่างน้อย {PASSWORD_MIN} ตัวอักษร · จำไว้ให้ดี ลืมแล้วกู้คืนไม่ได้</span>}
+        </label>
         {error && <p role="alert" className="text-sm font-bold">{error}</p>}
-        {notice && <p role="status" className="rounded-2xl bg-mint p-3 text-sm">{notice}</p>}
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "สักครู่…" : mode === "login" ? "เข้าสู่ระบบ" : mode === "signup" ? "สมัครสมาชิก" : "ส่งลิงก์ตั้งรหัสผ่านใหม่"}
+          {busy ? "สักครู่…" : mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
         </button>
       </form>
 
-      <div className="flex flex-wrap justify-between gap-2 text-sm">
+      <div className="flex flex-wrap justify-center gap-2 text-sm">
         {mode === "login" ? (
-          <>
-            <button type="button" className="min-h-11 underline" onClick={() => switchTo("signup")}>ยังไม่มีบัญชี? สมัครสมาชิก</button>
-            <button type="button" className="min-h-11 underline" onClick={() => switchTo("forgot")}>ลืมรหัสผ่าน</button>
-          </>
+          <button type="button" className="min-h-11 underline" onClick={() => switchTo("signup")}>ยังไม่มีบัญชี? สมัครสมาชิก</button>
         ) : (
           <button type="button" className="min-h-11 underline" onClick={() => switchTo("login")}>มีบัญชีแล้ว? เข้าสู่ระบบ</button>
         )}
