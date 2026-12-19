@@ -1,5 +1,5 @@
 "use client";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as T from "three";
 import { grain } from "../three/grain";
@@ -15,7 +15,9 @@ export interface JarStar {
   locked: boolean;
   opened: boolean;
 }
+export type StarPositions = RefObject<Map<string, () => { x: number; y: number }>>;
 interface Props {
+  positions?: StarPositions;
   stars: JarStar[];
   glass: number;
   lid: number;
@@ -57,23 +59,37 @@ function rest(i: number): { pos: [number, number, number]; rot: [number, number,
   };
 }
 
-function Star({ star, index, selected, geometry, onPick, reduced }: {
-  star: JarStar; index: number; selected: boolean; geometry: T.BufferGeometry; onPick?: (id: string) => void; reduced: boolean;
+function Star({ positions, star, index, selected, geometry, onPick, reduced }: {
+  positions?: StarPositions; star: JarStar; index: number; selected: boolean; geometry: T.BufferGeometry; onPick?: (id: string) => void; reduced: boolean;
 }) {
   const ref = useRef<T.Group>(null);
+  const { camera, gl } = useThree();
+  useEffect(() => {
+    if (!positions) return;
+    const registry = positions.current;
+    registry.set(star.id, () => {
+      const point = ref.current!.getWorldPosition(new T.Vector3()).project(camera);
+      const bounds = gl.domElement.getBoundingClientRect();
+      return {
+        x: bounds.left + (point.x + 1) * bounds.width / 2,
+        y: bounds.top + (1 - point.y) * bounds.height / 2,
+      };
+    });
+    return () => { registry.delete(star.id); };
+  }, [positions, star.id, camera, gl]);
   const spot = useMemo(() => rest(index), [index]);
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
     const t = clock.elapsedTime;
-    const lift = selected ? 0.34 : 0;
+    const lift = selected && !positions ? 0.34 : 0;
     const bob = reduced ? 0 : Math.sin(t * 1.4 + index) * 0.012;
     g.position.y += (spot.pos[1] + lift + bob - g.position.y) * 0.12;
-    g.rotation.z += ((selected ? 0 : spot.rot[2]) - g.rotation.z) * 0.1;
+    g.rotation.z += ((selected && !positions ? 0 : spot.rot[2]) - g.rotation.z) * 0.1;
   });
   const color = star.locked ? "#cfc7dd" : letterColors[star.color];
   return (
-    <group ref={ref} position={spot.pos} rotation={spot.rot}>
+    <group ref={ref} visible={!(positions && selected)} position={spot.pos} rotation={spot.rot}>
       <mesh
         geometry={geometry}
         onClick={(e) => {
@@ -243,7 +259,7 @@ function Glitter({ stars, selected, reduced }: { stars: JarStar[]; selected: str
   );
 }
 
-function Stage({ stars, glass, lid, ribbon, dim, selected, onPick, angle, reduced }: Props) {
+function Stage({ positions, stars, glass, lid, ribbon, dim, selected, onPick, angle, reduced }: Props) {
   const spin = useRef<T.Group>(null);
   const geometry = useMemo(() => starGeometry(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -263,12 +279,12 @@ function Stage({ stars, glass, lid, ribbon, dim, selected, onPick, angle, reduce
       </mesh>
       <group ref={spin} position={[0, -0.05, 0]}>
         {stars.map((s, i) => (
-          <Star key={s.id} star={s} index={i} selected={s.id === selected} geometry={geometry} onPick={onPick} reduced={reduced} />
+          <Star positions={positions} key={s.id} star={s} index={i} selected={s.id === selected} geometry={geometry} onPick={onPick} reduced={reduced} />
         ))}
         <Glass tint={tint} dim={dim} />
         <Lid lid={lid} hasRibbon={!!ribbons[ribbon]?.color} />
         <Ribbon ribbon={ribbon} />
-        <Glitter stars={stars} selected={selected} reduced={reduced} />
+        {!positions && <Glitter stars={stars} selected={selected} reduced={reduced} />}
       </group>
     </>
   );

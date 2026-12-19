@@ -1,6 +1,8 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel from "../ReplyPanel";
+import styles from "./reveal.module.css";
+import type { StarPositions } from "./JarScene";
 import Jar from "./Jar";
 import { isLocked, letterColors, normalizeJar, untilText, type JarDoc, type Letter } from "@/lib/jar";
 import { supabase } from "@/lib/supabase";
@@ -15,7 +17,10 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
   const [doc, setDoc] = useState(first);
   const [skew, setSkew] = useState(() => (serverNow ? new Date(serverNow).getTime() - Date.now() : 0));
   const [now, setNow] = useState(() => Date.now() + skew);
-  const [selected, setSelected] = useState<string | null>(null);
+  const positions: StarPositions = useRef(new Map());
+  const [selection, setSelection] = useState<{ id: string; x: number; y: number } | null>(null);
+  const selected = selection?.id;
+  const dialog = useRef<HTMLDialogElement>(null);
   const [read, setRead] = useState<Set<string>>(() => new Set());
   const lastTry = useRef(0);
   const asking = useRef(false);
@@ -54,14 +59,26 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
     [letters, preview, now, read],
   );
   const current = letters.find((l) => l.id === selected) ?? null;
-  const hasText = (l: Letter) => !!(l.text || l.photo || l.voice);
-  const readable = (l: Letter) => (!lockedNow(l) || preview) && hasText(l);
-  const choose = (id: string) => {
-    setSelected(id);
-    const l = letters.find((x) => x.id === id);
-    if (l && readable(l)) setRead((r) => (r.has(id) ? r : new Set(r).add(id)));
+  const waiting = !!current && lockedNow(current) && !preview;
+  const choose = (id: string, button?: HTMLButtonElement) => {
+    const point = positions.current.get(id)?.();
+    const bounds = button?.getBoundingClientRect();
+    const visible = point && point.y > 0 && point.y < window.innerHeight;
+    const x = visible ? point.x : bounds ? bounds.left + 26 : window.innerWidth / 2;
+    const y = visible ? point.y : bounds ? bounds.top + bounds.height / 2 : window.innerHeight * 0.7;
+    setSelection({ id, x: x - window.innerWidth / 2, y: y - window.innerHeight / 2 });
   };
-  const showing = !!current && readable(current);
+
+  useEffect(() => {
+    if (!selected) return;
+    dialog.current?.showModal();
+  }, [selected]);
+
+  // A waiting letter may unlock while the dialog is open.
+  const dismiss = () => {
+    if (current && !waiting) setRead((prev) => new Set(prev).add(current.id));
+    setSelection(null);
+  };
 
   return (
     <main className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
@@ -74,37 +91,58 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
         {doc.to ? `ขวดโหลถึง ${doc.to}` : "ขวดโหลเปิดเมื่อ…"}
       </h1>
       {doc.intro && <p className="mx-auto max-w-sm whitespace-pre-wrap break-words text-sm">{doc.intro}</p>}
-      <Jar stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag} scene={doc.scene} selected={selected} onPick={choose} />
-
-      <section aria-label="จดหมายในขวด" className="flex flex-wrap justify-center gap-2">
-        {letters.map((l) => {
-          const locked = lockedNow(l);
-          const left = l.unlockAt ? new Date(l.unlockAt).getTime() - now : 0;
-          return (
-            <button
-              key={l.id}
-              type="button"
-              className="chip inline-flex min-h-11 items-center gap-2 text-sm"
-              aria-pressed={l.id === selected}
-              onClick={() => choose(l.id)}
-            >
-              <span className="size-4 shrink-0 rounded-full border border-ink" style={{ background: locked ? "#cfc7dd" : letterColors[l.color] }} />
-              <span className="break-words text-left">เปิดเมื่อ{l.label}</span>
-              {locked ? <span className="text-xs">🔒 {untilText(left)}</span> : read.has(l.id) ? <span aria-label="อ่านแล้ว">✓</span> : null}
-            </button>
-          );
-        })}
-      </section>
-
-      <div aria-live="polite" className="sticker bg-white p-5 text-left">
-        {!current ? (
-          <p className="text-center">แตะดาวในขวดหรือเลือกใบที่ตรงกับความรู้สึกตอนนี้</p>
-        ) : (
-          <Paper letter={current} locked={lockedNow(current)} preview={preview} now={now} from={doc.from} />
-        )}
+      <div className="mx-auto mb-6 max-w-[min(100%,44svh)]">
+        <Jar positions={positions} stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag}
+          scene={doc.scene} selected={waiting ? null : selected ?? null} onPick={choose} />
       </div>
 
-      {slug && (read.size > 0 || showing) && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      <section aria-labelledby="mood-heading">
+        <h2 id="mood-heading" className="font-display text-xl font-bold">วันนี้รู้สึกยังไงบ้าง?</h2>
+        <p className="mb-3 mt-1 text-sm text-ink-soft">เลือกด้านล่างหรือแตะดาวในขวด</p>
+        <div className="grid grid-cols-2 gap-2">
+          {letters.map((l, index) => {
+            const locked = lockedNow(l);
+            const repeated = letters.filter((other) => other.label === l.label).length > 1;
+            const date = locked && l.unlockAt ? new Date(l.unlockAt) : null;
+            return (
+              <button key={l.id} type="button" aria-haspopup="dialog"
+                className={styles.mood} onClick={(event) => choose(l.id, event.currentTarget)}
+                style={{ "--tint": locked ? "#cfc7dd" : letterColors[l.color] } as CSSProperties}>
+                <span className={styles.icon} aria-hidden="true" />
+                <span className="min-w-0 break-words">
+                  <span className="block font-bold">{l.label}{repeated && ` · ใบที่ ${index + 1}`}</span>
+                  {date ? (
+                    <span className="block text-xs text-ink-soft">🔒 {date.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                  ) : read.has(l.id) && <span className="block text-xs text-ink-soft">✓ อ่านแล้ว</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {selection && current && (
+        <dialog ref={dialog} className={styles.dialog} aria-labelledby="letter-heading"
+          onClose={dismiss} onClick={(event) => {
+            if (event.target === event.currentTarget) dialog.current?.close();
+          }}
+          style={{ "--tint": letterColors[current.color], "--x": selection.x + "px", "--y": selection.y + "px" } as CSSProperties}>
+          <div className={waiting ? undefined : styles.open}>
+            {!waiting && <div className={styles.flight} aria-hidden="true"><span /></div>}
+            <article className={styles.paper}>
+              <header>
+                <span className={styles.icon} aria-hidden="true" />
+                <button type="button" className="chip min-h-11 text-sm" onClick={() => dialog.current?.close()}>
+                  กลับไปเลือกดาว
+                </button>
+              </header>
+              <Paper letter={current} locked={lockedNow(current)} preview={preview} now={now} from={doc.from} />
+            </article>
+          </div>
+        </dialog>
+      )}
+
+      {slug && read.size > 0 && <ReplyPanel slug={slug} senderName={doc.from || null} />}
     </main>
   );
 }
@@ -115,7 +153,7 @@ function Paper({ letter, locked, preview, now, from }: { letter: Letter; locked:
   const pending = waiting && left <= 0; // time passed, the server answer is on its way
   return (
     <>
-      <h2 className="font-display break-words text-center text-xl font-bold">เปิดเมื่อ{letter.label}</h2>
+      <h2 id="letter-heading" className="font-display break-words text-center text-xl font-bold">เปิดเมื่อ{letter.label}</h2>
       {waiting ? (
         <p className="mt-3 text-center" role="status">
           {pending
