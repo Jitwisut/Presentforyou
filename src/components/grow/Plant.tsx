@@ -9,7 +9,8 @@ import { sceneBackground } from "@/lib/scenes";
 const Scene = dynamic(() => import("./PlantScene"), { ssr: false });
 
 /** The 3D plant. Drag sideways to turn the pot; `burst` is set to 1 to play the watering drops. */
-export default function Plant({ species: sp, pot, stage, burst, scene = 0, decor = 0 }: {
+export default function Plant({ capture, species: sp, pot, stage, burst, scene = 0, decor = 0 }: {
+  capture?: RefObject<(() => HTMLCanvasElement) | null>;
   species: number;
   pot: number;
   stage: number;
@@ -77,7 +78,7 @@ export default function Plant({ species: sp, pot, stage, burst, scene = 0, decor
       ) : (
         <div className="absolute inset-0 touch-pan-y">
           <Boundary lost={lost}>
-            <Scene species={sp} pot={pot} stage={stage} burst={burst} decor={decor} dim={resolved === 2} angle={angle} active={active} reduced={reduced} lost={lost} />
+            <Scene capture={capture} species={sp} pot={pot} stage={stage} burst={burst} decor={decor} dim={resolved === 2} angle={angle} active={active} reduced={reduced} lost={lost} />
           </Boundary>
         </div>
       )}

@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- update Three.js objects and the shared burst ref inside the frame loop */
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as T from "three";
 import { canopy } from "./botany";
@@ -11,6 +11,7 @@ import { glow } from "../christmas/Pine";
 import { pots, species } from "@/lib/grow";
 
 interface Props {
+  capture?: RefObject<(() => HTMLCanvasElement) | null>;
   species: number;
   pot: number;
   /** target growth stage 0..4; the plant eases towards it */
@@ -361,9 +362,20 @@ function Drops({ burst, reduced }: { burst: RefObject<number>; reduced: boolean 
   );
 }
 
-function Stage({ species: sp, pot, stage, burst, decor, dim, angle, reduced }: Props) {
-  const spin = useRef<T.Group>(null);
+function Stage({ capture, species: sp, pot, stage, burst, decor, dim, angle, reduced }: Props) {
+  const { gl, advance, clock } = useThree();
   const shown = useRef(0);
+  useEffect(() => {
+    if (!capture) return;
+    capture.current = () => {
+      // The save button can be tapped while growth is easing or the canvas is offscreen.
+      shown.current = 4;
+      advance(clock.elapsedTime, false);
+      return gl.domElement;
+    };
+    return () => { capture.current = null; };
+  }, [capture, gl, advance, clock]);
+  const spin = useRef<T.Group>(null);
   const target = useRef(stage);
   useEffect(() => {
     target.current = stage;

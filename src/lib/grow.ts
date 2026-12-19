@@ -65,6 +65,8 @@ export interface GrowState {
   role: "owner" | "recipient";
   owner_today: boolean;
   recipient_today: boolean;
+  today?: string;
+  notes?: LeafNote[];
 }
 
 /** Visual stage 0..4 from grown days: seed → sprout → small → almost → bloom. */
@@ -72,4 +74,10 @@ export function stageOf(grown: number, need = GROW_NEED) {
   if (grown >= need) return 4;
   if (grown <= 0) return 0;
   return Math.min(3, 1 + Math.floor(((grown - 1) * 3) / Math.max(1, need - 1)));
+}
+
+export interface LeafNote {
+  day: string;
+  role: GrowState["role"];
+  text: string;
 }

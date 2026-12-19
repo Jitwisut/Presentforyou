@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReplyPanel from "../ReplyPanel";
+import { Leaves, NoteForm } from "./Leaves";
+import { saveCard, saveReminder } from "./keepsakes";
 import Plant from "./Plant";
-import { GROW_NEED, decorNames, decorOf, grownOfStage, normalizeGrow, species, stageNames, stageOf, type GrowDoc, type GrowState } from "@/lib/grow";
+import { GROW_NEED, decorNames, decorOf, grownOfStage, normalizeGrow, species, stageNames, stageOf, type GrowDoc, type GrowState, type LeafNote } from "@/lib/grow";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -22,6 +24,11 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
   const [demo, setDemo] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const capture = useRef<(() => HTMLCanvasElement) | null>(null);
+  const revision = useRef(0);
+  const [sample, setSample] = useState<LeafNote[]>(() => [
+    { role: "owner", day: new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10), text: "วันนี้เหนื่อยไหม พักสักนิดนะ 🌱" },
+  ]);
   const burst = useRef(0);
 
   const grown = preview ? grownOfStage(demo) : (grow?.grown ?? 0);
@@ -29,13 +36,19 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
   const need = grow?.need ?? GROW_NEED;
   const stage = preview ? demo : stageOf(grown, need);
   const bloomed = stage >= 4;
-  const role = grow?.role ?? "owner";
+  const role = preview ? "recipient" : grow?.role ?? "owner";
+  const notes = preview ? sample : grow?.notes ?? [];
+  const today = preview ? sample[0].day : grow?.today;
+  const sent = notes.some((n) => n.role === role && n.day === today);
   const mine = role === "owner" ? grow?.owner_today : grow?.recipient_today;
   const theirs = role === "owner" ? grow?.recipient_today : grow?.owner_today;
   const them = role === "owner" ? doc.to || "ผู้รับ" : doc.from || "ผู้ส่ง";
 
   const apply = useCallback((data: { grow?: GrowState | null; payload?: unknown } | null) => {
-    if (data?.grow) setGrow(data.grow);
+    if (data?.grow) {
+      revision.current++;
+      setGrow(data.grow);
+    }
     if (data?.payload) setDoc(normalizeGrow(data.payload as Partial<GrowDoc>));
   }, []);
 
@@ -44,15 +57,20 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
     if (preview || !slug) return;
     const refresh = async () => {
       if (document.hidden) return;
+      const version = revision.current;
       try {
         const { data } = await supabase().rpc("open_gift", { p_slug: slug });
-        apply(data);
+        if (revision.current === version) apply(data);
       } catch {
         // the next visit tries again
       }
     };
     document.addEventListener("visibilitychange", refresh);
-    return () => document.removeEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [preview, slug, apply]);
 
   async function water() {
@@ -71,6 +89,18 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
     }
   }
 
+  async function sendNote(text: string) {
+    if (!today) return false;
+    if (preview) {
+      setSample((prev) => [...prev, { day: today, role, text }]);
+      return true;
+    }
+    const { data, error } = await supabase().rpc("leave_grow_note", { p_slug: slug, p_day: today, p_note: text });
+    if (error || !data?.grow) return false;
+    apply(data);
+    return true;
+  }
+
   const label = doc.name.trim() || species[doc.species].name;
   return (
     <main className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
@@ -82,7 +112,10 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
       <h1 className="font-display break-words text-2xl font-bold">
         {doc.to ? `${label} ของ ${doc.to}` : label}
       </h1>
-      <Plant species={doc.species} pot={doc.pot} stage={stage} burst={burst} scene={doc.scene} decor={decor} />
+      <div className="relative">
+        <Plant capture={capture} species={doc.species} pot={doc.pot} stage={stage} burst={burst} scene={doc.scene} decor={decor} />
+        <Leaves notes={notes} role={role} doc={doc} bloomed={bloomed} slug={slug} />
+      </div>
 
       <p className="font-bold" aria-live="polite">
         {stageNames[stage]}
@@ -115,8 +148,27 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
             </button>
           )}
           {mine && !theirs && !bloomed && <p className="text-xs text-ink-soft">รอ {them} มารดวันนี้ด้วย ต้นไม้ถึงจะนับวันนี้</p>}
-          {error && <p role="alert">{error}</p>}
+          {!bloomed && <button className="chip text-sm" onClick={() => saveReminder(need - grown, !!mine)}>
+            โหลดไฟล์ปฏิทินเตือนรดน้ำ · 20:00 น. เวลาไทย
+          </button>}
         </div>
+      )}
+
+      {error && <p role="alert">{error}</p>}
+      {today && (preview || mine) && (
+        <div className="sticker bg-white p-4 text-left">
+          {sent ? <p role="status">ฝากใบไม้แล้ว 🍃 แตะใบไม้บนภาพเพื่ออ่าน</p> :
+            <NoteForm key={today + role} preview={preview} send={sendNote} />}
+        </div>
+      )}
+      {bloomed && (
+        <button className="btn btn-primary" onClick={() => {
+          try {
+            if (!capture.current) throw new Error();
+            saveCard(capture.current(), doc, label);
+            setError("");
+          } catch { setError("ยังสร้างภาพไม่ได้ ลองอีกครั้งเมื่อภาพ 3D พร้อมนะ"); }
+        }}>บันทึกภาพต้นไม้ของเรา</button>
       )}
 
       <div className="sticker bg-white p-4 text-left">
