@@ -74,7 +74,7 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
         {doc.to ? `ขวดโหลถึง ${doc.to}` : "ขวดโหลเปิดเมื่อ…"}
       </h1>
       {doc.intro && <p className="mx-auto max-w-sm whitespace-pre-wrap break-words text-sm">{doc.intro}</p>}
-      <Jar stars={stars} glass={doc.glass} lid={doc.lid} selected={selected} onPick={choose} />
+      <Jar stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag} scene={doc.scene} selected={selected} onPick={choose} />
 
       <section aria-label="จดหมายในขวด" className="flex flex-wrap justify-center gap-2">
         {letters.map((l) => {

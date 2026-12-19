@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/g/[slug]">): Prom
   const from = peek?.sender_name ? `จาก ${peek.sender_name}` : "";
   const to = peek?.recipient_name ? `ถึง ${peek.recipient_name} ` : "";
   return {
-    title: `${peek?.type === "card" ? "มีการ์ดอวยพรมาส่ง" : peek?.type === "jar" ? "มีขวดโหลจดหมายมาส่ง" : peek?.type === "snowglobe" ? "มีลูกแก้วหิมะมาส่ง" : peek?.type === "christmas" ? "มีต้นคริสต์มาสมาส่ง" : peek?.type === "cake" ? "มีเค้กมาส่ง" : peek?.type === "photobooth" ? "มีแถบรูปมาให้" : peek?.type === "crochet" ? "มีตุ๊กตาถักมาให้" : peek?.type === "ask" ? "มีหนังสือเล่มเล็กมาให้" : "มีของขวัญมาให้"} ${to}${from}`.trim(),
+    title: `${peek?.type === "card" ? "มีการ์ดอวยพรมาส่ง" : peek?.type === "grow" ? "มีต้นไม้ให้ช่วยกันดูแล" : peek?.type === "jar" ? "มีขวดโหลจดหมายมาส่ง" : peek?.type === "snowglobe" ? "มีลูกแก้วหิมะมาส่ง" : peek?.type === "christmas" ? "มีต้นคริสต์มาสมาส่ง" : peek?.type === "cake" ? "มีเค้กมาส่ง" : peek?.type === "photobooth" ? "มีแถบรูปมาให้" : peek?.type === "crochet" ? "มีตุ๊กตาถักมาให้" : peek?.type === "ask" ? "มีหนังสือเล่มเล็กมาให้" : "มีของขวัญมาให้"} ${to}${from}`.trim(),
     description: "แตะเพื่อเปิดของขวัญ — presentmellow",
     robots: { index: false },
   };

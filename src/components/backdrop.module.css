@@ -1,0 +1,12 @@
+.fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.drop { position: absolute; top: -8%; width: 2px; height: 18px; border-radius: 2px;
+  background: linear-gradient(transparent, #7fb5e6); opacity: .75; animation: fall linear infinite; }
+.flake { position: absolute; top: -6%; border-radius: 50%; background: #fff; opacity: .92; animation: drift linear infinite; }
+.star { position: absolute; border-radius: 50%; background: #fff6cf; animation: twinkle ease-in-out infinite; }
+@keyframes fall { from { transform: translateY(0); } to { transform: translateY(900px); } }
+@keyframes drift { 0% { transform: translate(0, 0); } 50% { transform: translate(14px, 450px); } 100% { transform: translate(-6px, 900px); } }
+@keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .drop, .flake { animation: none; opacity: 0; }
+  .star { animation: none; opacity: .8; }
+}

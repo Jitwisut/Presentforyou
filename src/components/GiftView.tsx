@@ -2,6 +2,7 @@
 
 import { normalizeGlobe, type GlobeDoc } from "@/lib/globe";
 import { normalizeJar, type JarDoc } from "@/lib/jar";
+import { normalizeGrow, type GrowDoc, type GrowState } from "@/lib/grow";
 import { normalizeTree, type TreeDoc } from "@/lib/christmas";
 import { cardSong, normalizeCard, type CardDoc } from "@/lib/card";
 import Link from "next/link";
@@ -26,6 +27,7 @@ import type { GiftPeek } from "@/lib/supabase-server";
 const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
 const CakeReveal = dynamic(() => import("./cake/CakeReveal"), { ssr: false });
 const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
+const GrowReveal = dynamic(() => import("./grow/Reveal"), { ssr: false });
 const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
 const GlobeReveal = dynamic(() => import("./globe/Reveal"), { ssr: false });
 const ChristmasReveal = dynamic(() => import("./christmas/ChristmasReveal"), { ssr: false });
@@ -49,6 +51,8 @@ export interface Opened<P = unknown> {
   /** bouquet: {kind,color} flowers · photobooth: {slot, photo} shots */
   contributions: { name: string; message?: string; flower: Record<string, unknown> }[];
   locked?: boolean;
+  /** grow: watering state from the server */
+  grow?: GrowState | null;
   expired?: boolean;
   unlock_at?: string;
   server_now?: string;
@@ -161,6 +165,7 @@ function OpenedGift({ gift, slug, stage, setStage }: {
       />
     );
   }
+  if (gift.type === "grow") return <GrowReveal doc={normalizeGrow(gift.payload as Partial<GrowDoc>)} slug={slug} grow={gift.grow} />;
   if (gift.type === "jar") return <JarReveal doc={normalizeJar(gift.payload as Partial<JarDoc>)} slug={slug} serverNow={gift.server_now} />;
   if (gift.type === "snowglobe") return <GlobeReveal doc={normalizeGlobe(gift.payload as GlobeDoc)} slug={slug}/>;
   if (gift.type === "christmas") return <ChristmasReveal doc={normalizeTree(gift.payload as Partial<TreeDoc>)} slug={slug}/>;
@@ -214,7 +219,7 @@ function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening }: {
     if (lockedUntil && left === 0) onUnlocked();
   }, [left, lockedUntil, onUnlocked]);
 
-  const what = peek.type === "card" ? "การ์ดอวยพร" : peek.type === "jar" ? "ขวดโหลจดหมาย" : peek.type === "snowglobe" ? "ลูกแก้วหิมะ" : peek.type === "christmas" ? "ต้นคริสต์มาส" : peek.type === "photobooth" ? "แถบรูป" : peek.type === "cake" ? "เค้ก" : peek.type === "ask" ? "หนังสือเล่มเล็ก" : "ของขวัญ";
+  const what = peek.type === "card" ? "การ์ดอวยพร" : peek.type === "grow" ? "ต้นไม้" : peek.type === "jar" ? "ขวดโหลจดหมาย" : peek.type === "snowglobe" ? "ลูกแก้วหิมะ" : peek.type === "christmas" ? "ต้นคริสต์มาส" : peek.type === "photobooth" ? "แถบรูป" : peek.type === "cake" ? "เค้ก" : peek.type === "ask" ? "หนังสือเล่มเล็ก" : "ของขวัญ";
   const d = Math.floor(left / 86_400_000), h = Math.floor(left / 3_600_000) % 24, m = Math.floor(left / 60_000) % 60, s = Math.floor(left / 1000) % 60;
   return (
     <div className="pop-in flex max-w-sm flex-col items-center text-center">

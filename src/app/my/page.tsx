@@ -21,8 +21,8 @@ interface Row extends GiftRow {
   answers: AnswerRow | AnswerRow[] | null;
 }
 
-const TYPE_TH: Record<string, string> = { jar: "ขวดโหลเปิดเมื่อ…", card: "การ์ดอวยพร", snowglobe: "ลูกแก้วหิมะ 3D", christmas: "ต้นคริสต์มาส", photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
-const EDIT_PATH: Record<string, string> = { jar: "jar", card: "card", snowglobe: "snowglobe", christmas: "christmas", photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
+const TYPE_TH: Record<string, string> = { grow: "ต้นไม้ที่โตทุกวัน", jar: "ขวดโหลเปิดเมื่อ…", card: "การ์ดอวยพร", snowglobe: "ลูกแก้วหิมะ 3D", christmas: "ต้นคริสต์มาส", photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
+const EDIT_PATH: Record<string, string> = { grow: "grow", jar: "jar", card: "card", snowglobe: "snowglobe", christmas: "christmas", photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
 
 export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -91,7 +91,7 @@ export default function MyGifts() {
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-ink">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
-                      {g.type === "jar" ? `จดหมาย ${(g.payload as unknown as { letters?: unknown[] }).letters?.length ?? 0} ใบในขวด` : g.type === "card" ? (g.contributions.length ? `เพื่อนเซ็นแล้ว ${g.contributions.length} คน` : "การ์ด 3 หน้า") : g.type === "snowglobe" ? (g.tier !== "free" ? `ชำระแล้ว · ${paidPackage(g)?.duration ?? ""}` : "รอชำระเงิน") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
+                      {g.type === "grow" ? (g.tier !== "free" ? `ชำระแล้ว · ${paidPackage(g)?.duration ?? ""} · รดน้ำที่ลิงก์ของขวัญ` : "รอชำระเงิน") : g.type === "jar" ? `จดหมาย ${(g.payload as unknown as { letters?: unknown[] }).letters?.length ?? 0} ใบในขวด` : g.type === "card" ? (g.contributions.length ? `เพื่อนเซ็นแล้ว ${g.contributions.length} คน` : "การ์ด 3 หน้า") : g.type === "snowglobe" ? (g.tier !== "free" ? `ชำระแล้ว · ${paidPackage(g)?.duration ?? ""}` : "รอชำระเงิน") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
                         ? `${normalizeAsk(g.payload as unknown as AskDoc).pages.length} หน้า · “${normalizeAsk(g.payload as unknown as AskDoc).question.text || "คำถาม"}”`
                         : g.type === "photobooth"
                         ? `${(g.payload as unknown as { slots?: { photo: string | null }[] }).slots?.filter((s) => s.photo).length ?? 0} รูป${g.contributions.length ? ` + เพื่อน ${g.contributions.length} รูป` : ""}`

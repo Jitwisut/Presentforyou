@@ -4,6 +4,7 @@ import { metadataFor } from "@/lib/seo/site";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import GlobeIcon from "@/components/globe/Icon";
 import JarIcon from "@/components/jar/Icon";
+import GrowIcon from "@/components/grow/Icon";
 import Tree from "@/components/christmas/Tree";
 import Link from "next/link";
 import Image from "next/image";
@@ -17,6 +18,7 @@ export const metadata = metadataFor("/");
 
 const PRODUCTS = [
   { href: "/card", img: "card.svg", title: "การ์ดอวยพร 3D", desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D · ฟรี", Doodle: LetterDoodle, bg: "bg-pink", ready: true },
+  { href: "/grow", title: "ต้นไม้ที่โตทุกวัน", desc: "ปลูกต้นไม้ด้วยกันสองคน ต้องรดน้ำในวันเดียวกันถึงจะโต ครบ 7 วันออกดอกและเปิดข้อความ · แต่งฟรี ส่ง 39 บาท", Doodle: GrowIcon, bg: "bg-mint", ready: true },
   { href: "/jar", title: "ขวดโหล \"เปิดเมื่อ…\"", desc: "เขียนจดหมายใส่ขวดโหล เปิดเมื่อเหนื่อย เปิดเมื่อคิดถึง ตั้งเวลาปลดล็อกทีละใบได้ · แต่งฟรี ส่งฟรี", Doodle: JarIcon, bg: "bg-lilac", ready: true },
   { href: "/snowglobe", img: "snowglobe.svg", title: "ลูกแก้วหิมะ 3D", desc: "ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · แต่งฟรี ส่ง 39 บาท", Doodle: GlobeIcon, bg: "bg-sky", ready: true },
   { href: "/christmas", title: "ต้นคริสต์มาสซ่อนคำอวยพร", desc: "แต่งต้นไม้แล้วซ่อนคำอวยพร 6 ชิ้น ให้คนรับเปิดไฟทั้งต้นด้วยตัวเอง", Doodle: Tree, bg: "bg-mint", ready: true },
