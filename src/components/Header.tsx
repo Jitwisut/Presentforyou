@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark, LogoWord } from "./Doodles";
@@ -29,8 +30,8 @@ const LINKS = [
 function Brand({ compact }: { compact: boolean }) {
   return (
     <Link href="/" aria-label="presentmellow — หน้าแรก" className="flex min-w-0 items-center gap-2 rounded-xl outline-offset-4">
-      <LogoMark size={compact ? 32 : 46} />
-      <LogoWord height={compact ? 18 : 25} className="min-w-0 shrink h-auto" />
+      <LogoMark size={compact ? 32 : 40} />
+      <LogoWord height={compact ? 18 : 21} className="min-w-0 shrink h-auto" />
     </Link>
   );
 }
@@ -59,6 +60,15 @@ function AccountButton() {
   );
 }
 
+function GiftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden>
+      <rect x="3.5" y="9" width="17" height="11" rx="2.5" fill="#ffd9e2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M3 9h18M12 9v11M12 9c-1-4-5-4-5-1.5C7 9 9 9 12 9zm0 0c1-4 5-4 5-1.5C17 9 15 9 12 9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function Badge({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
@@ -69,12 +79,14 @@ function Badge({ n }: { n: number }) {
 }
 
 /**
- * `container` = the page's own column (max-width + horizontal padding), so the logo and nav line up
- * with the content under them. Full-bleed builders keep the default, which spans the whole width.
+ * Compact headers follow the builder column. Full headers share one width across pages.
  * `compact` (builders) is a slim, non-sticky bar with just the logo and "my gifts"; the full bar
  * (home, my gifts) sticks to the top with a product menu and a call-to-action.
  */
 export default function Header({ compact = false, container = "px-4 sm:px-8" }: { compact?: boolean; container?: string }) {
+  const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [unread, setUnread] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false); // mobile panel
@@ -109,10 +121,13 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
   useEffect(() => {
     if (!shop && !menu) return;
     const onDown = (e: PointerEvent) => {
+      if (menu && !headerRef.current?.contains(e.target as Node)) setMenu(false);
       if (shop && shopRef.current && !shopRef.current.contains(e.target as Node)) setShop(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (menu) menuButton.current?.focus();
+        if (shop) shopRef.current?.querySelector("button")?.focus();
         setShop(false);
         setMenu(false);
       }
@@ -129,9 +144,10 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
     return (
       <header className={`mx-auto flex w-full items-center justify-between gap-3 py-2 ${container}`}>
         <Brand compact />
-        <nav className="flex items-center gap-2 text-sm font-semibold">
-          <Link href="/my" className="relative rounded-full px-3 py-1.5 hover:bg-lilac">
-            ของขวัญของฉัน
+        <nav className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
+          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-10 place-items-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
+            <span className="min-[23rem]:hidden"><GiftIcon /></span>
+            <span className="hidden min-[23rem]:inline">ของขวัญของฉัน</span>
             <Badge n={unread} />
           </Link>
           <AccountButton />
@@ -147,105 +163,108 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full border-b-2 backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 ${
-        scrolled || menu ? "border-ink/15 bg-paper/90 shadow-[0_6px_18px_-10px_rgba(59,47,74,0.35)]" : "border-transparent bg-paper/60"
+      ref={headerRef}
+      className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 ${
+        scrolled || menu ? "border-ink/15 bg-paper/90 shadow-[0_6px_18px_-10px_rgba(59,47,74,0.35)]" : "border-ink/10 bg-paper/95"
       }`}
     >
-      <div className={`mx-auto flex w-full items-center justify-between gap-3 py-2.5 ${container}`}>
-        <Brand compact={false} />
+      <div className="@container mx-auto w-full max-w-6xl px-4 sm:px-8">
+        <div className="flex min-h-16 items-center justify-between gap-3 py-2 @min-[60rem]:min-h-[76px]">
+          <Brand compact={false} />
 
-        {/* desktop nav */}
-        <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 text-sm font-semibold lg:flex">
-          <div ref={shopRef} className="relative">
-            <button
-              type="button"
-              aria-expanded={shop}
-              aria-haspopup="true"
-              onClick={() => setShop((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 hover:bg-lilac aria-expanded:bg-lilac"
-            >
-              ของขวัญ
-              <svg viewBox="0 0 12 12" className={`h-3 w-3 transition ${shop ? "rotate-180" : ""}`} aria-hidden>
-                <path d="M2 4.2 6 8l4-3.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            {shop && (
-              <div className="sticker-sm absolute left-0 top-full mt-2 grid w-72 grid-cols-2 gap-1 bg-white p-2 pop-in">
-                {PRODUCTS.map((p) => (
-                  <Link key={p.href} href={p.href} onClick={close} className="rounded-xl px-3 py-2 font-medium hover:bg-pink">
-                    {p.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="rounded-full px-3.5 py-2 hover:bg-lilac">
-              {l.label}
-            </Link>
-          ))}
-          <Link href="/my" className="relative rounded-full px-3.5 py-2 hover:bg-lilac">
-            ของขวัญของฉัน
-            <Badge n={unread} />
-          </Link>
-          <span className="ml-1"><AccountButton /></span>
-          <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary ml-2 !px-4 !py-2 text-sm">
-            เริ่มทำของขวัญ
-          </Link>
-        </nav>
-
-        {/* mobile: my gifts + hamburger */}
-        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
-          <AccountButton />
-          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lilac">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
-              <rect x="3.5" y="9" width="17" height="11" rx="2.5" fill="#ffd9e2" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-              <path d="M3 9h18M12 9v11M12 9c-1-4-5-4-5-1.5C7 9 9 9 12 9zm0 0c1-4 5-4 5-1.5C17 9 15 9 12 9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <Badge n={unread} />
-          </Link>
-          <button
-            type="button"
-            aria-label={menu ? "ปิดเมนู" : "เปิดเมนู"}
-            aria-expanded={menu}
-            aria-controls="mobile-menu"
-            onClick={() => setMenu((v) => !v)}
-            className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-white"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-              {menu ? (
-                <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-              ) : (
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+          {/* desktop nav */}
+          <nav aria-label="เมนูหลัก" className="hidden shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold @min-[60rem]:flex">
+            <div ref={shopRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={shop}
+                aria-controls={shop ? "gift-options" : undefined}
+                onClick={() => setShop((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-2.5 transition-colors hover:bg-lilac aria-expanded:bg-lilac"
+              >
+                ของขวัญ
+                <svg viewBox="0 0 12 12" className={`h-3 w-3 transition ${shop ? "rotate-180" : ""}`} aria-hidden>
+                  <path d="M2 4.2 6 8l4-3.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {shop && (
+                <div id="gift-options" className="sticker-sm absolute left-0 top-full mt-2 grid max-h-[calc(100dvh-5rem)] w-80 grid-cols-2 overflow-y-auto whitespace-normal gap-1 bg-white p-2 pop-in">
+                  {PRODUCTS.map((p) => (
+                    <Link key={p.href} href={p.href} onClick={close} className="rounded-xl px-3 py-2 font-medium hover:bg-pink">
+                      {p.label}
+                    </Link>
+                  ))}
+                </div>
               )}
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {menu && (
-        <nav id="mobile-menu" aria-label="เมนูหลัก" className={`mx-auto w-full pb-4 lg:hidden ${container}`}>
-          <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">เลือกของขวัญ</p>
-          <div className="grid grid-cols-2 gap-2">
-            {PRODUCTS.map((p) => (
-              <Link key={p.href} href={p.href} onClick={close} className="sticker-sm bg-white px-3 py-2.5 text-sm font-semibold">
-                {p.label}
-              </Link>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm font-semibold">
+            </div>
             {LINKS.map((l) => (
-              <Link key={l.href} href={l.href} onClick={close} className="py-1.5 underline decoration-pink-deep decoration-2 underline-offset-4">
+              <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined} className="rounded-full px-3 py-2.5 transition-colors hover:bg-lilac aria-[current=page]:bg-lilac">
                 {l.label}
               </Link>
             ))}
+            <span aria-hidden className="mx-2 h-6 w-px bg-ink/20" />
+            <Link href="/my" aria-current={pathname === "/my" ? "page" : undefined}
+              className="relative inline-flex items-center gap-1.5 rounded-full px-3 py-2.5 transition-colors hover:bg-pink/60 aria-[current=page]:bg-pink/60">
+              <GiftIcon />
+              ของขวัญของฉัน
+              <Badge n={unread} />
+            </Link>
+            <span className="ml-1"><AccountButton /></span>
+            <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary ml-3 min-h-11 px-4 py-2 text-sm">
+              เริ่มทำของขวัญ
+            </Link>
+          </nav>
 
+          {/* mobile: my gifts + hamburger */}
+          <div className="flex shrink-0 items-center gap-1.5 @min-[60rem]:hidden">
+            <AccountButton />
+            <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-10 place-items-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
+              <GiftIcon />
+              <Badge n={unread} />
+            </Link>
+            <button
+              type="button"
+              ref={menuButton}
+              aria-label={menu ? "ปิดเมนู" : "เปิดเมนู"}
+              aria-expanded={menu}
+              aria-controls={menu ? "mobile-menu" : undefined}
+              onClick={() => setMenu((v) => !v)}
+              className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-white"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+                {menu ? (
+                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                )}
+              </svg>
+            </button>
           </div>
-          <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary mt-3 w-full">
-            เริ่มทำของขวัญ
-          </Link>
-        </nav>
-      )}
+        </div>
+
+        {menu && (
+          <nav id="mobile-menu" aria-label="เมนูหลัก" className="max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain px-1 pt-1 pb-5 @min-[60rem]:hidden">
+            <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">เลือกของขวัญ</p>
+            <div className="grid grid-cols-2 gap-2">
+              {PRODUCTS.map((p) => (
+                <Link key={p.href} href={p.href} onClick={close} className="sticker-sm bg-white px-3 py-2.5 text-sm font-semibold">
+                  {p.label}
+                </Link>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm font-semibold">
+              {LINKS.map((l) => (
+                <Link key={l.href} href={l.href} onClick={close} className="py-1.5 underline decoration-pink-deep decoration-2 underline-offset-4">
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+            <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary mt-3 w-full">
+              เริ่มทำของขวัญ
+            </Link>
+          </nav>
+        )}
+      </div>
     </header>
   );
 }

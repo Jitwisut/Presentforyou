@@ -77,7 +77,7 @@ export default function MyGifts() {
 
   return (
     <>
-      <Header container="max-w-5xl px-4" />
+      <Header />
       <main className="mx-auto w-full max-w-3xl px-4 pb-20">
         <h1 className="font-display text-3xl font-bold">ของขวัญของฉัน</h1>
         <p className="mb-3 text-sm text-ink-soft">
