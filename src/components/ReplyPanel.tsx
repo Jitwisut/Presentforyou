@@ -2,11 +2,19 @@
 
 import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import type { ReplyMoment } from "@/lib/liff";
+import LineReplyButton from "./line/LineReplyButton";
 
 const EMOJIS = ["♥", "★", "✿", "✦", "☺", "♪"];
 
 /** Recipient → sender: emoji reactions (with floating animation) and a thank-you note. */
-export default function ReplyPanel({ slug, senderName, onFloat }: { slug: string; senderName: string | null; onFloat?: (emoji: string) => void }) {
+export default function ReplyPanel({ slug, senderName, onFloat, moment }: {
+  slug: string;
+  senderName: string | null;
+  onFloat?: (emoji: string) => void;
+  /** what just happened, for the LINE reply card ("opened" when omitted) */
+  moment?: ReplyMoment;
+}) {
   const [msg, setMsg] = useState("");
   const [sentReply, setSentReply] = useState(false);
   const [sentEmoji, setSentEmoji] = useState<string | null>(null);
@@ -63,6 +71,7 @@ export default function ReplyPanel({ slug, senderName, onFloat }: { slug: string
           <button className="btn btn-primary shrink-0" disabled={!msg.trim() || busy}>ส่ง</button>
         </form>
       )}
+      <LineReplyButton slug={slug} senderName={senderName} moment={moment ?? { kind: "opened" }} message={msg} />
     </div>
   );
 }

@@ -2,6 +2,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Liff } from "@line/liff";
 import { LIFF_ID, canPick, cardTarget, fetchCard, getLiff, inLineApp, liffUrl, pickAndSend, shareCardPath } from "@/lib/liff";
+import { captureCover, coverReady } from "@/lib/lineCover";
+
+/** Builder routes are named after their gift type (used only to pick the cover's backdrop colour). */
+const TYPES = new Set(["bouquet", "cake", "crochet", "photobooth", "ask", "card", "snowglobe", "christmas", "jar", "grow"]);
+const pageType = () => {
+  const first = location.pathname.split("/")[1] ?? "";
+  return TYPES.has(first) ? first : "gift";
+};
 
 /**
  * "Send as a LINE card" for a gift link (/g/…) or a group invite (/join/…).
@@ -13,6 +21,14 @@ export default function LineCardButton({ link, invite = false }: { link: string;
   const [liff, setLiff] = useState<Liff | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
   const [error, setError] = useState("");
+
+  // on the send screen, photograph the sender's own 3D gift for the card picture
+  useEffect(() => {
+    if (!LIFF_ID || !target || invite || !("g" in target)) return;
+    // photobooth: the card keeps its stock picture, so people's faces never become the link preview
+    if (pageType() === "photobooth") return;
+    void captureCover(target.g, pageType());
+  }, [target, invite]);
 
   useEffect(() => {
     if (!LIFF_ID || !target || !inLineApp()) return;
@@ -39,6 +55,7 @@ export default function LineCardButton({ link, invite = false }: { link: string;
     setState("busy");
     setError("");
     try {
+      if ("g" in target) await coverReady(target.g);
       const result = await pickAndSend(liff, await fetchCard(target));
       setState(result === "sent" ? "sent" : "idle");
     } catch (e) {

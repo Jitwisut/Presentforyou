@@ -76,7 +76,10 @@ export async function liffAutoSignIn(liff: Liff) {
   return true;
 }
 
-export type CardTarget = { g: string } | { j: string };
+export type CardTarget = ({ g: string } | { j: string }) & {
+  /** photobooth only: send the strip as a picture, or each photo as a swipeable card */
+  as?: "strip" | "photos";
+};
 
 /** Which LINE card a site link stands for: /g/<slug> is a gift, /join/<token> a group invite. */
 export function cardTarget(link: string): CardTarget | null {
@@ -99,18 +102,43 @@ export interface CardInfo {
   message: object;
   title: string;
   hero: string;
+  /** what to send when it is more than the card alone (photobooth strip / photos) */
+  messages?: object[];
 }
 
 export async function fetchCard(t: CardTarget): Promise<CardInfo> {
   const res = await fetch(`/api/line/card?${new URLSearchParams(t as Record<string, string>)}`, { cache: "no-store" });
   if (res.status === 410) throw new Error("ลิงก์นี้หมดอายุแล้ว");
-  if (!res.ok) throw new Error("ไม่พบของขวัญนี้");
+  if (res.status === 409) throw new Error("ของขวัญนี้ตั้งเวลาไว้ ส่งรูปได้หลังถึงเวลาเปิด");
+  if (!res.ok) {
+    const { error } = await res.json().catch(() => ({ error: "" }));
+    throw new Error(error === "no_strip" ? "ยังไม่มีแถบรูปให้ส่ง กลับไปหน้าโฟโต้บูธแล้วกดส่งอีกครั้งนะ" : "ไม่พบของขวัญนี้");
+  }
   return res.json();
 }
 
 /** Open LINE's friend/group picker with the gift card. */
 export async function pickAndSend(liff: Liff, card: CardInfo): Promise<"sent" | "cancelled"> {
   // the SDK's message type is a large union; the card is built and checked on the server (lib/lineFlex)
-  const result = await liff.shareTargetPicker([card.message as Parameters<Liff["shareTargetPicker"]>[0][number]], { isMultiple: true });
+  const messages = (card.messages ?? [card.message]).slice(0, 5) as Parameters<Liff["shareTargetPicker"]>[0];
+  const result = await liff.shareTargetPicker(messages, { isMultiple: true });
   return result ? "sent" : "cancelled";
+}
+
+export interface ReplyMoment {
+  kind: "opened" | "yes" | "blown" | "letters";
+  /** up to 3 short lines shown in the card (ticket date/place, letters read…) */
+  details?: string[];
+}
+
+/** The card a recipient sends back to the sender (built on the server, see /api/line/card POST). */
+export async function fetchReplyCard(slug: string, moment: ReplyMoment, message: string): Promise<CardInfo> {
+  const res = await fetch("/api/line/card", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ g: slug, kind: moment.kind, details: moment.details ?? [], message }),
+  });
+  if (res.status === 410) throw new Error("ลิงก์นี้หมดอายุแล้ว");
+  if (!res.ok) throw new Error("สร้างการ์ดไม่สำเร็จ");
+  return res.json();
 }

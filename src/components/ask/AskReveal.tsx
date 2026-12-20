@@ -147,6 +147,17 @@ function LiveBubble({ stream }: { stream: MediaStream }) {
 
 /* ------------------------------------------------------------------ ticket helpers */
 
+/** The date ticket as short lines for the LINE "said YES" card (nothing when the sender added no ticket). */
+function ticketLines(doc: AskDoc) {
+  const t = doc.ticket;
+  if (!t.on) return [];
+  const day = t.date ? new Date(`${t.date}T00:00:00`) : null;
+  const when = day && Number.isFinite(day.getTime())
+    ? `📅 ${day.toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}${t.time ? ` ${t.time} น.` : ""}`
+    : "";
+  return [`🎟️ ${t.title || "ตั๋วนัด"}`, when, t.place ? `📍 ${t.place}` : ""].filter(Boolean);
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const utcStamp = (d: Date) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
 const dateStamp = (s: string) => s.replaceAll("-", "");
@@ -557,7 +568,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
             </section>}
             {(ticketDoc.ticket.on || date !== null) && <TicketCard key={date ?? "base"} doc={ticketDoc} senderName={senderName} slug={slug} />}
             {album ? <AskExtras doc={doc} ultimate={plan === "ultimate"} voice={voiceButton} /> : voiceButton}
-            {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
+            {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} moment={{ kind: "yes", details: ticketLines(ticketDoc) }} />}
             {!simple && !reduced && <div className="grid grid-cols-2 gap-2">
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
