@@ -52,7 +52,7 @@ export default function Home() {
   return (
     <>
       <Graph path="/" faq={FAQ} />
-      <Header container="max-w-6xl px-4 sm:px-8" />
+      <Header />
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
         {/* hero */}
         <section className="grid items-center gap-8 py-8 md:grid-cols-[1.2fr_1fr] md:py-14">
