@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
@@ -41,20 +41,37 @@ export async function adminRole(userId: string): Promise<AdminRole | null> {
 }
 
 /** The signed-in admin, or null. Re-validates the session with Supabase Auth and re-reads the role every request. */
-export const getAdmin = cache(async (): Promise<Admin | null> => {
+export const adminUser = cache(async () => {
   const sb = await adminAuthClient();
   const { data, error } = await sb.auth.getUser();
   const user = data.user;
   if (error || !user || user.is_anonymous) return null;
+  return user;
+});
+
+export const getAdmin = cache(async (): Promise<Admin | null> => {
+  const user = await adminUser();
+  if (!user) return null;
   const role = await adminRole(user.id);
   return role ? { id: user.id, email: user.email ?? "", role } : null;
 });
+
+export function adminReturn(value: unknown) {
+  if (typeof value !== "string" || !/^\/admin(?:\/(orders|gifts|reports|payments|plans|settings))?(?:\?|$)/.test(value)) return "/admin";
+  const url = new URL(value, "https://localhost");
+  const params = new URLSearchParams();
+  for (const key of ["q", "page", "status"]) {
+    const v = url.searchParams.get(key);
+    if (v && /^[a-zA-Z0-9-]{1,36}$/.test(v)) params.set(key, v);
+  }
+  return url.pathname + (params.size ? "?" + params : "");
+}
 
 /** Pages: send visitors to the login form. Server Actions: throw, so a forged POST changes nothing. */
 export async function requireAdmin(opts: { role?: AdminRole; page?: boolean } = {}): Promise<Admin> {
   const admin = await getAdmin();
   if (!admin) {
-    if (opts.page) redirect("/admin/login");
+    if (opts.page) redirect("/admin/login?next=" + encodeURIComponent(adminReturn((await headers()).get("x-admin-return"))));
     throw new Error("unauthorized");
   }
   if (opts.role === "owner" && admin.role !== "owner") throw new Error("forbidden");

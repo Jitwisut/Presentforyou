@@ -10,7 +10,7 @@ async function load<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
     return { ok: true, data: await fn() };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: /relation|function|schema cache|does not exist/i.test(msg) ? "ยังไม่ได้ลง migration 20261218000000_admin.sql ในฐานข้อมูลนี้" : `อ่านข้อมูลไม่สำเร็จ: ${msg}` };
+    return { ok: false, error: /relation|function|schema cache|does not exist/i.test(msg) ? "ยังไม่ได้ลง migration 20261218000000_admin.sql ในฐานข้อมูลนี้" : "อ่านข้อมูลไม่สำเร็จ กรุณาลองใหม่" };
   }
 }
 function must<T>(r: { data: T | null; error: { message: string } | null }): T {
@@ -20,7 +20,7 @@ function must<T>(r: { data: T | null; error: { message: string } | null }): T {
 
 // ---------------------------------------------------------------- dashboard
 export interface Dashboard {
-  revenue30: number[]; revenueMonth: number; revenuePrev: number; ordersMonth: number; ordersPrev: number;
+  asOf: number; revenue30: number[]; revenueMonth: number; revenuePrev: number; ordersMonth: number; ordersPrev: number;
   sentMonth: number; sentPrev: number; opened: number; sentTotal: number; byType: { type: GiftType; count: number }[];
   pendingOrders: number; reportsOpen: number;
 }
@@ -28,7 +28,7 @@ export const loadDashboard = () => load<Dashboard>(async () => {
   const d = must(await adminDb().rpc("admin_dashboard")) as Record<string, number> & { revenue_30: number[]; by_type: Record<string, number> };
   const byType = Object.entries(d.by_type ?? {}).map(([type, count]) => ({ type: type as GiftType, count: Number(count) }));
   return {
-    revenue30: d.revenue_30 ?? [], revenueMonth: d.revenue_month, revenuePrev: d.revenue_prev,
+    asOf: Date.now(), revenue30: d.revenue_30 ?? [], revenueMonth: d.revenue_month, revenuePrev: d.revenue_prev,
     ordersMonth: d.orders_month, ordersPrev: d.orders_prev, sentMonth: d.sent_month, sentPrev: d.sent_prev,
     opened: d.opened, sentTotal: d.sent_total, byType: byType.sort((a, b) => b.count - a.count),
     pendingOrders: d.pending_orders, reportsOpen: d.reports_open,
@@ -38,9 +38,20 @@ export const loadDashboard = () => load<Dashboard>(async () => {
 // ---------------------------------------------------------------- orders
 export type OrderStatus = "paid" | "waiting" | "retry" | "expired";
 export interface OrderRow { id: string; at: string; product: GiftType; plan: string; amount: number; attempts: number; status: OrderStatus }
-export const loadOrders = (limit = 200) => load<OrderRow[]>(async () => {
-  const rows = must(await adminDb().from("ask_orders")
-    .select("id,plan,baht,created_at,paid_at,attempts,gifts(type)").order("created_at", { ascending: false }).limit(limit)) as unknown as
+export const loadOrders = (limit = 50, start = 0, status = "", q = "") => load<OrderRow[]>(async () => {
+  const cutoff = new Date(Date.now() - 86400000).toISOString();
+  const query = adminDb().from("ask_orders")
+    .select("id,plan,baht,created_at,paid_at,attempts,gifts(type)");
+  if (q && !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(q)) return [];
+  if (q) query.eq("id", q);
+  if (status === "paid") query.not("paid_at", "is", null);
+  if (status === "expired") query.is("paid_at", null).lte("created_at", cutoff);
+  if (status === "waiting" || status === "retry") {
+    query.is("paid_at", null).gt("created_at", cutoff);
+    if (status === "retry") query.gt("attempts", 0);
+    else query.eq("attempts", 0);
+  }
+  const rows = must(await query.order("created_at", { ascending: false }).order("id").range(start, start + limit - 1)) as unknown as
     { id: string; plan: string; baht: number; created_at: string; paid_at: string | null; attempts: number; gifts: { type: GiftType } | null }[];
   const now = Date.now();
   return rows.map((r) => {
@@ -55,9 +66,18 @@ export const loadOrders = (limit = 200) => load<OrderRow[]>(async () => {
 // ---------------------------------------------------------------- gifts
 export type GiftStatus = "live" | "scheduled" | "expired" | "draft";
 export interface GiftListRow { slug: string; type: GiftType; created: string; unlock: string | null; expires: string | null; opened: boolean; status: GiftStatus; plan: string }
-export const loadGifts = (limit = 200) => load<GiftListRow[]>(async () => {
-  const rows = must(await adminDb().from("gifts")
-    .select("slug,type,status,created_at,unlock_at,expires_at,opened_at,ask_plan,doll_plan,tier,package").order("created_at", { ascending: false }).limit(limit)) as unknown as
+export const loadGifts = (limit = 50, start = 0, status = "") => load<GiftListRow[]>(async () => {
+  const at = new Date().toISOString();
+  const query = adminDb().from("gifts")
+    .select("slug,type,status,created_at,unlock_at,expires_at,opened_at,ask_plan,doll_plan,tier,package");
+  if (status === "draft") query.eq("status", "draft");
+  if (status === "expired") query.eq("status", "sent").lt("expires_at", at);
+  if (status === "live" || status === "scheduled") {
+    query.eq("status", "sent").or(`expires_at.is.null,expires_at.gte.${at}`);
+    if (status === "scheduled") query.gt("unlock_at", at);
+    else query.or(`unlock_at.is.null,unlock_at.lte.${at}`);
+  }
+  const rows = must(await query.order("created_at", { ascending: false }).order("id").range(start, start + limit - 1)) as unknown as
     { slug: string; type: GiftType; status: "draft" | "sent"; created_at: string; unlock_at: string | null; expires_at: string | null; opened_at: string | null; ask_plan: string | null; doll_plan: string | null; tier: string; package: string }[];
   const now = Date.now();
   return rows.map((g) => ({
@@ -69,9 +89,9 @@ export const loadGifts = (limit = 200) => load<GiftListRow[]>(async () => {
 
 // ---------------------------------------------------------------- reports (cake showcase)
 export interface ReportRow { id: string; title: string; reports: number; likes: number; hidden: boolean; created: string }
-export const loadReports = () => load<ReportRow[]>(async () => {
+export const loadReports = (limit = 50, start = 0) => load<ReportRow[]>(async () => {
   const rows = must(await adminDb().from("cake_showcase").select("id,title,reports,likes,hidden,created_at")
-    .gt("reports", 0).order("reports", { ascending: false }).limit(100)) as { id: string; title: string; reports: number; likes: number; hidden: boolean; created_at: string }[];
+    .or("reports.gt.0,hidden.eq.true").order("reports", { ascending: false }).order("id").range(start, start + limit - 1)) as { id: string; title: string; reports: number; likes: number; hidden: boolean; created_at: string }[];
   return rows.map((r) => ({ id: r.id, title: r.title, reports: r.reports, likes: r.likes, hidden: r.hidden, created: r.created_at }));
 });
 

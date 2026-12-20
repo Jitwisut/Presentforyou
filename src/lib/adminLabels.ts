@@ -1,4 +1,5 @@
 // Labels and formatting for the admin panel. Prices come from the same plan tables the checkout uses.
+import { PACKAGES, PACKAGE_IDS } from "./packages";
 import { ASK_PLANS } from "./askPlans";
 import { DOLL_PLANS } from "./dollPlans";
 import type { GiftType } from "./gifts";
@@ -36,11 +37,9 @@ export const productOfPlan = (plan: string): GiftType => (plan === "snowglobe" ?
 export const maskNumber = (n: string) => `${n.slice(0, 3)}${"•".repeat(Math.max(0, n.length - 6))}${n.slice(-3)}`;
 
 export const PLAN_GROUPS = [
-  { name: "แพ็กเกจ (ใช้กับของขวัญทุกชนิด)", rows: [
-    { name: "Starter", price: 0, duration: "1 ชั่วโมง", note: "ฟรีทุกชนิด" },
-    { name: "Lover", price: 39, duration: "15 วัน", note: "ปลดล็อกลูกแก้วหิมะ" },
-    { name: "Forever", price: 59, duration: "30 วัน", note: "ทำได้ทุกอย่าง (ตุ๊กตา 30 แบบ + คู่, หนังสือบอกรักครบ)" },
-  ] },
+  { name: "แพ็กเกจปัจจุบัน", rows: PACKAGE_IDS.map(id => ({
+    ...PACKAGES[id], note: PACKAGES[id].perks.join(" · "),
+  })) },
   { name: "แพ็กเกจเดิม (ใช้กับของขวัญที่ซื้อไปก่อนหน้า)", rows: [
     ...Object.values(ASK_PLANS).filter((p) => p.price).map((p) => ({ name: "บอกรัก " + p.name, price: p.price, duration: p.duration, note: p.details })),
     ...Object.values(DOLL_PLANS).map((p) => ({ name: p.name, price: p.price, duration: p.duration, note: "สัตว์พิเศษทั้ง 30 แบบ" })),

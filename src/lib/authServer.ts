@@ -48,3 +48,61 @@ export const ticketCookie = (value: string, maxAge = TICKET_TTL_S) =>
   `${TICKET_COOKIE}=${value}; Path=/api/auth; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 export const cookieOf = (req: Request, name: string) =>
   req.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(name + "="))?.slice(name.length + 1) ?? null;
+
+// ---- sign-up brake
+/** The caller's address as the host reports it (Vercel overwrites these headers, so a browser cannot choose its own). */
+export function clientIp(req: Request) {
+  const h = req.headers;
+  return (h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0] ?? "").trim() || "unknown";
+}
+
+// Fallback when the database is unreachable or the migration is missing: per server instance only, but never lets sign-ups through unchecked.
+const local = new Map<string, number[]>();
+function localAllow(key: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  const recent = (local.get(key) ?? []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  local.set(key, recent);
+  if (local.size > 5000) for (const [k, v] of local) if (!v.some((t) => now - t < windowMs)) local.delete(k);
+  return recent.length <= limit;
+}
+
+const SIGNUPS_PER_IP = 8; // per hour, counting rejected attempts too
+const SIGNUPS_ALL = 300; // per hour for the whole site: a backstop against many addresses
+const HOUR_S = 3600;
+
+async function allow(key: string, limit: number) {
+  const { data, error } = await authDb().rpc("signup_allow", { p_key: key, p_limit: limit, p_window_seconds: HOUR_S });
+  if (error || typeof data !== "boolean") {
+    console.error("signup_allow failed, using the in-memory limit", error?.message);
+    return localAllow(key, limit, HOUR_S * 1000);
+  }
+  return data;
+}
+
+/** Counts this attempt against the caller's address and against the whole site; false means "too many". */
+export async function signupAllowed(req: Request) {
+  const who = createHmac("sha256", secret()).update("signup:" + clientIp(req)).digest("base64url").slice(0, 32);
+  const ip = await allow("ip:" + who, SIGNUPS_PER_IP);
+  const all = await allow("all", SIGNUPS_ALL);
+  return ip && all;
+}
+
+// ---- optional Cloudflare Turnstile: on when TURNSTILE_SECRET_KEY (server) and NEXT_PUBLIC_TURNSTILE_SITE_KEY (browser) are set
+export const captchaOn = () => !!process.env.TURNSTILE_SECRET_KEY;
+export async function captchaPassed(token: unknown) {
+  const key = process.env.TURNSTILE_SECRET_KEY;
+  if (!key) return true;
+  if (typeof token !== "string" || token.length < 10 || token.length > 2048) return false;
+  try {
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: new URLSearchParams({ secret: key, response: token }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const out = (await res.json()) as { success?: boolean };
+    return out.success === true;
+  } catch {
+    return false; // configured but unreachable: refuse rather than let bots through
+  }
+}

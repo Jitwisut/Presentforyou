@@ -1,7 +1,7 @@
 "use client";
 import Link from "@/components/FeedbackLink";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PASSWORD_MIN, authMessage, signOut, useAccount } from "@/lib/account";
 import { supabase } from "@/lib/supabase";
 
@@ -10,15 +10,24 @@ const PROVIDER_TH: Record<string, string> = { email: "ชื่อผู้ใ�
 export default function AccountPanel() {
   const router = useRouter();
   const account = useAccount();
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    const { data } = supabase().auth.onAuthStateChange(event => {
+      if (event === "SIGNED_OUT") setEnded(true);
+      if (event === "SIGNED_IN") setEnded(false);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"password" | "logout" | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  if (account === undefined) return <p className="text-center text-ink-soft">กำลังโหลด…</p>;
+  if (account === undefined) return <p role="status" className="text-center text-ink-soft">กำลังโหลด…</p>;
   if (!account || account.guest)
     return (
       <div className="sticker space-y-3 bg-white p-6 text-center">
-        <p>ยังไม่ได้เข้าสู่ระบบ</p>
+        <h1 className="font-display text-2xl font-bold">บัญชีของฉัน</h1>
+        <p>{ended ? "เซสชันสิ้นสุดแล้ว เข้าสู่ระบบอีกครั้งเพื่อจัดการบัญชี" : "ยังไม่ได้เข้าสู่ระบบ"}</p>
         <Link href="/login?next=/account" className="btn btn-primary">เข้าสู่ระบบ / สมัครสมาชิก</Link>
       </div>
     );

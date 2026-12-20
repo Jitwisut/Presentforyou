@@ -1,4 +1,10 @@
 "use client";
+import { colorName } from "@/lib/colorName";
+import { useStepHistory } from "@/lib/useStepHistory";
+
+import { GiftSchedule } from "../GiftSendControls";
+import { draftKey, watchDraft, writeLocalDraft } from "@/lib/draftStorage";
+import { useSchedule } from "@/lib/useSchedule";
 
 import Link from "@/components/FeedbackLink";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,37 +27,33 @@ import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { supabase, uploadMedia } from "@/lib/supabase";
 import { composeStory, resizeImage, shareOrDownload } from "@/lib/media";
 import PlanSection, { usePackage } from "../PlanSection";
+import LineCardButton from "@/components/line/LineCardButton";
+import { LIFF_ID } from "@/lib/liff";
 
 const DRAFT_KEY = "pfy:bouquet-draft";
 const STEPS = ["ทรงช่อ", "ดอกไม้", "ข้อความ", "ส่ง"] as const;
 const NO_CONTRIBUTIONS: Contribution[] = [];
 
 interface Draft {
+  version?: string;
+  step?: number;
   payload: BouquetPayload;
   giftId: string | null;
   groupMode: boolean;
 }
 
-function loadDraft(): Draft | null {
+function loadDraft(key: string): Draft | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as Draft) : null;
   } catch {
     return null;
   }
 }
 
-function storeDraft(draft: Draft) {
+function removeSentDraft(key: string, id: string) {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // The editor and sending still work if browser storage is unavailable.
-  }
-}
-
-function removeSentDraft(id: string) {
-  try {
-    if (loadDraft()?.giftId === id) localStorage.removeItem(DRAFT_KEY);
+    if (loadDraft(key)?.giftId === id) localStorage.removeItem(key);
   } catch {
     // The next visit can still check the saved gift's status on the server.
   }
@@ -82,6 +84,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const contributionRequest = useRef(0);
   const contribs = groupMode && contributionData?.giftId === giftId ? contributionData.items : NO_CONTRIBUTIONS;
   const [step, setStep] = useState(0);
+  const goStep = useStepHistory(step, setStep, STEPS.length);
   const [selected, setSelected] = useState<string | null>(null);
   const [pickColor, setPickColor] = useState<Partial<Record<FlowerKind, string>>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -89,11 +92,20 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
+  const storage = useRef("");
+  const conflict = useRef(false);
+  useEffect(() => {
+    if (ready) return watchDraft(storage.current, () => { conflict.current = true; });
+  }, [ready]);
+
   // ---- load: edit existing gift, else local draft
   useEffect(() => {
     let active = true;
     (async () => {
-      const draft = editId ? null : loadDraft();
+      const scoped = await draftKey(DRAFT_KEY, editId);
+      if (!active) return;
+      storage.current = scoped;
+      const draft = loadDraft(scoped);
       const id = editId ?? draft?.giftId;
       let row: GiftRow | null = null;
       let lookupFailed = false;
@@ -108,17 +120,19 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       }
       if (!active) return;
 
-      if (editId && row) {
-        setPayload({ ...emptyBouquet(), ...row.payload });
+      if (row && (editId || (row.status === "draft" && draft?.version && draft.version !== row.updated_at))) {
+        const local = !row.opened_at && draft?.version === row.updated_at && draft?.giftId === row.id ? draft : null;
+        setPayload({ ...emptyBouquet(), ...(local?.payload ?? row.payload) });
         setGiftId(row.id);
         setGift(row);
-        setGroupMode(row.group_mode);
-        setStep(row.status === "sent" ? 3 : 1);
+        setGroupMode(local?.groupMode ?? row.group_mode);
+        setStep(row.status === "sent" ? 3 : local?.step ?? 1);
       } else if (editId) {
         setError(lookupFailed ? "โหลดช่อดอกไม้ไม่สำเร็จ ลองรีโหลดหน้าอีกครั้ง" : "ไม่พบช่อดอกไม้นี้ในของขวัญของฉัน");
       } else if (row?.status === "sent") {
-        removeSentDraft(row.id);
-      } else if (draft) {
+        removeSentDraft(storage.current, row.id);
+      } else if (draft && (!id || row || lookupFailed)) {
+        setStep(draft.step ?? 0);
         setPayload({ ...emptyBouquet(), ...draft.payload });
         setGiftId(row?.id ?? (lookupFailed ? draft.giftId : null));
         setGift(row);
@@ -132,10 +146,10 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
 
   // ---- autosave draft locally
   useEffect(() => {
-    if (!ready || editId) return;
-    if (gift?.status === "sent") removeSentDraft(gift.id);
-    else storeDraft({ payload, giftId, groupMode });
-  }, [payload, giftId, groupMode, ready, editId, gift]);
+    if (!ready || (editId && !gift) || conflict.current) return;
+    if (gift?.status === "sent" && (!editId || gift.opened_at)) removeSentDraft(storage.current, gift.id);
+    else writeLocalDraft(storage.current, { payload, giftId, groupMode, step, version: gift?.updated_at });
+  }, [payload, giftId, groupMode, ready, editId, gift, step]);
 
   // ---- friends' flowers (group mode)
   const refreshContribs = useCallback(async () => {
@@ -192,7 +206,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const canSend = payload.stems.length + contribs.length > 0;
 
   const receiveSentGift = (row: GiftRow) => {
-    removeSentDraft(row.id);
+    removeSentDraft(storage.current, row.id);
     setGift(row);
   };
 
@@ -200,6 +214,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const persist = async () => {
     await settleMedia(); // a voice note / photo still uploading must make it into the gift
     const p = payloadRef.current;
+    if (conflict.current) throw new Error("ร่างเปลี่ยนในอีกแท็บ กรุณาโหลดใหม่ก่อนส่ง");
     const draftOnly = gift?.status !== "sent";
     const row = await saveGift(giftId, "bouquet", p, {
       sender_name: p.card.from.trim().slice(0, 60),
@@ -215,7 +230,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       receiveSentGift(row);
     } else {
       // Keep the server id even if the tab closes while the send RPC is pending.
-      if (!editId) storeDraft({ payload: payloadRef.current, giftId: row.id, groupMode });
+      writeLocalDraft(storage.current, { payload: payloadRef.current, giftId: row.id, groupMode, step, version: row.updated_at });
       setGift(row);
     }
     return row;
@@ -241,6 +256,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
     return (
       <div className="flex min-h-dvh flex-col">
         <Header compact />
+        {error && <button className="btn btn-ghost" onClick={() => location.reload()}>ลองอีกครั้ง</button>}
         <p className="py-12 text-center text-sm text-ink-soft" role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
       </div>
     );
@@ -293,7 +309,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {FLOWER_BY_KIND[sel.kind].colors.map((c) => (
-                  <button key={c} aria-label={`สี ${c}`} aria-pressed={sel.color === c} className="swatch h-7 w-7" style={{ background: c }} onClick={() => patchSel({ color: c })} />
+                  <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={sel.color === c} className="swatch h-7 w-7" style={{ background: c }} onClick={() => patchSel({ color: c })} />
                 ))}
                 <span className="mx-1 h-6 w-px bg-ink/20" />
                 <button className="chip text-sm" onClick={() => patchSel({ scale: Math.max(0.6, sel.scale - 0.1) })}>เล็กลง</button>
@@ -320,7 +336,8 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
             {STEPS.map((label, i) => (
               <button
                 key={label}
-                onClick={() => setStep(i)}
+                aria-current={step === i ? "step" : undefined}
+                onClick={() => goStep(i)}
                 className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}
               >
                 <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
@@ -343,7 +360,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
                 setPickColor={(k, c) => setPickColor((p) => ({ ...p, [k]: c }))}
                 random={() => setStems(() => randomBouquet(payload.wrap.size, payload.wrap.style))}
                 arrange={() => setStems((s) => autoArrange(s, payload.wrap.style))}
-                clear={() => setStems(() => [])}
+                clear={() => { if (confirm("นำดอกไม้ทุกก้านออกจากช่อนี้?")) setStems(() => []); }}
                 addCombo={(kinds) => {
                   const room = limit - payload.stems.length;
                   const add = kinds.flatMap((k) => [k, k]).slice(0, room).map((k) => makeStem(k, FLOWER_BY_KIND[k].colors[0]));
@@ -390,9 +407,9 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
             {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
 
             <div className="flex justify-between gap-3 pt-2">
-              <button className="btn btn-ghost whitespace-nowrap" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>← ย้อนกลับ</button>
+              <button className="btn btn-ghost whitespace-nowrap" disabled={step === 0} onClick={() => goStep(step - 1)}>← ย้อนกลับ</button>
               {step < 3 && (
-                <button className="btn btn-primary" onClick={() => setStep((s) => s + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
+                <button className="btn btn-primary" onClick={() => goStep(step + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
               )}
             </div>
           </div>
@@ -491,7 +508,7 @@ function FlowerStep(props: {
       <div className="flex flex-wrap gap-2">
         <button className="chip bg-butter" onClick={props.random}>สุ่มช่อให้หน่อย</button>
         <button className="chip" onClick={props.arrange} disabled={!n}>จัดเรียงใหม่</button>
-        <button className="chip" onClick={props.clear} disabled={!n}>ล้าง</button>
+        <button className="chip btn-danger" onClick={props.clear} disabled={!n}>ล้าง</button>
       </div>
 
       <Group title="ดอกไม้บอกความหมาย">
@@ -523,7 +540,7 @@ function FlowerStep(props: {
                 {f.colors.length > 1 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {f.colors.map((col) => (
-                      <button key={col} aria-label={`${f.th} สี ${col}`} aria-pressed={color === col} className="swatch h-6 w-6 shrink-0 border-[1.5px]" style={{ background: col }} onClick={() => props.setPickColor(f.kind, col)} />
+                      <button key={col} aria-label={`${f.th} สี${colorName(col)}`} aria-pressed={color === col} className="swatch h-6 w-6 shrink-0 border-[1.5px]" style={{ background: col }} onClick={() => props.setPickColor(f.kind, col)} />
                     ))}
                   </div>
                 )}
@@ -615,7 +632,7 @@ function MessageStep({ payload, update }: { payload: BouquetPayload; update: (fn
 
       <VoiceRecorder value={payload.media.voice} onChange={(voice) => setMedia({ voice })} />
       {uploading && <p className="text-sm text-ink-soft">กำลังอัปโหลด…</p>}
-      {err && <p className="text-sm text-pink-deep">{err}</p>}
+      {err && <p className="text-sm text-ink">{err}</p>}
     </>
   );
 }
@@ -629,8 +646,8 @@ function SendStep(props: {
 }) {
   const { gift, groupMode, busy } = props;
   const pkg = usePackage(gift);
-  const [when, setWhen] = useState<"now" | "later">("now");
-  const unlockField = useRef<HTMLInputElement>(null);
+  const schedule = useSchedule();
+  const { when } = schedule;
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState<"join" | "gift" | null>(null);
   const [copyNotice, setCopyNotice] = useState(false);
@@ -681,17 +698,9 @@ function SendStep(props: {
     await copy(url, "gift");
   };
 
-  const [minLocal] = useState(() => {
-    const d = new Date(Date.now() + 5 * 60_000);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  });
-
   const send = () =>
     props.run("send", async () => {
-      const unlock = when === "later" ? new Date(unlockField.current?.value ?? "") : null;
-      if (unlock && (!Number.isFinite(unlock.getTime()) || unlock.getTime() <= Date.now())) {
-        throw new Error("เลือกวันและเวลาเปิดในอนาคต");
-      }
+      const unlock = schedule.confirmTime();
       const row = await props.persist();
       if (row.status === "sent") return;
       const published = await sendGift(row.id, unlock);
@@ -711,7 +720,7 @@ function SendStep(props: {
   const saveVideo = () =>
     props.run("video", async () => {
       const v = await props.scene.current?.recordSpin(4);
-      if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
+      if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองดาวน์โหลดรูปแทน");
       await shareOrDownload(v.blob, `presentmellow-bouquet.${v.ext}`);
     });
 
@@ -742,6 +751,7 @@ function SendStep(props: {
                     <input ref={inviteField} aria-label="ลิงก์ชวนเพื่อน" readOnly className="field min-w-0 text-sm" value={invite} />
                     <button className="btn btn-ghost shrink-0" onClick={() => copy(invite, "join")}>{copied === "join" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
                   </div>
+                  <LineCardButton link={invite} invite />
                   <div className="flex items-center justify-between text-sm">
                     <span>เพื่อนใส่ดอกไม้แล้ว <b>{props.contribs.length}</b> คน{props.contribs.length > 0 && `: ${props.contribs.map((c) => c.name).join(", ")}`}</span>
                     <button className="underline" onClick={() => props.refreshContribs()}>รีเฟรช</button>
@@ -761,16 +771,7 @@ function SendStep(props: {
 
       {/* --- schedule */}
       {!sent && (
-        <Group title="ส่งเมื่อไหร่">
-          <div className="flex gap-2">
-            <button className="chip" aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
-            <button className="chip" aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
-          </div>
-          <div className="mt-3" hidden={when !== "later"}>
-            <input ref={unlockField} type="datetime-local" aria-label="วันและเวลาเปิดของขวัญ" className="field" min={minLocal} />
-            <p className="mt-1 text-xs text-ink-soft">ส่งลิงก์ได้เลยตอนนี้ ถ้าผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupMode ? " · เพื่อนยังใส่ดอกไม้เพิ่มได้จนถึงเวลานั้น" : ""}</p>
-          </div>
-        </Group>
+        <GiftSchedule schedule={schedule} disabled={!!busy} groupHint={groupMode ? "เพื่อนยังใส่ดอกไม้เพิ่มได้จนถึงเวลานั้น" : undefined} />
       )}
 
       {!sent && !pkg.needsPayment && (
@@ -790,8 +791,9 @@ function SendStep(props: {
             <input ref={giftField} aria-label="ลิงก์สำหรับผู้รับ" readOnly className="field min-w-0 text-sm" value={link} />
             <button className="btn btn-primary shrink-0" onClick={() => copy(link, "gift")}>{copied === "gift" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
           </div>
+          <LineCardButton link={link} />
           <div className="grid grid-cols-2 gap-2">
-            <a className="btn bg-[#06C755] text-ink" href={lineShare} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <a className={`btn ${LIFF_ID ? "btn-ghost" : "bg-[#06C755] text-ink"}`} href={lineShare} target="_blank" rel="noreferrer">{LIFF_ID ? "ส่งเป็นข้อความ LINE" : "ส่งทาง LINE"}</a>
             <button className="btn btn-ghost" onClick={() => share(link)}>แชร์…</button>
           </div>
           <a className="inline-flex min-h-11 items-center text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
@@ -809,10 +811,10 @@ function SendStep(props: {
       {copyNotice && <p role="status" className="text-sm text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}
 
       {/* --- save media */}
-      <Group title="เซฟเก็บไว้ / ลง IG Story">
+      <Group title="บันทึกเก็บไว้ / ลง IG Story">
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn btn-ghost" disabled={!!busy || !props.canSend} onClick={saveImage}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
-          <button className="btn btn-ghost" disabled={!!busy || !props.canSend} onClick={saveVideo}>{busy === "video" ? "กำลังอัด 4 วิ…" : "เซฟวิดีโอหมุน"}</button>
+          <button className="btn btn-ghost" disabled={!!busy || !props.canSend} onClick={saveImage}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
+          <button className="btn btn-ghost" disabled={!!busy || !props.canSend} onClick={saveVideo}>{busy === "video" ? "กำลังอัด 4 วิ…" : "ดาวน์โหลดวิดีโอหมุน"}</button>
         </div>
       </Group>
 
@@ -837,7 +839,7 @@ function Swatches({ colors, value, onChange }: { colors: string[]; value: string
   return (
     <div className="flex flex-wrap gap-2.5">
       {colors.map((c) => (
-        <button key={c} aria-label={`สี ${c}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
+        <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
       ))}
     </div>
   );

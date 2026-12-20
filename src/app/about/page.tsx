@@ -24,6 +24,7 @@ export default function About() {
         {(contact.email || contact.profiles.length > 0) && (
           <section id="contact" className="space-y-2">
             <h2 className="font-display text-xl font-bold">ติดต่อ presentmellow</h2>
+            <p>หากชำระเงินแล้ว แจ้งเลขรายการและวันเวลาโอน ไม่ต้องส่งลิงก์ส่วนตัว รหัสผ่าน หรือสลิปในอีเมลแรก</p>
             {contact.email && <a className="block underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
             {contact.profiles.map(url => <a className="block underline" key={url} href={url}>{url}</a>)}
           </section>

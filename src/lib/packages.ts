@@ -6,15 +6,18 @@
 export type PackageId = "starter" | "lover" | "forever";
 export type PaidPackage = Exclude<PackageId, "starter">;
 
+export const minimumPackage = (type: string): PackageId =>
+  type === "grow" || type === "snowglobe" ? "lover" : "starter";
+
 export const PACKAGES = {
   starter: {
     name: "Starter", price: 0, duration: "1 ชั่วโมง",
-    perks: ["แต่งฟรีทุกชนิด ส่งแบบพื้นฐานได้ฟรียกเว้นลูกแก้วหิมะ", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้"],
+    perks: ["แต่งฟรีทุกชนิด ส่งแบบพื้นฐานได้ฟรียกเว้นลูกแก้วหิมะและต้นไม้ที่โตทุกวัน", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้"],
     bg: "bg-white",
   },
   lover: {
     name: "Lover", price: 39, duration: "15 วัน",
-    perks: ["ลิงก์เปิดได้ 15 วัน", "ทำลูกแก้วหิมะ 3D ได้", "ฟีเจอร์อื่นเท่า Starter"],
+    perks: ["ลิงก์เปิดได้ 15 วัน", "ส่งลูกแก้วหิมะและต้นไม้ที่โตทุกวันได้", "ฟีเจอร์อื่นเท่า Starter"],
     bg: "bg-pink",
   },
   forever: {

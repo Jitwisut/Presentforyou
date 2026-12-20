@@ -10,6 +10,7 @@ import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
 import { newGlobe, normalizeGlobe, skies, type GlobeDoc } from "@/lib/globe";
 import { paidPackage } from "@/lib/packages";
+import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Globe from "./Globe";
 import Reveal from "./Reveal";
@@ -45,21 +46,22 @@ export default function Builder({ editId }: { editId: string | null }) {
     }
     return save(payload, { sender_name: doc.from.trim(), recipient_name: doc.to.trim(), group_mode: false });
   }
-  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
-  const pkg = usePackage(gift, "lover"); // the snow globe is sent with Lover or Forever
+  const { busy, error, schedule: scheduleChoice, setWhen, send, run } = useGiftSend(persist, setGift);
+  const pkg = usePackage(gift, minimumPackage("snowglobe")); // the snow globe is sent with Lover or Forever
   async function photo(file: File) {
     setLoading(true);
     setWarning("");
     try {
-      if (file.size > 15_000_000) throw Error();
-      const blob = await resizeImage(file, 960, "#fff1e4");
+      if (file.size > 15_000_000) return setWarning("รูปใหญ่เกิน 15 MB กรุณาเลือกรูปที่เล็กลง");
+      let blob = await resizeImage(file, 960, "#fff1e4");
+      if (blob.size > 1_120_000) blob = await resizeImage(file, 640, "#fff1e4");
       const reader = new FileReader();
       const data = await new Promise<string>((resolve, reject) => {
         reader.onload = () => resolve(String(reader.result));
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
-      if (data.length > 1500000) throw Error();
+      if (data.length > 1500000) return setWarning("ย่อรูปแล้วยังใหญ่เกินไป ลองครอปรูปก่อนเลือกใหม่");
       setDoc((d) => ({ ...d, photo: data }));
     } catch {
       setWarning("อ่านรูปไม่ได้ ลองเลือกรูป JPG หรือ PNG ขนาดไม่เกิน 15 MB");
@@ -164,7 +166,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 </>
               )}
               <div className="rounded-2xl bg-paper p-3">
-                <p className="text-sm font-bold">ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ)</p>
+                <p className="text-sm font-bold">ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ) · JPG หรือ PNG ไม่เกิน 15 MB</p>
                 <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost mt-2 w-full cursor-pointer border-dashed">
                   {loading ? "กำลังเตรียมรูป…" : doc.photo ? "เปลี่ยนรูป" : "เลือกรูป"}
                   <input
@@ -218,7 +220,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 ดูแบบที่ผู้รับจะเห็น
               </button>
               {paid && !sent && (
-                <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
+                <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />
               )}
             </fieldset>
             {!paid ? (

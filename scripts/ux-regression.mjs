@@ -1,0 +1,106 @@
+// Run with Playwright on NODE_PATH and a local Next server on port 3218.
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+import assert from "node:assert/strict";
+const origin = "http://127.0.0.1:3218";
+
+(async () => {
+  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  try {
+    for (const width of [390, 1440]) {
+      const p = await browser.newPage({ hasTouch: width === 390, isMobile: width === 390, viewport: { width, height: 844 } });
+      let mode = "bouquet", replies = 0;
+      const errors = [];
+      p.on("pageerror", error => errors.push(error.message));
+      await p.route("**/*", async route => {
+        const u = route.request().url();
+        if (u.includes("/rpc/get_group")) return route.fulfill({ json: {
+          type: mode, booth: { layout: "strip4", booth: "candy", slots: 4, owner_filled: [] },
+          contributions: [], closed: false, sender_name: "W".repeat(60), recipient_name: "น้ำผึ้ง".repeat(8)
+        } });
+        if (u.includes("/rpc/answer_gift")) replies++;
+        if (u.includes("/rpc/showcase_list")) return route.fulfill({ json: [{ id:"1", title:"น้ำผึ้ง".repeat(6), thumb:"bad", likes:1234567, liked:true, mine:false }] });
+        if (u.includes("/rpc/showcase_get")) {
+          await new Promise(resolve => setTimeout(resolve, 900));
+          return route.fulfill({ json: null });
+        }
+        return u.startsWith(origin + "/") && route.request().method() === "GET" ? route.continue() : route.abort();
+      });
+      const go = path => p.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 60000 });
+      const btn = name => p.getByRole("button", { name, exact: typeof name === "string" });
+      await go("/");
+      assert.equal(await p.locator('meta[name="google-site-verification"]').getAttribute("content"), "vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U");
+      for (mode of ["bouquet", "card", "cake", "crochet", "photobooth"]) {
+        await go("/join/audit-missing");
+        await p.locator("main h1").filter({hasText:"WWW"}).waitFor();
+        await p.evaluate(() => document.fonts.ready);
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, mode);
+      }
+      console.log(width,"PASS five invite screens");
+      await go("/jar");
+      await btn("+ เพิ่มจดหมาย").click();
+      const letter = p.locator('textarea[rows="4"]');
+      const note = "น้ำผึ้งที่หนึ่ง".repeat(12);
+      await letter.fill(note);
+      p.once("dialog", d => d.dismiss());
+      await btn("ลบจดหมายใบนี้").click();
+      assert.equal(await letter.inputValue(), note);
+      p.once("dialog", d => d.accept());
+      await btn("ลบจดหมายใบนี้").click();
+      await btn("เลิกทำ").click();
+      assert.equal(await letter.inputValue(), note);
+      await p.context().setOffline(true);
+      await p.getByText(/ออฟไลน์อยู่/).waitFor();
+      await p.context().setOffline(false);
+      await p.getByText(/ออฟไลน์อยู่/).waitFor({state:"hidden"});
+      await btn("ตั้งเวลาเปิด").click();
+      const time = p.getByLabel("วันและเวลาเปิดของขวัญ");
+      await time.fill("2030-05-16T16:45");
+      await p.reload();
+      await time.waitFor();
+      assert.equal(await time.inputValue(), "2030-05-16T16:45");
+      assert.equal(await btn("ตั้งเวลาเปิด").getAttribute("aria-pressed"), "true");
+      if (!await letter.count()) await p.locator("main button[aria-expanded]").last().click();
+      assert.equal(await letter.inputValue(), note);
+      console.log(width, "PASS offline, schedule, cancel deletion and undo");
+      await go("/admin/orders?page=3&status=retry");
+      assert.equal(new URL(p.url()).searchParams.get("next"), "/admin/orders?page=3&status=retry");
+      await go("/cake/showcase");
+      const cake = btn(/น้ำผึ้ง/).first();
+      await cake.click({timeout:10000});
+      const dialog = p.getByRole("dialog");
+      await dialog.waitFor();
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(1200);
+      assert.equal(await dialog.count(), 0);
+      assert(await cake.evaluate(e => e === document.activeElement));
+      await cake.click();
+      await dialog.getByRole("alert").waitFor({timeout:5000});
+      await btn("ปิด").click();
+      console.log(width, "PASS admin return and showcase late response, focus, retry");
+      await go("/ask");
+      await btn(/ขั้น 6\s*ส่ง/).click();
+      await p.goBack();
+      await p.locator('button[aria-current="step"]').filter({hasText:"ขั้น 1"}).waitFor({timeout:6000});
+      await p.goForward();
+      await btn("ดูแบบที่ผู้รับจะเห็น").click();
+      await btn("เปิดหนังสือ").click();
+      for (let i = 0; i < 10 && !await btn(/จบโดยไม่ส่งคำตอบ/).count(); i++) {
+        const choices = p.getByRole("dialog").locator("fieldset button");
+        for (const choice of await choices.all()) {
+          if (await p.getByRole("dialog").getByLabel("หน้าถัดไป").isEnabled()) break;
+          await choice.click();
+        }
+        await p.getByRole("dialog").getByLabel("หน้าถัดไป").click();
+      }
+      const decline = btn(/จบโดยไม่ส่งคำตอบ/);
+      if (width === 390) await decline.tap({timeout:8000});
+      else await decline.press("Enter",{timeout:8000});
+      await p.getByText("จบการอ่านแล้ว").waitFor();
+      assert.equal(replies,0);
+      console.log(width,"PASS decline in preview");
+      assert.deepEqual(errors, []);
+      await p.close();
+    }
+  } finally { await browser.close(); }
+})();

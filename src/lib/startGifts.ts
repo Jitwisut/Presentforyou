@@ -13,5 +13,5 @@ export function startGifts(e: MouseEvent, after?: () => void) {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.dispatchEvent(new Event(START_EVENT));
   target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  history.replaceState(null, "", "/#products");
+  if (location.hash !== "#products") history.pushState(null, "", "/#products");
 }

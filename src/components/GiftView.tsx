@@ -123,7 +123,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   return (
     <>
       <audio ref={player} controls aria-label={song?.title ?? "เพลงประกอบ"}
-        className={song ? "fixed bottom-3 left-3 z-50 h-10 w-44 opacity-90" : "hidden"} />
+        className={song ? "fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-3 z-30 h-11 w-44" : "hidden"} />
       {stage !== "envelope" && gift ? (
         <OpenedGift gift={gift} slug={slug} stage={stage} setStage={setStage} />
       ) : (
@@ -267,6 +267,7 @@ function Card({ payload, onNext }: { payload: BouquetPayload; onNext: () => void
 function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<BouquetPayload>; onCard: () => void }) {
   const scene = useRef<SceneHandle | null>(null);
   const floaters = useFloaters();
+  const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const p = gift.payload;
   const contributions = gift.contributions as unknown as Contribution[];
@@ -277,19 +278,27 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
   );
 
   const saveImage = async () => {
+    setSaveError("");
     setBusy("image");
     try {
       const png = await scene.current?.snapshot();
-      if (png) await shareOrDownload(await composeStory(png, p.background, p.floating || (gift.sender_name ? `จาก ${gift.sender_name}` : "")), "my-bouquet.png");
+      if (!png) throw new Error("capture");
+      await shareOrDownload(await composeStory(png, p.background, p.floating || (gift.sender_name ? `จาก ${gift.sender_name}` : "")), "my-bouquet.png");
+    } catch {
+      setSaveError("บันทึกไฟล์ไม่ได้ ลองอีกครั้งหรือเปิดในเบราว์เซอร์อื่น");
     } finally {
       setBusy(null);
     }
   };
   const saveVideo = async () => {
+    setSaveError("");
     setBusy("video");
     try {
       const v = await scene.current?.recordSpin(4);
-      if (v) await shareOrDownload(v.blob, `my-bouquet.${v.ext}`);
+      if (!v) throw new Error("capture");
+      await shareOrDownload(v.blob, `my-bouquet.${v.ext}`);
+    } catch {
+      setSaveError("บันทึกไฟล์ไม่ได้ ลองอีกครั้งหรือเปิดในเบราว์เซอร์อื่น");
     } finally {
       setBusy(null);
     }
@@ -300,7 +309,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
       <section className="relative h-[68dvh] min-h-[380px]">
         <LazyScene handle={scene} bouquet={bouquet} autoRotate bloomIn className="h-full w-full" />
         {p.floating && (
-          <p className="font-display pop-in pointer-events-none absolute inset-x-0 top-6 px-4 text-center text-3xl font-bold drop-shadow-[0_2px_0_white]">{p.floating}</p>
+          <p className="font-display pop-in absolute inset-x-0 top-6 max-h-[35%] overflow-y-auto pointer-events-auto px-4 text-center text-2xl sm:text-3xl font-bold drop-shadow-[0_2px_0_white]">{p.floating}</p>
         )}
         {floaters.layer}
       </section>
@@ -341,8 +350,9 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn btn-ghost" onClick={saveImage} disabled={!!busy}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
-          <button className="btn btn-ghost" onClick={saveVideo} disabled={!!busy}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
+          {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+          <button className="btn btn-ghost" onClick={saveImage} disabled={!!busy}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
+          <button className="btn btn-ghost" onClick={saveVideo} disabled={!!busy}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
         </div>
 
         <Link href="/bouquet" className="btn btn-primary w-full">จัดช่อตอบแทนกลับไป</Link>

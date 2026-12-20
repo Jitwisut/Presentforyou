@@ -3,6 +3,7 @@
 import Link from "@/components/FeedbackLink";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { useLineName } from "@/lib/useLineName";
 import { CARD_FONTS, PEN_COLORS, type Signature } from "@/lib/card";
 import { LetterDoodle, LogoMark } from "../Doodles";
 
@@ -16,22 +17,23 @@ interface Group {
 /** A friend signs the card with a short wish (name + text + font + colour, well under the 2000-byte cap). */
 export default function CardJoin({ token, group }: { token: string; group: Group }) {
   const [name, setName] = useState("");
+  useLineName((n) => setName((cur) => cur || n));
   const [message, setMessage] = useState("");
   const [font, setFont] = useState<Signature["font"]>("mali");
   const [color, setColor] = useState(PEN_COLORS[0]);
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "offline" | "error">("idle");
   const who = group.recipient_name || "เจ้าของการ์ด";
   const ok = name.trim() && message.trim();
 
   const submit = async () => {
     setState("sending");
     const sign: Signature = { kind: "sign", color, font };
-    const { data } = await supabase().rpc("add_contribution", { p_token: token, p_name: name.trim(), p_message: message.trim(), p_flower: sign });
-    setState(data ? "done" : "error");
+    const { data, error } = await supabase().rpc("add_contribution", { p_token: token, p_name: name.trim(), p_message: message.trim(), p_flower: sign });
+    setState(error ? "offline" : data ? "done" : "error");
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 py-8">
+    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center">
         <LogoMark size={28} /><span className="font-display font-bold">presentmellow</span>
       </Link>
@@ -72,6 +74,7 @@ export default function CardJoin({ token, group }: { token: string; group: Group
             ))}
           </div>
           <button className="btn btn-primary w-full" disabled={!ok || state === "sending"} onClick={submit}>{state === "sending" ? "กำลังส่ง…" : "เซ็นการ์ด"}</button>
+          {state === "offline" && <p role="alert">ยังยืนยันผลไม่ได้ ตรวจการเชื่อมต่อและรายการที่ส่งก่อนลองใหม่</p>}
           {state === "error" && <p role="alert">เซ็นไม่สำเร็จ ลิงก์อาจปิดไปแล้ว ลองใหม่อีกครั้งนะ</p>}
         </section>
       )}

@@ -1,4 +1,6 @@
 "use client";
+import { colorName } from "@/lib/colorName";
+import { useStepHistory } from "@/lib/useStepHistory";
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,6 +45,7 @@ const HINT: Record<Tab, string> = {
 export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const scene = useRef<CakeSceneHandle | null>(null);
   const [step, setStep] = useState(0);
+  const goStep = useStepHistory(step, setStep, STEPS.length);
   const [tab, setTab] = useState<Tab>("cake");
   const [doc, setDocState] = useState<CakeDoc>(newCake);
   const docRef = useRef(doc);
@@ -160,7 +163,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const stepNav = (
     <nav className="grid grid-cols-4 gap-2">
       {STEPS.map((label, i) => (
-        <button key={label} onClick={() => setStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
+        <button key={label} aria-current={step === i ? "step" : undefined} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
           <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
@@ -187,10 +190,10 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
           )}
           <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <div className="pointer-events-auto flex gap-1">
-              <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>ย้อน</button>
+              <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>เลิกทำ</button>
               <button className="chip bg-white text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
-            <button className="chip pointer-events-auto bg-white text-xs" onClick={() => confirm("เริ่มเค้กใหม่ทั้งหมด?") && commit(newCake())}>ล้าง</button>
+            <button className="chip btn-danger pointer-events-auto text-xs" onClick={() => confirm("เริ่มเค้กใหม่ทั้งหมด?") && commit(newCake())}>ล้าง</button>
           </div>
           {step === 0 && (
             <div className="absolute inset-x-3 bottom-3 space-y-2">
@@ -438,15 +441,15 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
             )}
 
             {step === 0 && (
-              <button className="btn btn-primary w-full py-3 text-lg" onClick={() => setStep(1)}>ต่อไป: รูป →</button>
+              <button className="btn btn-primary w-full py-3 text-lg" onClick={() => goStep(1)}>ต่อไป: รูป →</button>
             )}
 
             {step === 1 && <PhotoStep doc={doc} update={update} />}
             {step === 2 && <CardStep doc={doc} update={update} onFocusText={checkpoint} setLive={(d) => setLive(d)} docRef={docRef} />}
             {(step === 1 || step === 2) && (
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-ghost whitespace-nowrap" onClick={() => setStep(step - 1)}>← ย้อนกลับ</button>
-                <button className="btn btn-primary" onClick={() => setStep(step + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
+                <button className="btn btn-ghost whitespace-nowrap" onClick={() => goStep(step - 1)}>← ย้อนกลับ</button>
+                <button className="btn btn-primary" onClick={() => goStep(step + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
               </div>
             )}
             {step === 3 && <CakeSend doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
@@ -632,7 +635,7 @@ export function Swatches({ colors, value, onChange }: { colors: string[]; value:
   return (
     <div className="flex flex-wrap gap-2.5">
       {colors.map((c) => (
-        <button key={c} aria-label={`สี ${c}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
+        <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
       ))}
     </div>
   );

@@ -78,6 +78,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
   const knit = useRef(0);
   const [pct, setPct] = useState(0);
   const [shown, setShown] = useState(0);
+  const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [selfie, setSelfie] = useState(false);
   const [party, setParty] = useState(0);
@@ -151,7 +152,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
     const v = voice.current;
     if (v) {
       v.currentTime = 0;
-      void v.play().catch(() => squeak());
+      void v.play().then(() => setSaveError("")).catch(() => setSaveError("เล่นเสียงไม่ได้ ลองบีบตุ๊กตาอีกครั้ง"));
     } else squeak();
     floaters.add("♥");
     setSqueezes((n) => n + 1);
@@ -163,15 +164,20 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
   };
 
   const save = async (kind: "image" | "video") => {
+    setSaveError("");
     setBusy(kind);
     try {
       if (kind === "image") {
         const png = await scene.current?.snapshot();
-        if (png) await shareOrDownload(await composeStory(png, doc.background, doc.floating || (senderName ? `ตุ๊กตาถักจาก ${senderName}` : "")), "my-doll.png");
+        if (!png) throw new Error("capture");
+        await shareOrDownload(await composeStory(png, doc.background, doc.floating || (senderName ? `ตุ๊กตาถักจาก ${senderName}` : "")), "my-doll.png");
       } else {
         const v = await scene.current?.recordSpin(4);
-        if (v) await shareOrDownload(v.blob, `my-doll.${v.ext}`);
+        if (!v) throw new Error("capture");
+        await shareOrDownload(v.blob, `my-doll.${v.ext}`);
       }
+    } catch {
+      setSaveError("บันทึกไฟล์ไม่ได้ ลองอีกครั้งหรือเปิดในเบราว์เซอร์อื่น");
     } finally {
       setBusy(null);
     }
@@ -288,8 +294,9 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
               </details>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
-              <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "เซฟวิดีโอ"}</button>
+              {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+              <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
+              <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>
             {!preview && <Link href="/crochet" className="btn btn-primary w-full">ถักตุ๊กตาตอบกลับ</Link>}
             {expiresAt && (

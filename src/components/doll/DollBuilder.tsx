@@ -1,4 +1,6 @@
 "use client";
+import { colorName } from "@/lib/colorName";
+import { useStepHistory } from "@/lib/useStepHistory";
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -50,6 +52,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
   const [preview, setPreview] = useState(false);
   const scene = useRef<DollSceneHandle | null>(null);
   const [step, setStep] = useState(0);
+  const goStep = useStepHistory(step, setStep, STEPS.length);
   const [tab, setTab] = useState<Tab>("body");
   const [doc, setDocState] = useState<DollDoc>(newDoll);
   const docRef = useRef(doc);
@@ -137,7 +140,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
   const stepNav = (
     <nav className="grid grid-cols-3 gap-2">
       {STEPS.map((label, i) => (
-        <button key={label} onClick={() => setStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
+        <button key={label} aria-current={step === i ? "step" : undefined} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
           <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
@@ -153,7 +156,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
           {ready && !(preview && step === 2) && <DollScene handle={scene} doc={doc} className="h-full w-full" autoRotate={step === 2} />}
           <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <div className="pointer-events-auto flex gap-1">
-              <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>ย้อน</button>
+              <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>เลิกทำ</button>
               <button className="chip bg-white text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
             <button className="chip pointer-events-auto bg-white text-xs" onClick={() => confirm("เริ่มตุ๊กตาใหม่ทั้งหมด?") && commit(keepWords(newDoll()))}>ล้าง</button>
@@ -196,8 +199,8 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
                 <AnimalPicker doc={doc} update={update} gift={gift} setGift={setGift} persist={persist} />
                 <Field label="ป้ายชื่อผ้า">
                   <div className="flex gap-2">
-                    <input className="field min-w-0" maxLength={20} placeholder="ชื่อตุ๊กตา" value={doc.name} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, name: e.target.value })} />
-                    {doc.partner && <input className="field min-w-0" maxLength={20} placeholder="ชื่อตัวคู่" value={doc.partnerName} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, partnerName: e.target.value })} />}
+                    <label className="min-w-0 flex-1 text-sm">ชื่อตุ๊กตา<input className="field min-w-0" maxLength={20} placeholder="ชื่อตุ๊กตา" value={doc.name} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, name: e.target.value })} /></label>
+                    {doc.partner && <label className="min-w-0 flex-1 text-sm">ชื่อตัวคู่<input className="field min-w-0" maxLength={20} placeholder="ชื่อตัวคู่" value={doc.partnerName} onFocus={checkpoint} onChange={e => setLive({ ...docRef.current, partnerName: e.target.value })} /></label>}
                   </div>
                 </Field>
                 <Field label="ท่าทาง">
@@ -291,14 +294,14 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             )}
 
             {step === 0 && (
-              <button className="btn btn-primary w-full py-3 text-lg" onClick={() => setStep(1)}>ต่อไป: การ์ดและเสียง →</button>
+              <button className="btn btn-primary w-full py-3 text-lg" onClick={() => goStep(1)}>ต่อไป: การ์ดและเสียง →</button>
             )}
 
             {step === 1 && <CardStep doc={doc} update={update} onFocusText={checkpoint} setLive={setLive} docRef={docRef} />}
             {step === 1 && (
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-ghost whitespace-nowrap" onClick={() => setStep(0)}>← ย้อนกลับ</button>
-                <button className="btn btn-primary" onClick={() => setStep(2)}>ต่อไป: ส่ง →</button>
+                <button className="btn btn-ghost whitespace-nowrap" onClick={() => goStep(0)}>← ย้อนกลับ</button>
+                <button className="btn btn-primary" onClick={() => goStep(2)}>ต่อไป: ส่ง →</button>
               </div>
             )}
             {step === 2 && <DollSend preview={preview} setPreview={setPreview} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
@@ -411,7 +414,7 @@ function Swatches({ colors, value, onChange }: { colors: string[]; value: string
   return (
     <div className="flex flex-wrap gap-2.5">
       {colors.map((c) => (
-        <button key={c} aria-label={`สี ${c}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
+        <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
       ))}
     </div>
   );

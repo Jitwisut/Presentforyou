@@ -1,4 +1,6 @@
 "use client";
+import { colorName } from "@/lib/colorName";
+import { useStepHistory } from "@/lib/useStepHistory";
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -99,7 +101,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   /* ---------- which spread the preview shows */
   const nSpreads = doc.pages.length + 2;
   const qIndex = doc.pages.length;
-  const goStep = (s: number) => {
+  const selectStep = (s: number) => {
     setPreview(null);
     setStep(s);
     setPicks({});
@@ -108,6 +110,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
     if (s === 3) setView(qIndex);
     if (s === 4) setView(0);
   };
+  const goStep = useStepHistory(step, selectStep, STEPS.length);
   const pickPage = (i: number) => {
     setSel(i);
     setView(i);
@@ -146,7 +149,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   const stepNav = (
     <nav className="grid grid-cols-6 gap-1.5 max-[359px]:grid-cols-3">
       {STEPS.map((label, i) => (
-        <button key={label} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-0.5 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
+        <button key={label} aria-current={step === i ? "step" : undefined} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-0.5 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
           <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
@@ -171,6 +174,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
               hints
               picks={picks}
               onPick={(i, c) => setPicks((p) => ({ ...p, [i]: [...(p[i] ?? []), c] }))}
+              onNo={() => setView(-1)}
               onYes={() => {
                 setView(qIndex + 1);
                 setParty((n) => n + 1);
@@ -182,7 +186,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
           )}
           <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <div className="pointer-events-auto flex gap-1">
-              <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>ย้อน</button>
+              <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>เลิกทำ</button>
               <button className="chip bg-white text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
             <button className="chip pointer-events-auto bg-white text-xs" onClick={() => confirm("เริ่มหนังสือใหม่ทั้งหมด?") && commit(withTemplate(newAsk(), "blank"))}>ล้าง</button>
@@ -316,7 +320,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
             {/* ======================================== 4. the question */}
             {step === 3 && (
               <>
-                <Title t="คำถามสำคัญ" d='หน้าสุดท้ายของหนังสือ ปุ่ม "ไม่" จะหนี หด เปลี่ยนคำพูด หรือพลิกเป็น "ใช่" แบบสุ่ม — ลองกดดูในหนังสือได้เลย' />
+                <Title t="คำถามสำคัญ" d="ผู้รับเลือกตอบรับ หรือจบโดยไม่ส่งคำตอบและคลิปได้" />
                 <div className="sticker space-y-3 bg-white p-4">
                   <label className="block text-sm font-semibold">คำถาม
                     <input className="field mt-1 font-display text-lg" maxLength={60} value={doc.question.text} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, question: { ...d.question, text: e.target.value } }))} placeholder="เช่น เป็นแฟนกันนะ?" />
@@ -325,11 +329,6 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     <label className="text-sm font-semibold">ปุ่มใช่<input className="field mt-1" maxLength={LIMITS.plea} value={doc.question.yes} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, question: { ...d.question, yes: e.target.value } }))} /></label>
                     <label className="text-sm font-semibold">ปุ่มไม่<input className="field mt-1" maxLength={LIMITS.plea} value={doc.question.no} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, question: { ...d.question, no: e.target.value } }))} /></label>
                   </div>
-                  <label className="block text-sm font-semibold">คำที่ปุ่ม &quot;ไม่&quot; พูดตอนเขาพยายามกด <span className="font-normal text-ink-soft">(บรรทัดละคำ สูงสุด {LIMITS.pleas})</span>
-                    <textarea className="field mt-1 min-h-28" value={doc.question.pleas.join("\n")} onFocus={checkpoint}
-                      onChange={(e) => live((d) => ({ ...d, question: { ...d.question, pleas: e.target.value.split("\n").map((x) => x.slice(0, LIMITS.plea)).slice(0, LIMITS.pleas) } }))}
-                      onBlur={() => setLive({ ...docRef.current, question: { ...docRef.current.question, pleas: docRef.current.question.pleas.map((x) => x.trim()).filter(Boolean) } })} />
-                  </label>
                 </div>
                 <PropPicker label="ป๊อปอัพข้างคำถาม (สูงสุด 2)" max={2} value={doc.question.props} onChange={(props) => update((d) => ({ ...d, question: { ...d.question, props } }))} />
 
@@ -343,7 +342,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                 <div className="sticker space-y-3 bg-butter p-4">
                   <label className="flex cursor-pointer items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.ticket.on} onChange={(e) => { update((d) => ({ ...d, ticket: { ...d.ticket, on: e.target.checked } })); if (e.target.checked) setView(qIndex + 1); }} />
-                    <span><b>ตั๋วนัดเมื่อตอบใช่</b><span className="block text-sm text-ink-soft">ตั๋วเด้งขึ้นจากหน้าสุดท้าย ผู้รับเซฟเป็นรูปหรือเพิ่มลงปฏิทินได้</span></span>
+                    <span><b>ตั๋วนัดเมื่อตอบใช่</b><span className="block text-sm text-ink-soft">ตั๋วเด้งขึ้นจากหน้าสุดท้าย ผู้รับบันทึกเป็นรูปหรือเพิ่มลงปฏิทินได้</span></span>
                   </label>
                   {doc.ticket.on && (
                     <div className="space-y-2">
@@ -578,7 +577,7 @@ function Swatches({ colors, value, onChange }: { colors: string[]; value: string
   return (
     <div className="flex flex-wrap gap-2.5">
       {colors.map((c) => (
-        <button key={c} aria-label={`สี ${c}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
+        <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
       ))}
     </div>
   );

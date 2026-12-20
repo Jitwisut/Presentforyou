@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
+import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Plant from "./Plant";
 import { SceneChips } from "../Backdrop";
@@ -40,14 +41,14 @@ export default function Builder({ editId }: { editId: string | null }) {
   });
   const paid = paidPackage(gift),
     sent = gift?.status === "sent";
-  const plan = usePackage(gift, "lover"); // a plant needs days, so Lover (15 days) or Forever (30)
+  const plan = usePackage(gift, minimumPackage("grow")); // a plant needs days, so Lover (15 days) or Forever (30)
 
   async function persist() {
     await settleMedia(); // a photo still uploading must make it into the gift
     const d = docRef.current;
     return save(d, { sender_name: d.from.trim(), recipient_name: d.to.trim(), group_mode: false });
   }
-  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const { busy, error, schedule: scheduleChoice, setWhen, send, run } = useGiftSend(persist, setGift);
 
   async function photo(file: File) {
     setUploading(true);
@@ -82,9 +83,13 @@ export default function Builder({ editId }: { editId: string | null }) {
           <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
             <Plant species={doc.species} pot={doc.pot} stage={shownStage} burst={burst} scene={doc.scene} decor={decorOf(grownOfStage(shownStage))} />
             <label className="mt-3 block text-center text-sm font-bold">
-              ดูตอนโตขึ้น
-              <input type="range" min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className="mt-1 block w-full" />
+              ดูตัวอย่างการเติบโต · ระยะ {shownStage + 1} จาก 5
+              <input type="range" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage+1} จาก 5`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className="mt-1 block w-full" />
             </label>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button className="chip" disabled={shownStage === 0} onClick={() => setShownStage(shownStage - 1)}>ระยะก่อนหน้า</button>
+              <button className="chip" disabled={shownStage === 4} onClick={() => setShownStage(shownStage + 1)}>ระยะถัดไป</button>
+            </div>
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             <fieldset className="min-w-0 space-y-4" disabled={!!busy}>
@@ -157,7 +162,7 @@ export default function Builder({ editId }: { editId: string | null }) {
               <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => setPreview(true)}>
                 ดูแบบที่ผู้รับจะเห็น
               </button>
-              {paid && !sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />}
+              {paid && !sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}
             </fieldset>
             {!paid ? (
               <PlanSection gift={gift} plan={plan} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />

@@ -71,7 +71,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, kind: string, r: number
       const pts = kind === "star" ? 5 : 4, inner = kind === "star" ? 0.45 : 0.22;
       for (let i = 0; i < pts * 2; i++) {
         const a = (i * Math.PI) / pts - Math.PI / 2, rr = i % 2 ? r * inner : r;
-        i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
       }
       ctx.closePath(); fin(); break;
     }
@@ -201,7 +201,7 @@ export function renderFace(ctx: CanvasRenderingContext2D, W: number, face: Face,
     ctx.beginPath();
     for (let k = 0; k < s.p.length; k += 2) {
       const x = (s.p[k] / 1000) * W, y = (s.p[k + 1] / 1000) * W;
-      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       if (s.p.length === 2) ctx.lineTo(x + 0.1, y);
     }
     ctx.stroke();

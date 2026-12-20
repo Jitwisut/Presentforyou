@@ -1,4 +1,5 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import { useState } from "react";
 import { PACKAGES, orderPlan, type PaidPackage } from "@/lib/packages";
@@ -38,6 +39,12 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
   const start = () => run("order", async () => {
     const row = await persist();
     if (row.status !== "draft" || row.tier !== "free") return;
+    const { data: current, error } = await supabase().from("gifts").select("*").eq("id", row.id).single();
+    if (error || !current) throw new Error("ตรวจสถานะไม่ได้ กรุณาตรวจสอบก่อนโอน");
+    if (current.package !== "starter" || current.status !== "draft") {
+      setGift(current as GiftRow<P>);
+      return;
+    }
     const result: Order = await request({ giftId: row.id, plan: orderPlan(plan) });
     setFile(null);
     setMessage("");
@@ -61,7 +68,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
       setGift(data as GiftRow<P>);
       setOrder(null);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "ตรวจสถานะไม่สำเร็จ");
+      setMessage(e instanceof Error && /[ก-๙]/.test(e.message) ? e.message : "ตรวจสถานะไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     }
   });
 
@@ -72,7 +79,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
       </button>
       {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง</p>}
       {order && (
-        <div className="fixed inset-0 z-[80] overflow-y-auto bg-ink/50 p-3" role="dialog" aria-modal="true" aria-label="ชำระด้วย PromptPay">
+        <Modal title="ชำระด้วย PromptPay" close={() => setOrder(null)} busy={!!busy}><div className="fixed inset-0 z-[80] overflow-y-auto bg-ink/50 p-3">
           <div className="sticker mx-auto my-3 max-w-sm space-y-3 bg-white p-4 text-center">
             <div className="flex items-center justify-between">
               <b>PromptPay · {product.name}</b>
@@ -80,6 +87,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
             </div>
             <p className="font-display text-3xl font-bold">{order.amount.toFixed(2)} บาท</p>
             <p className="text-sm">ลิงก์ใช้ได้ {product.duration} นับจากเวลาเปิดของขวัญ</p>
+            <p className="text-sm font-bold">หากโอนแล้ว อย่าโอนซ้ำ เลือกสลิปอีกครั้งหรือตรวจสถานะด้านล่าง</p>
             <p className="text-sm">ตรวจชื่อผู้รับก่อนโอน<br /><b>{order.name}</b></p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={order.qr} className="mx-auto w-52" alt="QR พร้อมเพย์สำหรับชำระเงิน" />
@@ -91,11 +99,12 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
               </label>
               <p className="text-xs">เมื่อกดตรวจสอบ รูปจะส่งให้ Slip2Go ตรวจรายการ เว็บไม่เก็บรูปสลิป ใช้เบราว์เซอร์เดิมจนกว่าจะได้ลิงก์</p>
             </div>
+            <a className="inline-block py-3 underline" href="/about#contact" target="_blank" rel="noreferrer">ติดต่อเรื่องการชำระเงิน</a>
             {message && <p role="alert" className="rounded-xl bg-pink p-2 text-sm">{message} · หากโอนแล้วอย่าโอนซ้ำ</p>}
             <button className="btn btn-primary w-full" disabled={!file || !!busy} onClick={() => verify()}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสลิปและปลดล็อก"}</button>
             <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={() => verify(true)}>ตรวจสถานะการชำระ</button>
           </div>
-        </div>
+        </div></Modal>
       )}
     </>
   );

@@ -40,7 +40,7 @@ export function Plans() {
       <table className="w-full text-left text-sm sm:text-base">
         <caption className="p-3 text-left font-bold">ราคาและอายุลิงก์ เริ่มนับเมื่อถึงเวลาเปิด</caption>
         <thead className="bg-butter">
-          <tr>{["แพ็กเกจ", "ต่อชิ้น", "เปิดได้", "ส่งลูกแก้วหิมะ"].map(label => <th scope="col" key={label} className="p-2 sm:p-3">{label}</th>)}</tr>
+          <tr>{["แพ็กเกจ", "ต่อชิ้น", "เปิดได้", "ชนิดที่ส่งได้"].map(label => <th scope="col" key={label} className="p-2 sm:p-3">{label}</th>)}</tr>
         </thead>
         <tbody>
           {PACKAGE_IDS.map(id => {
@@ -50,7 +50,7 @@ export function Plans() {
                 <th scope="row" className="p-2 sm:p-3">{plan.name}</th>
                 <td className="p-2 sm:p-3">{plan.price ? plan.price + " บาท" : "ฟรี"}</td>
                 <td className="p-2 sm:p-3">{plan.duration}</td>
-                <td className="p-2 sm:p-3">{id === "starter" ? "แต่งได้เท่านั้น" : "ส่งได้"}</td>
+                <td className="p-2 sm:p-3">{id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : "ทุกชนิด"}</td>
               </tr>
             );
           })}

@@ -1,8 +1,10 @@
 "use client";
+import { colorName } from "@/lib/colorName";
 
 import Link from "@/components/FeedbackLink";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { useLineName } from "@/lib/useLineName";
 import { FRIEND_CANDLE_COLORS, type CandleGift } from "@/lib/cake";
 import { CakeDoodle, LogoMark } from "../Doodles";
 
@@ -16,21 +18,22 @@ interface Group {
 /** A friend plants one candle with a wish; the recipient reads it after blowing the candles out. */
 export default function CakeJoin({ token, group }: { token: string; group: Group }) {
   const [name, setName] = useState("");
+  useLineName((n) => setName((cur) => cur || n));
   const [wish, setWish] = useState("");
   const [color, setColor] = useState(FRIEND_CANDLE_COLORS[0]);
   const [style, setStyle] = useState<CandleGift["style"]>("stick");
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "offline" | "error">("idle");
   const who = group.recipient_name || "เจ้าของวันเกิด";
 
   const submit = async () => {
     setState("sending");
     const flower: CandleGift = { kind: "candle", color, style };
-    const { data } = await supabase().rpc("add_contribution", { p_token: token, p_name: name, p_message: wish, p_flower: flower });
-    setState(data ? "done" : "error");
+    const { data, error } = await supabase().rpc("add_contribution", { p_token: token, p_name: name, p_message: wish, p_flower: flower });
+    setState(error ? "offline" : data ? "done" : "error");
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 py-8">
+    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center">
         <LogoMark size={28} /><span className="font-display font-bold">presentmellow</span>
       </Link>
@@ -78,14 +81,15 @@ export default function CakeJoin({ token, group }: { token: string; group: Group
             </div>
             <div className="mt-3 flex flex-wrap gap-2.5">
               {FRIEND_CANDLE_COLORS.map((c) => (
-                <button key={c} aria-label={`สี ${c}`} aria-pressed={color === c} className="swatch" style={{ background: c }} onClick={() => setColor(c)} />
+                <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={color === c} className="swatch" style={{ background: c }} onClick={() => setColor(c)} />
               ))}
             </div>
           </div>
           <label className="block text-sm font-semibold">คำอวยพรถึง{who}
             <textarea className="field mt-1 min-h-24" maxLength={500} value={wish} onChange={(e) => setWish(e.target.value)} placeholder="ขอให้…" />
           </label>
-          {state === "error" && <p className="text-sm text-pink-deep">ปักไม่สำเร็จ ลิงก์อาจปิดแล้วหรือเทียนเต็มแล้ว</p>}
+          {state === "offline" && <p role="alert">ยังยืนยันผลไม่ได้ ตรวจการเชื่อมต่อและรายการที่ส่งก่อนลองใหม่</p>}
+          {state === "error" && <p role="alert" className="text-sm text-ink">ปักไม่สำเร็จ ลิงก์อาจปิดแล้วหรือเทียนเต็มแล้ว</p>}
           <button className="btn btn-primary w-full" disabled={!name.trim() || state === "sending"} onClick={submit}>
             {state === "sending" ? "กำลังปัก…" : "ปักเทียนของฉัน"}
           </button>

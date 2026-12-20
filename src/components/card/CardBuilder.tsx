@@ -1,4 +1,5 @@
 "use client";
+import MoveControls from "../MoveControls";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import PlanSection, { usePackage } from "../PlanSection";
@@ -132,7 +133,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
     setDoc(next);
     return save(next, { sender_name: next.from.trim(), recipient_name: next.to.trim(), group_mode: group });
   }
-  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const { busy, error, schedule: scheduleChoice, when, setWhen, send, run } = useGiftSend(persist, setGift);
   const pkg = usePackage(gift);
 
   if (!ready || loadError) return <GiftEditorPending error={loadError} />;
@@ -167,6 +168,14 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                 ))}
               </div>
 
+              {!drawing && face.layers.length > 0 && (
+                <label className="block text-sm font-bold">เลือกชิ้นบนการ์ด
+                  <select className="field" value={selected} onChange={e => select(Number(e.target.value))}>
+                    <option value={-1}>ไม่เลือก</option>
+                    {face.layers.map((part, i) => <option key={i} value={i}>{i+1} · {part.t === "text" ? part.text?.slice(0, 30) || "ข้อความ" : part.t === "photo" ? "รูป" : "สติกเกอร์"}</option>)}
+                  </select>
+                </label>
+              )}
               {layer && !drawing && (
                 <div className="space-y-3 rounded-2xl bg-paper p-3">
                   <p className="text-sm font-bold">{layer.t === "text" ? "ข้อความที่เลือก" : layer.t === "photo" ? "รูปที่เลือก" : "สติกเกอร์ที่เลือก"}</p>
@@ -187,6 +196,10 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                   {layer.t === "sticker" && layer.kind && !layer.kind.startsWith("e:") && (
                     <Swatches label="สีสติกเกอร์" colors={STICKER_COLORS} value={layer.color} onPick={(color) => editLayer({ color })} />
                   )}
+                  <MoveControls move={(x, y) => {
+                    checkpoint();
+                    editLayer({ x: Math.max(0, Math.min(100, layer.x + x * 2)), y: Math.max(0, Math.min(100, layer.y + y * 2)) });
+                  }} />
                   <label className="block text-sm">ขนาด
                     <input type="range" className="block w-full" min={SIZE_RANGE[layer.t][0]} max={SIZE_RANGE[layer.t][1]} step={0.5} value={layer.size} onChange={(e) => editLayer({ size: Number(e.target.value) })} />
                   </label>
@@ -323,7 +336,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                   {group && when === "now" && !sent && (
                     <p role="status" className="sticker-sm bg-butter p-3 text-sm">ถ้าส่งเลย ลิงก์ชวนเพื่อนจะปิดทันที — เลือก “ตั้งเวลาเปิด” ให้เพื่อนมีเวลาเซ็นก่อนนะ</p>
                   )}
-                  <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={locked} groupHint={group ? "เพื่อนเซ็นได้จนถึงเวลานี้" : undefined} />
+                  <GiftSchedule schedule={scheduleChoice} disabled={locked} groupHint={group ? "เพื่อนเซ็นได้จนถึงเวลานี้" : undefined} />
                 </div>
               )}
             </fieldset>

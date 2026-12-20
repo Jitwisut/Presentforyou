@@ -2,8 +2,9 @@
 // Friend side of a co-shoot: pick an empty slot, shoot (alone, or in sync with the room), drop the photo in.
 import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { supabase, uploadMedia } from "@/lib/supabase";
+import { useLineName } from "@/lib/useLineName";
 import { BOOTH_BY_ID, LAYOUT_BY_ID, type BoothId, type FilterId, type LayoutId } from "@/lib/strip";
 import { useBoothRoom } from "@/lib/boothRoom";
 import { resizeImage } from "@/lib/media";
@@ -22,10 +23,14 @@ export interface BoothGroup {
 export default function BoothJoin({ token, initial }: { token: string; initial: BoothGroup }) {
   const [group, setGroup] = useState(initial);
   const [name, setName] = useState("");
+  useLineName((n) => setName((cur) => cur || n));
   const [slot, setSlot] = useState<number | null>(null);
   const [mode, setMode] = useState<"solo" | "live">("solo");
   const [shooting, setShooting] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [retryPhoto, setRetryPhoto] = useState<Blob | null>(null);
+  const uploaded = useRef<{ blob: Blob; url: string } | null>(null);
+  const sending = useRef(false);
   const [err, setErr] = useState("");
   const b = group.booth;
   const L = LAYOUT_BY_ID[b.layout] ?? LAYOUT_BY_ID.strip4;
@@ -44,17 +49,23 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
 
 
   const submit = async (blob: Blob) => {
-    if (slot === null) return;
+    if (slot === null || taken.has(slot) || sending.current) return;
+    sending.current = true;
+    setRetryPhoto(blob);
     setState("sending");
     setErr("");
     try {
-      const url = await uploadMedia(blob, "jpg");
+      const url = uploaded.current?.blob === blob ? uploaded.current.url : await uploadMedia(blob, "jpg");
+      uploaded.current = { blob, url };
       const { data } = await supabase().rpc("claim_slot", { p_token: token, p_name: name, p_slot: slot, p_photo: url, p_message: "" });
       if (data === "ok") {
+        uploaded.current = null;
+        setRetryPhoto(null);
         setState("done");
         setShooting(false);
       } else {
         setState("error");
+        if (data === "taken") setSlot(null);
         setErr(data === "taken" ? "ช่องนี้มีคนถ่ายไปแล้ว เลือกช่องอื่นนะ" : data === "closed" ? "ของขวัญนี้ส่งไปแล้ว" : "ส่งรูปไม่สำเร็จ");
         setShooting(false);
         refresh();
@@ -63,13 +74,14 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
       setState("error");
       setErr("อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
     } finally {
+      sending.current = false;
       room.clearStart();
     }
   };
 
   const s = 150 / Math.max(L.W, L.H);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 py-8">
+    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center"><LogoMark size={28} /><span className="font-display font-bold">presentmellow</span></Link>
       <div className="text-center">
         <p className="text-sm text-ink-soft">{booth.th}</p>
@@ -87,7 +99,7 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
           <Link href="/photobooth" className="btn btn-ghost mt-4">ถ่ายแถบรูปของคุณเองบ้าง</Link>
         </div>
       ) : (
-        <div className="sticker space-y-4 bg-white p-4">
+        <div inert={state === "sending"} className="sticker space-y-4 bg-white p-4">
           <label className="block text-sm font-semibold">ชื่อของคุณ
             <input className="field mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น มายด์" />
           </label>
@@ -139,6 +151,7 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
             </div>
           )}
 
+          {retryPhoto && state === "error" && <button className="btn btn-ghost" disabled={slot === null || taken.has(slot) || !name.trim()} onClick={() => submit(retryPhoto)}>ส่งรูปเดิมไปช่องที่เลือก</button>}
           {shooting || (mode === "live" && slot !== null && name.trim()) ? (
             <Camera
               filter={b.filter}
@@ -155,16 +168,17 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
                 <button className="btn btn-primary" disabled={slot === null || !name.trim()} onClick={() => setShooting(true)}>เปิดกล้อง</button>
                 <label className={`has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost ${slot === null || !name.trim() ? "pointer-events-none opacity-45" : "cursor-pointer"}`}>
                   เลือกรูป
-                  <input type="file" accept="image/*" className="sr-only" disabled={slot === null || !name.trim()} onChange={async (e) => { const f = e.target.files?.[0]; if (f) await submit(await resizeImage(f, 1400)); }} />
+                  <input type="file" accept="image/*" className="sr-only" disabled={slot === null || !name.trim()} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) try { await submit(await resizeImage(f, 1400)); } catch { setErr("เปิดรูปไม่ได้ กรุณาเลือกรูปอื่น"); } }} />
                 </label>
               </div>
             )
           )}
           {(slot === null || !name.trim()) && <p className="text-center text-xs text-ink-soft">ใส่ชื่อและเลือกช่องก่อนนะ</p>}
-          {state === "sending" && <p className="text-center text-sm">กำลังส่งรูป…</p>}
-          {err && <p className="text-center text-sm text-pink-deep">{err}</p>}
+
+          {err && <p role="alert" className="text-sm text-ink">{err}</p>}
         </div>
       )}
+      {state === "sending" && <p role="status" className="text-center text-sm">กำลังส่งรูป…</p>}
     </main>
   );
 }

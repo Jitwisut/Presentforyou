@@ -1,5 +1,6 @@
 "use client";
 
+import { clearSchedule, rememberSchedule } from "./useSchedule";
 import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
@@ -25,6 +26,7 @@ export interface GiftRow<P = BouquetPayload> {
   expires_at: string | null;
   opened_at: string | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface Contribution {
@@ -43,7 +45,7 @@ export class GiftLockedError extends Error {}
 
 /** What a builder shows when a save / send fails. */
 export const saveErrorText = (e: unknown) =>
-  e instanceof GiftLockedError ? e.message : "มีบางอย่างผิดพลาด ลองใหม่อีกครั้งนะ" + (e instanceof Error && e.message ? ` (${e.message})` : "");
+  e instanceof Error && /[ก-๙]/.test(e.message) ? e.message : "บันทึกไม่สำเร็จ ตรวจการเชื่อมต่อและสถานะในของขวัญของฉันก่อนลองอีกครั้ง";
 
 /** Create or update the sender's gift row (draft or still-unopened sent gift). */
 export async function saveGift<P = BouquetPayload>(
@@ -71,6 +73,7 @@ export async function saveGift<P = BouquetPayload>(
       if (row?.opened_at) throw new GiftLockedError("ผู้รับเปิดของขวัญชิ้นนี้ไปแล้ว เลยแก้ไขไม่ได้ — ทำชิ้นใหม่แล้วส่งลิงก์ใหม่แทนนะ");
       throw new Error("ไม่พบของขวัญชิ้นนี้");
     }
+    if (data.status === "draft") rememberSchedule(id);
     return data as GiftRow<P>;
   }
   const { data, error } = await sb
@@ -79,13 +82,17 @@ export async function saveGift<P = BouquetPayload>(
     .select()
     .single();
   if (error) throw error;
+  rememberSchedule(data.id);
   return data as GiftRow<P>;
 }
 
 export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | null): Promise<GiftRow<P>> {
   const { data, error } = await supabase().rpc("send_gift", { p_id: id, p_unlock_at: unlockAt?.toISOString() ?? null });
+  if (error?.message === "unlock_too_far") throw new Error("เลือกเวลาเปิดภายใน 400 วัน");
+  if (error?.message === "unlock_in_past") throw new Error("เวลาเปิดผ่านไปแล้ว กรุณาเลือกเวลาใหม่");
   if (error) throw error;
   if (data?.status !== "sent" || !data.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
+  clearSchedule(id);
   return data as GiftRow<P>;
 }
 

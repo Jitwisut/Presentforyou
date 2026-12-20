@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveGift, type GiftRow, type GiftType } from "./gifts";
+import { draftKey, watchDraft, writeLocalDraft } from "./draftStorage";
 import { supabase } from "./supabase";
 
 interface Draft<P> {
+  version?: string;
   doc: P;
   giftId: string | null;
   step: number;
@@ -17,14 +19,6 @@ function readDraft<P>(key: string): Draft<P> | null {
     return raw ? JSON.parse(raw) as Draft<P> : null;
   } catch {
     return null;
-  }
-}
-
-function writeDraft<P>(key: string, draft: Draft<P>) {
-  try {
-    localStorage.setItem(key, JSON.stringify(draft));
-  } catch {
-    // Sending works independently of local browser storage.
   }
 }
 
@@ -62,18 +56,27 @@ export function useGiftDraft<P>({
   const giftRef = useRef<GiftRow<P> | null>(null);
   const giftId = useRef<string | null>(null);
   const saving = useRef(false);
+  const storage = useRef("");
+  const conflict = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    return watchDraft(storage.current, () => { conflict.current = true; });
+  }, [ready]);
 
   const setGift = useCallback((row: GiftRow<P> | null) => {
     giftRef.current = row;
     giftId.current = row?.id ?? null;
-    if (row?.status === "sent") clearSentDraft(key, row.id);
+    if (row?.status === "sent") clearSentDraft(storage.current, row.id);
     setGiftState(row);
-  }, [key]);
+  }, []);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const draft = editId ? null : readDraft<P>(key);
+      const scoped = await draftKey(key, editId);
+      if (!active) return;
+      storage.current = scoped;
+      const draft = readDraft<P>(scoped);
       const id = editId ?? draft?.giftId;
       let row: GiftRow<P> | null = null;
       let failed = false;
@@ -89,14 +92,20 @@ export function useGiftDraft<P>({
       if (!active) return;
 
       if (editId && row) {
-        restore(normalize ? normalize(row.payload, row) : row.payload);
+        const local = !row.opened_at && draft?.giftId === row.id && draft.version === row.updated_at ? draft : null;
+        const source = local?.doc ?? row.payload;
+        restore(normalize ? normalize(source, row) : source);
         setGift(row);
-        setStep(row.status === "sent" ? sentStep : editStep);
+        setStep(row.status === "sent" ? sentStep : local?.step ?? editStep);
       } else if (editId) {
         setLoadError(failed ? "โหลดของขวัญไม่สำเร็จ ลองรีโหลดหน้าอีกครั้ง" : "ไม่พบของขวัญชิ้นนี้ในของขวัญของฉัน");
       } else if (row?.status === "sent") {
-        clearSentDraft(key, row.id);
-      } else if (draft?.doc) {
+        clearSentDraft(storage.current, row.id);
+      } else if (row && draft?.version && row.updated_at !== draft.version) {
+        restore(normalize ? normalize(row.payload, row) : row.payload);
+        setGift(row);
+        window.dispatchEvent(new Event("draft-conflict"));
+      } else if (draft?.doc && (!id || row || failed)) {
         restore(normalize ? normalize(draft.doc, row) : draft.doc);
         setStep(Math.min(draft.step ?? 0, sentStep - 1));
         setGift(row);
@@ -109,13 +118,14 @@ export function useGiftDraft<P>({
   }, [editId, editStep, key, normalize, restore, sentStep, setGift, setStep, type]);
 
   useEffect(() => {
-    if (!ready || editId) return;
-    if (gift?.status === "sent") clearSentDraft(key, gift.id);
-    else writeDraft(key, { doc: serialize ? serialize(doc) : doc, giftId: giftId.current, step });
-  }, [doc, editId, gift, key, ready, serialize, step]);
+    if (!ready || loadError || conflict.current || !storage.current) return;
+    if (gift?.status === "sent" && (!editId || gift.opened_at)) clearSentDraft(storage.current, gift.id);
+    else writeLocalDraft(storage.current, { doc: serialize ? serialize(doc) : doc, giftId: giftId.current, step, version: gift?.updated_at });
+  }, [doc, editId, gift, loadError, ready, serialize, step]);
 
   const save = async (payload: P, extra: Parameters<typeof saveGift<P>>[3]) => {
     if (!ready || loadError) throw new Error("ยังโหลดของขวัญไม่เสร็จ");
+    if (conflict.current) throw new Error("ร่างเปลี่ยนในอีกแท็บ โปรดโหลดใหม่เพื่อตรวจสอบก่อนส่ง");
     if (saving.current) throw new Error("กำลังบันทึกของขวัญ ลองใหม่เมื่อบันทึกเสร็จ");
     saving.current = true;
     try {
@@ -127,7 +137,7 @@ export function useGiftDraft<P>({
         setStep(sentStep);
       } else if (row.status === "draft" && !editId) {
         // Save the id before the caller starts publishing over the network.
-        writeDraft(key, { doc: serialize ? serialize(payload) : payload, giftId: row.id, step });
+        writeLocalDraft(storage.current, { doc: serialize ? serialize(payload) : payload, giftId: row.id, step, version: row.updated_at });
       }
       setGift(row);
       return row;

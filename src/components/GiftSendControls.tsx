@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "@/components/FeedbackLink";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
 import Header from "./Header";
+import LineCardButton from "./line/LineCardButton";
+import { LIFF_ID } from "@/lib/liff";
 
-type When = "now" | "later";
+import { useSchedule } from "@/lib/useSchedule";
 
 export function useGiftSend<P>(persist: () => Promise<GiftRow<P>>, setGift: (row: GiftRow<P>) => void) {
-  const [when, setWhen] = useState<When>("now");
-  const unlockField = useRef<HTMLInputElement>(null);
+  const schedule = useSchedule();
   const inFlight = useRef(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,26 +33,22 @@ export function useGiftSend<P>(persist: () => Promise<GiftRow<P>>, setGift: (row
   };
 
   const send = () => run("send", async () => {
-    const unlock = when === "later" ? new Date(unlockField.current?.value ?? "") : null;
-    if (unlock && (!Number.isFinite(unlock.getTime()) || unlock.getTime() <= Date.now())) {
-      throw new Error("เลือกวันและเวลาเปิดในอนาคต");
-    }
+    const unlock = schedule.confirmTime();
     const row = await persist();
     if (row.status === "draft") setGift(await sendGift<P>(row.id, unlock));
   });
 
-  return { when, setWhen, unlockField, busy, error, run, send };
+  return { ...schedule, schedule, busy, error, run, send };
 }
 
-export function GiftSchedule({ when, setWhen, unlockField, groupHint, disabled }: {
-  when: When;
-  setWhen: (when: When) => void;
-  unlockField: RefObject<HTMLInputElement | null>;
+export function GiftSchedule({ schedule, groupHint, disabled }: {
+  schedule: ReturnType<typeof useSchedule>;
   groupHint?: string;
   disabled: boolean;
 }) {
+  const { when, setWhen, unlockField, setTime, value, failed } = schedule;
   const [minLocal] = useState(() => {
-    const d = new Date(Date.now() + 5 * 60_000);
+    const d = new Date(Date.now() + 60_000);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
   return (
@@ -62,9 +59,11 @@ export function GiftSchedule({ when, setWhen, unlockField, groupHint, disabled }
         <button className="chip" disabled={disabled} aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
       </div>
       <div className="mt-2" hidden={when !== "later"}>
-        <input ref={unlockField} type="datetime-local" aria-label="วันและเวลาเปิดของขวัญ" className="field" min={minLocal} disabled={disabled} />
+        <input value={value} onChange={e => setTime(e.target.value)} ref={unlockField} type="datetime-local" aria-label="วันและเวลาเปิดของขวัญ" className="field" min={minLocal} disabled={disabled} />
+        {value && <p role="status" className="mt-2 font-bold">เปิด {new Date(value).toLocaleString("th-TH", { dateStyle: "long", timeStyle: "short" })} ({Intl.DateTimeFormat().resolvedOptions().timeZone})</p>}
         <p className="mt-1 text-xs text-ink-soft">ผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupHint ? ` · ${groupHint}` : ""}</p>
       </div>
+      {failed && <p role="alert">บันทึกเวลาในเครื่องไม่ได้ กรุณาตรวจเวลาอีกครั้งก่อนส่ง</p>}
     </section>
   );
 }
@@ -107,15 +106,18 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
         <input ref={field} aria-label={label} readOnly className="field min-w-0 text-sm" value={link} />
         <button className={`btn shrink-0 ${share ? "btn-primary" : "btn-ghost"}`} onClick={copy}>{status === "copied" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
       </div>
+      {!share && <LineCardButton link={link} invite />}
       {share && (
         <>
+          <LineCardButton link={link} />
           <div className="grid grid-cols-2 gap-2">
-            <a className="btn bg-[#06C755] text-ink" href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">ส่งทาง LINE</a>
+            <a className={`btn ${LIFF_ID ? "btn-ghost" : "bg-[#06C755] text-ink"}`} href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">{LIFF_ID ? "ส่งเป็นข้อความ LINE" : "ส่งทาง LINE"}</a>
             <button className="btn btn-ghost" onClick={() => shareLink(share.text)}>แชร์…</button>
           </div>
           <a className="flex min-h-11 items-center text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
         </>
       )}
+      {status === "copied" && <p role="status" className="sr-only">คัดลอกลิงก์แล้ว</p>}
       {status === "select" && <p role="status" className="text-xs text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}
     </>
   );
@@ -145,6 +147,7 @@ export function GiftEditorPending({ error }: { error: string | null }) {
       <Header compact />
       <div className="px-5 py-12 text-center text-sm text-ink-soft">
         <p role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
+        {error && <button className="btn btn-ghost mr-3" onClick={() => location.reload()}>ลองอีกครั้ง</button>}
         {error && <Link href="/my" className="mt-3 inline-block underline">ของขวัญของฉัน</Link>}
       </div>
     </div>

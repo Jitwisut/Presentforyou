@@ -40,8 +40,7 @@ export interface BookProps {
   picks?: Record<number, number[]>;
   onPick?: (spread: number, choice: number) => void;
   onYes?: () => void;
-  /** every time they try for the No button (tap or mouse-over) */
-  onNo?: (attempts: number) => void;
+  onNo?: () => void;
   onCover?: () => void;
   onPage?: () => void;
   /** bump to throw paper confetti */
@@ -189,7 +188,7 @@ function Choices({ i, theta, page, picks, onPick, font }: {
                 }}
               >
                 <Tag w={w} h={h} text={c || `ข้อ ${k + 1}`} font={font}
-                  bg={right ? "#9FDCC0" : wrong ? "#ECE7F1" : TAG_TINTS[j % TAG_TINTS.length]} color={wrong ? "#A69CB3" : "#3B2F4A"} border="#FFFFFF" />
+                  bg={right ? "#9FDCC0" : wrong ? "#ECE7F1" : TAG_TINTS[j % TAG_TINTS.length]} color={wrong ? "#695C77" : "#3B2F4A"} border="#FFFFFF" />
               </group>
             </Bouncer>
           </Piece>
@@ -216,162 +215,6 @@ function Bouncer({ active, shake, children }: { active: boolean; shake: number; 
     o.position.y = active ? Math.abs(Math.sin(st.clock.elapsedTime * 5)) * 0.05 : 0;
   });
   return <group ref={g}>{children}</group>;
-}
-
-/* ------------------------------------------------------------------ the question: Yes + the No that can't be pressed */
-
-type Trick = "run" | "shrink" | "words" | "flip";
-const TAG_W = 0.56, TAG_H = 0.28, YES_D = 0.62, YES_X = -0.32, NO_X = 0.32, BASE_Y = LEAF_T / 2 + 0.0015;
-// where the No sign may hop to (x, distance from the hinge); all inside the page at full size
-const SPOTS: [number, number][] = [[0.38, 0.95], [0.1, 1.14], [-0.4, 1.1], [-0.05, 0.9], [0.38, 1.16], [-0.38, 1.16], [0.42, 0.66], [0.05, 0.34]];
-
-function Answer({ i, theta, doc, onYes, onNo }: { i: number; theta: Angles; doc: AskDoc; onYes?: () => void; onNo?: (n: number) => void }) {
-  const q = doc.question;
-  const yesG = useRef<THREE.Group>(null);
-  const noG = useRef<THREE.Group>(null);
-  const flipG = useRef<THREE.Group>(null);
-  const [label, setLabel] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const S = useRef({
-    attempts: 0, x: NO_X, d: YES_D, fx: NO_X, fd: YES_D, tx: NO_X, td: YES_D, hop: 1,
-    noScale: { s: 1, v: 0 }, yesScale: { s: 1, v: 0 }, noTarget: 1, yesTarget: 1, flip: 0, flipped: false, lastHover: 0,
-  });
-  // the No gives up and becomes a Yes somewhere between the 5th and 7th try
-  const [flipAt] = useState(() => 5 + Math.floor(Math.random() * 3));
-
-  const yesX = () => YES_X + (S.current.yesScale.s - 1) * 0.1;
-
-  const pickTricks = (n: number): Trick[] => {
-    const st = S.current;
-    if (n >= flipAt || (n >= 3 && Math.random() < 0.15)) return ["flip"];
-    const r = Math.random();
-    const canShrink = st.noTarget > 0.6;
-    const first: Trick = canShrink ? (r < 0.45 ? "run" : r < 0.75 ? "shrink" : "words") : r < 0.7 ? "run" : "words";
-    const out: Trick[] = [first];
-    // mix: often a second trick rides along (moving + pleading, shrinking + pleading)
-    if (first !== "words" && Math.random() < 0.5) out.push("words");
-    if (first === "words" && Math.random() < 0.6) out.push(canShrink && Math.random() < 0.5 ? "shrink" : "run");
-    return out;
-  };
-
-  const run = () => {
-    const st = S.current;
-    const yx = yesX(), yw = TAG_W * st.yesTarget, nw = TAG_W * st.noTarget;
-    const ok = SPOTS.filter(([x, d]) => {
-      if (Math.hypot(x - st.tx, d - st.td) < 0.28) return false;
-      if (Math.abs(x) + nw / 2 > PAGE_W / 2 - 0.04) return false;
-      // folded flat (when the page turns) it must not stick out past the front edge
-      if (d + TAG_H * st.noTarget > PAGE_D - 0.04) return false;
-      return !(Math.abs(x - yx) < (yw + nw) / 2 + 0.04 && Math.abs(d - YES_D) < 0.3);
-    });
-    const [x, d] = ok.length ? ok[Math.floor(Math.random() * ok.length)] : [0.38, 1.1];
-    st.fx = st.x;
-    st.fd = st.d;
-    st.tx = x;
-    st.td = d;
-    st.hop = 0;
-  };
-
-  const attempt = (kind: "tap" | "hover") => {
-    const st = S.current;
-    if (st.flipped) return;
-    const now = performance.now();
-    if (kind === "hover") {
-      if (now - st.lastHover < 450) return;
-      st.lastHover = now;
-    }
-    st.attempts++;
-    onNo?.(st.attempts);
-    const tricks: Trick[] = kind === "hover" ? ["run"] : pickTricks(st.attempts);
-    for (const t of tricks) {
-      if (t === "run") run();
-      if (t === "shrink") {
-        st.noTarget = Math.max(0.55, st.noTarget * 0.75);
-        st.yesTarget = Math.min(1.6, st.yesTarget * 1.16);
-      }
-      if (t === "words") setLabel((l) => l + 1);
-      if (t === "flip") {
-        st.flipped = true;
-        setFlipped(true);
-      }
-    }
-  };
-
-  const yesFold = useRef<THREE.Group>(null);
-  const noFold = useRef<THREE.Group>(null);
-  useFrame((_, dt) => {
-    const st = S.current;
-    st.hop = Math.min(1, st.hop + dt / 0.4);
-    const k = ease(st.hop);
-    st.x = st.fx + (st.tx - st.fx) * k;
-    st.d = st.fd + (st.td - st.fd) * k;
-    spring(st.noScale, st.noTarget, dt, 160, 12);
-    spring(st.yesScale, st.yesTarget, dt, 160, 12);
-    if (st.flipped) st.flip = Math.min(1, st.flip + dt / 0.6);
-    // fold with the page, around each sign's own base (parallel to the wall)
-    const th = theta.current[i] ?? 0;
-    for (const f of [yesFold.current, noFold.current]) {
-      if (!f) continue;
-      f.visible = th > 0.02;
-      f.rotation.x = Math.PI / 2 - th;
-    }
-    if (noG.current) {
-      noG.current.position.set(st.x, BASE_Y + 0.001 + Math.sin(Math.PI * st.hop) * 0.16, st.d);
-      noG.current.scale.setScalar(st.noScale.s);
-    }
-    if (flipG.current) flipG.current.rotation.y = ease(st.flip) * Math.PI;
-    if (yesG.current) {
-      yesG.current.position.set(yesX(), BASE_Y, YES_D);
-      yesG.current.scale.setScalar(st.yesScale.s);
-    }
-  });
-
-  const pleas = q.pleas.length ? q.pleas : ["แน่ใจเหรอ?"];
-  const noText = label === 0 ? q.no || "ไม่" : pleas[(label - 1) % pleas.length];
-  const yes = q.yes || "ใช่";
-  const tapYes = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    if (e.delta > 6) return;
-    onYes?.();
-  };
-
-  return (
-    <>
-      <group ref={yesG}>
-        <group ref={yesFold}>
-          <group onClick={tapYes}>
-            <Tag w={TAG_W} h={TAG_H} text={yes} bg="#FF8FAB" color="#FFFFFF" border="#FFFFFF" font={doc.font} />
-          </group>
-        </group>
-      </group>
-      <group ref={noG}>
-        <group ref={noFold}>
-          <group
-            ref={flipG}
-            onPointerDown={(e: ThreeEvent<PointerEvent>) => {
-              e.stopPropagation();
-              if (!S.current.flipped) attempt("tap");
-            }}
-            onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-              if (e.pointerType === "mouse" && !S.current.flipped) attempt("hover");
-            }}
-            onClick={(e: ThreeEvent<MouseEvent>) => {
-              e.stopPropagation();
-              // only once it has turned into a Yes
-              if (S.current.flipped && S.current.flip > 0.6) onYes?.();
-            }}
-          >
-            <Tag w={TAG_W} h={TAG_H} text={noText} bg="#E3D6FF" color="#3B2F4A" border="#FFFFFF" font={doc.font} />
-            {flipped && (
-              <group rotation={[0, Math.PI, 0]}>
-                <Tag w={TAG_W} h={TAG_H} text={yes} bg="#FF8FAB" color="#FFFFFF" border="#FFFFFF" font={doc.font} />
-              </group>
-            )}
-          </group>
-        </group>
-      </group>
-    </>
-  );
 }
 
 /* ------------------------------------------------------------------ what stands on each spread */
@@ -401,7 +244,16 @@ function SpreadPieces({ i, spread, doc, theta, props }: { i: number; spread: Spr
             <PropCut id={id} size={0.3} />
           </Piece>
         ))}
-        <Answer key={`${doc.question.no}|${doc.question.yes}`} i={i} theta={theta} doc={doc} onYes={props.onYes} onNo={props.onNo} />
+        {[doc.question.yes || "ใช่", doc.question.no || "ไม่"].map((label, index) => (
+          <Piece key={index} i={i} theta={theta} x={index ? 0.32 : -0.32} d={0.62}>
+            <group onClick={(e) => {
+              e.stopPropagation();
+              if (e.delta <= 6) (index ? props.onNo : props.onYes)?.();
+            }}>
+              <Tag w={0.56} h={0.28} text={label} bg={index ? "#E3D6FF" : "#FF8FAB"} color="#3B2F4A" font={doc.font} />
+            </group>
+          </Piece>
+        ))}
       </>
     );
   }
@@ -755,7 +607,6 @@ export default class BookScene extends Component<BookProps & { onFallback?: () =
 }
 
 function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookProps) {
-  const [tries, setTries] = useState(0);
   const page = doc.pages[spread];
   const q = doc.question;
   const days = page?.kind === "count" ? daysSince(page.since) : null;
@@ -782,9 +633,7 @@ function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookPr
         ) : spread === doc.pages.length ? (
           <div className="flex flex-wrap justify-center gap-3">
             <button className="btn btn-primary" onClick={onYes}>{q.yes || "ใช่"}</button>
-            <button className="btn btn-ghost" onClick={() => { setTries(tries + 1); onNo?.(tries + 1); }}>
-              {(tries && q.pleas[(tries - 1) % q.pleas.length]) || q.no || "ไม่"}
-            </button>
+            <button className="btn btn-ghost" onClick={onNo}>{q.no || "ไม่"}</button>
           </div>
         ) : <p>{doc.done.body}</p>}
       </article>
