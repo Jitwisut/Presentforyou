@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveGift, type GiftRow, type GiftType } from "./gifts";
+import { useDraftConflict } from "@/components/DraftConflict";
+import { bindSchedule } from "@/lib/useSchedule";
 import { draftKey, watchDraft, writeLocalDraft } from "./draftStorage";
 import { supabase } from "./supabase";
 
@@ -56,6 +58,7 @@ export function useGiftDraft<P>({
   const giftRef = useRef<GiftRow<P> | null>(null);
   const giftId = useRef<string | null>(null);
   const saving = useRef(false);
+  const { pending, resolve } = useDraftConflict();
   const storage = useRef("");
   const conflict = useRef(false);
   useEffect(() => {
@@ -73,7 +76,7 @@ export function useGiftDraft<P>({
   useEffect(() => {
     let active = true;
     void (async () => {
-      const scoped = await draftKey(key, editId);
+      const { scoped, account } = await draftKey(key, editId);
       if (!active) return;
       storage.current = scoped;
       const draft = readDraft<P>(scoped);
@@ -90,9 +93,13 @@ export function useGiftDraft<P>({
         }
       }
       if (!active) return;
+      const changed = row?.status === "draft" && row.updated_at && draft?.giftId === row.id && draft.version !== row.updated_at;
+      const keepLocal = changed && row?.updated_at ? await resolve(row.updated_at) : false;
+      if (!active) return;
+      bindSchedule(scoped, account, row, keepLocal ? row?.updated_at : draft?.version);
 
-      if (editId && row) {
-        const local = !row.opened_at && draft?.giftId === row.id && draft.version === row.updated_at ? draft : null;
+      if ((editId || changed) && row) {
+        const local = !row.opened_at && draft?.giftId === row.id && (keepLocal || draft.version === row.updated_at) ? draft : null;
         const source = local?.doc ?? row.payload;
         restore(normalize ? normalize(source, row) : source);
         setGift(row);
@@ -101,10 +108,6 @@ export function useGiftDraft<P>({
         setLoadError(failed ? "โหลดของขวัญไม่สำเร็จ ลองรีโหลดหน้าอีกครั้ง" : "ไม่พบของขวัญชิ้นนี้ในของขวัญของฉัน");
       } else if (row?.status === "sent") {
         clearSentDraft(storage.current, row.id);
-      } else if (row && draft?.version && row.updated_at !== draft.version) {
-        restore(normalize ? normalize(row.payload, row) : row.payload);
-        setGift(row);
-        window.dispatchEvent(new Event("draft-conflict"));
       } else if (draft?.doc && (!id || row || failed)) {
         restore(normalize ? normalize(draft.doc, row) : draft.doc);
         setStep(Math.min(draft.step ?? 0, sentStep - 1));
@@ -113,9 +116,11 @@ export function useGiftDraft<P>({
         if (failed) giftId.current = draft.giftId;
       }
       setReady(true);
-    })();
+    })().catch(() => {
+      if (active) setLoadError("เปิดแบบร่างไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
+    });
     return () => { active = false; };
-  }, [editId, editStep, key, normalize, restore, sentStep, setGift, setStep, type]);
+  }, [resolve, editId, editStep, key, normalize, restore, sentStep, setGift, setStep, type]);
 
   useEffect(() => {
     if (!ready || loadError || conflict.current || !storage.current) return;
@@ -130,7 +135,7 @@ export function useGiftDraft<P>({
     saving.current = true;
     try {
       const draftOnly = giftRef.current?.status !== "sent";
-      const row = await saveGift(giftId.current, type, payload, extra, draftOnly);
+      const row = await saveGift(giftId.current, type, payload, extra, draftOnly, giftRef.current?.updated_at);
       if (row.status === "sent" && draftOnly) {
         // A previous request or another tab already published this draft.
         restore(normalize ? normalize(row.payload, row) : row.payload);
@@ -155,5 +160,5 @@ export function useGiftDraft<P>({
     }
   };
 
-  return { gift, setGift, ready, loadError, save, startNew };
+  return { gift, setGift, ready, loadError: pending ?? loadError, save, startNew };
 }

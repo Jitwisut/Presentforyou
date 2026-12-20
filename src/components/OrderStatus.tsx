@@ -15,13 +15,14 @@ export default function OrderStatus({ giftId }: { giftId: string }) {
   const check = async () => {
     if (busy) return;
     setBusy(true);
+    setNotice("");
     setExpired(false);
     setSignedOut(false);
     try {
       const token = (await supabase().auth.getSession()).data.session?.access_token;
       if (!token) return setSignedOut(true);
       const response = await fetch("/api/ask/payment?gift=" + encodeURIComponent(giftId), {
-        headers: { Authorization: "Bearer " + token }, cache: "no-store",
+        signal: AbortSignal.timeout(12000), headers: { Authorization: "Bearer " + token }, cache: "no-store",
       });
       if (response.status === 401) return setSignedOut(true);
       if (!response.ok) throw new Error();
@@ -32,7 +33,7 @@ export default function OrderStatus({ giftId }: { giftId: string }) {
       setExpired(late && !order.paid_at);
       const status = order.paid_at ? "ตรวจสลิปแล้ว กดทำต่อเพื่อเปิดร่างล่าสุด" :
         late ? "รายการหมดเวลา อย่าโอนซ้ำ" : "ยังไม่ยืนยัน หากโอนแล้วกดทำต่อ เลือกแพ็กเกจเดิมและแนบสลิปอีกครั้ง อย่าโอนซ้ำ";
-      setNotice(`${status} · ${order.baht} บาท · เลขรายการ ${order.id} · หมดเวลา ${until.toLocaleString("th-TH")}`);
+      setNotice(`${status} · ${order.baht} บาท · ${order.plan === "pkg_forever" ? "Forever" : order.plan === "pkg_lover" ? "Lover" : "แพ็กเกจเดิม"} · เลขรายการ ${order.id} · หมดเวลา ${until.toLocaleString("th-TH")}`);
     } catch {
       setNotice("ตรวจรายการไม่ได้ อย่าโอนซ้ำ กรุณาลองอีกครั้ง");
     } finally { setBusy(false); }

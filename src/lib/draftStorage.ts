@@ -8,7 +8,7 @@ export async function draftKey(base: string, edit?: string | null) {
   // Preserve the pre-account local guest draft. Server-backed work is restored
   // only after checking access to the corresponding row.
   const scope = user && !user.is_anonymous ? ":" + user.id : "";
-  return base + scope + (edit ? ":edit:" + edit : "");
+  return { scoped: base + scope + (edit ? ":edit:" + edit : ""), account: user && !user.is_anonymous ? user.id : null };
 }
 
 export function writeLocalDraft(key: string, value: unknown) {
@@ -22,7 +22,7 @@ export function writeLocalDraft(key: string, value: unknown) {
 
 export function watchDraft(key: string, onConflict: () => void) {
   const listener = (event: StorageEvent) => {
-    if (event.key !== key) return;
+    if (event.key !== key && event.key !== key + ":schedule") return;
     onConflict();
     window.dispatchEvent(new Event("draft-conflict"));
   };

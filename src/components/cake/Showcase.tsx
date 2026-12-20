@@ -120,7 +120,7 @@ export default function Showcase() {
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {list?.map((e) => (
             <li key={e.id} className="sticker-sm overflow-hidden bg-white">
-              <button className="block w-full" onClick={() => view(e)}>
+              <button className="block w-full" onClick={event => { event.currentTarget.focus({ preventScroll: true }); void view(e); }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img onError={event => { if (!event.currentTarget.src.endsWith("/products/cake.webp")) event.currentTarget.src = "/products/cake.webp"; }} src={publicMediaUrl(e.thumb)} alt={e.title} loading="lazy" className="aspect-square w-full bg-[#FFF1E6] object-cover" />
               </button>

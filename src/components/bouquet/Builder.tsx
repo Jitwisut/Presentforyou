@@ -3,6 +3,8 @@ import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 
 import { GiftSchedule } from "../GiftSendControls";
+import { ChooseDraft, useDraftConflict } from "@/components/DraftConflict";
+import { bindSchedule } from "@/lib/useSchedule";
 import { draftKey, watchDraft, writeLocalDraft } from "@/lib/draftStorage";
 import { useSchedule } from "@/lib/useSchedule";
 
@@ -92,6 +94,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
+  const { pending, resolve } = useDraftConflict();
   const storage = useRef("");
   const conflict = useRef(false);
   useEffect(() => {
@@ -102,7 +105,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   useEffect(() => {
     let active = true;
     (async () => {
-      const scoped = await draftKey(DRAFT_KEY, editId);
+      const { scoped, account } = await draftKey(DRAFT_KEY, editId);
       if (!active) return;
       storage.current = scoped;
       const draft = loadDraft(scoped);
@@ -119,9 +122,13 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
         }
       }
       if (!active) return;
+      const changed = row?.status === "draft" && row.updated_at && draft?.giftId === row.id && draft.version !== row.updated_at;
+      const keepLocal = changed && row?.updated_at ? await resolve(row.updated_at) : false;
+      if (!active) return;
+      bindSchedule(scoped, account, row, keepLocal ? row?.updated_at : draft?.version);
 
-      if (row && (editId || (row.status === "draft" && draft?.version && draft.version !== row.updated_at))) {
-        const local = !row.opened_at && draft?.version === row.updated_at && draft?.giftId === row.id ? draft : null;
+      if (row && (editId || changed)) {
+        const local = !row.opened_at && (keepLocal || draft?.version === row.updated_at) && draft?.giftId === row.id ? draft : null;
         setPayload({ ...emptyBouquet(), ...(local?.payload ?? row.payload) });
         setGiftId(row.id);
         setGift(row);
@@ -140,9 +147,11 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       }
 
       setReady(true);
-    })();
+    })().catch(() => {
+      if (active) setError("เปิดแบบร่างไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
+    });
     return () => { active = false; };
-  }, [editId, startGroup, setPayload]);
+  }, [editId, startGroup, setPayload, resolve]);
 
   // ---- autosave draft locally
   useEffect(() => {
@@ -220,7 +229,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       sender_name: p.card.from.trim().slice(0, 60),
       recipient_name: p.card.to.trim().slice(0, 60),
       group_mode: groupMode,
-    }, draftOnly);
+    }, draftOnly, gift?.updated_at);
     setGiftId(row.id);
     if (row.status === "sent") {
       if (draftOnly) {
@@ -252,6 +261,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
     }
   };
 
+  if (pending) return <ChooseDraft conflict={pending} />;
   if (!ready || (editId && !gift)) {
     return (
       <div className="flex min-h-dvh flex-col">
@@ -703,7 +713,7 @@ function SendStep(props: {
       const unlock = schedule.confirmTime();
       const row = await props.persist();
       if (row.status === "sent") return;
-      const published = await sendGift(row.id, unlock);
+      const published = await sendGift(row.id, unlock, row.updated_at);
       setCopyNotice(false);
       props.onSent(published);
     });

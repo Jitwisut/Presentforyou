@@ -1,4 +1,5 @@
 "use client";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import Modal from "@/components/Modal";
 
 import Link from "@/components/FeedbackLink";
@@ -13,6 +14,7 @@ import { ensureUser, supabase } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
 
 const AskExtras = dynamic(() => import("./AskExtras"), { ssr: false });
+const SimpleBook = dynamic(() => import("./BookScene").then(module => module.SimpleBook), { ssr: false });
 const BookScene = dynamic(() => import("./BookScene"), {
   ssr: false,
   loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังพับกระดาษ…</div>,
@@ -265,6 +267,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
   const [party, setParty] = useState(0);
   const [declined, setDeclined] = useState(false);
   const [consent, setConsent] = useState(false);
+  const reduced = useReducedMotion();
   const [simple, setSimple] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const askedAt = useRef<number | null>(null);
@@ -438,9 +441,9 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
   useEffect(() => {
     if (!done || scrolled.current) return;
     scrolled.current = true;
-    const t = setTimeout(() => doneCard.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 1800);
+    const t = setTimeout(() => doneCard.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "center" }), reduced ? 0 : 1800);
     return () => clearTimeout(t);
-  }, [done]);
+  }, [done, reduced]);
   if (declined) return (
     <main className="mx-auto max-w-md px-5 py-16 text-center">
       <p role="status" className="font-display text-2xl">จบการอ่านแล้ว</p>
@@ -448,13 +451,19 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
       {!preview && <Link href="/" className="btn btn-ghost">กลับหน้าแรก</Link>}
     </main>
   );
+  const Reader = reduced ? SimpleBook : BookScene;
   const canNext = (answered && spread === qIndex) || spread < 0 || (spread < qIndex && quizSolved(spread)) || (spread > qIndex && spread < last);
 
   return (
     <main className="min-h-dvh" style={{ background: doc.background }}>
+      <div role="status" aria-atomic="true" className="sr-only">
+        {spread < 0 ? doc.cover.title : spread < qIndex
+          ? `หน้า ${spread + 1} จาก ${qIndex} · ${sceneDoc.pages[spread]?.title} ${sceneDoc.pages[spread]?.body}`
+          : spread === qIndex ? doc.question.text : doc.done.title}
+      </div>
       <section className="relative h-[74dvh] min-h-[420px]">
-        <BookScene
-          onFallback={() => setSimple(true)}
+        <Reader
+          {...(!reduced && { onFallback: () => setSimple(true) })}
           handle={scene}
           doc={sceneDoc}
           spread={spread}
@@ -484,7 +493,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
         {spread >= 0 && (
           <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 px-4">
             <button className="btn btn-ghost bg-white px-4" onClick={prev} aria-label="หน้าก่อน">‹</button>
-            <div className="flex gap-1.5" aria-hidden>
+            <div className="flex min-w-0 flex-wrap justify-center gap-1.5" aria-hidden>
               {Array.from({ length: last + 1 }, (_, i) => (
                 <span key={i} className={`h-2.5 rounded-full border border-ink transition-all ${i === spread ? "w-6 bg-ink" : i < spread ? "w-2.5 bg-pink-deep" : "w-2.5 bg-white"}`} />
               ))}
@@ -549,7 +558,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
             {(ticketDoc.ticket.on || date !== null) && <TicketCard key={date ?? "base"} doc={ticketDoc} senderName={senderName} slug={slug} />}
             {album ? <AskExtras doc={doc} ultimate={plan === "ultimate"} voice={voiceButton} /> : voiceButton}
             {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
-            {!simple && <div className="grid grid-cols-2 gap-2">
+            {!simple && !reduced && <div className="grid grid-cols-2 gap-2">
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>}

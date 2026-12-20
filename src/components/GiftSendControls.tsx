@@ -4,6 +4,7 @@ import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
+import { ChooseDraft, type DraftConflict } from "./DraftConflict";
 import Header from "./Header";
 import LineCardButton from "./line/LineCardButton";
 import { LIFF_ID } from "@/lib/liff";
@@ -35,7 +36,7 @@ export function useGiftSend<P>(persist: () => Promise<GiftRow<P>>, setGift: (row
   const send = () => run("send", async () => {
     const unlock = schedule.confirmTime();
     const row = await persist();
-    if (row.status === "draft") setGift(await sendGift<P>(row.id, unlock));
+    if (row.status === "draft") setGift(await sendGift<P>(row.id, unlock, row.updated_at));
   });
 
   return { ...schedule, schedule, busy, error, run, send };
@@ -47,6 +48,7 @@ export function GiftSchedule({ schedule, groupHint, disabled }: {
   disabled: boolean;
 }) {
   const { when, setWhen, unlockField, setTime, value, failed } = schedule;
+  disabled = disabled || !schedule.ready;
   const [minLocal] = useState(() => {
     const d = new Date(Date.now() + 60_000);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -141,7 +143,8 @@ export function GiftShare({ link, text, lineText }: { link: string; text: string
   );
 }
 
-export function GiftEditorPending({ error }: { error: string | null }) {
+export function GiftEditorPending({ error }: { error: string | DraftConflict | null }) {
+  if (error && typeof error !== "string") return <ChooseDraft conflict={error} />;
   return (
     <div className="flex min-h-dvh flex-col">
       <Header compact />

@@ -1,4 +1,5 @@
 "use client";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -289,6 +290,7 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     onMove?.(current.stem.id, Math.atan2(v, u), Math.min(1, Math.hypot(u, v)));
   };
 
+  const reduced = useReducedMotion();
   const endDrag = (e: ThreeEvent<PointerEvent>) => {
     if (drag.current?.pointer !== e.pointerId) return;
     drag.current = null;
@@ -301,7 +303,7 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     if (spin.current.active) {
       state.invalidate();
       group.current.rotation.y = (performance.now() - spin.current.started) * (Math.PI * 2 / 4000);
-    } else if (autoRotate && !drag.current) {
+    } else if (!reduced && autoRotate && !drag.current) {
       state.invalidate();
       group.current.rotation.y += dt * 0.3;
     }

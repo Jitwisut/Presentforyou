@@ -9,7 +9,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function setHidden(id: string, hidden: boolean): Promise<Result> {
   const admin = await requireAdmin({ role: "owner" });
   if (!uuid.test(id)) return { error: "ไม่พบรายการ" };
-  const { error } = await adminDb().from("cake_showcase").update({ hidden }).eq("id", id);
+  const { error } = await adminDb().from("cake_showcase").update({ hidden }).eq("id", id).select("id").single();
   if (error) return { error: "บันทึกไม่สำเร็จ" };
   await audit(admin.id, hidden ? "showcase.hide" : "showcase.unhide", { id });
   revalidatePath("/admin/reports");

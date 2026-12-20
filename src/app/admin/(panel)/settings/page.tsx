@@ -6,7 +6,7 @@ import { fmtTime } from "@/lib/adminLabels";
 const ACTION_TH: Record<string, string> = {
   "payment_account.add": "เพิ่มบัญชีรับเงิน", "payment_account.primary": "เปลี่ยนบัญชีหลัก", "payment_account.active": "เปิด/ปิดบัญชี",
   "payment_account.remove": "ลบบัญชีรับเงิน", "payments.enabled": "เปิด/ปิดรับชำระเงิน",
-  "showcase.hide": "ซ่อนเค้กในตู้โชว์", "showcase.unhide": "คืนการแสดงเค้ก", "showcase.clear_reports": "ปัดตกรายงาน",
+  "showcase.hide": "ซ่อนเค้กในตู้โชว์", "showcase.unhide": "คืนการแสดงเค้ก", "showcase.clear_reports": "ล้างรายงาน",
 };
 
 export default async function Page() {

@@ -4,7 +4,7 @@ import { paymentConfig, type PaymentOverride } from "./slip2go";
 
 /**
  * Payment config as the checkout should see it: the admin panel's saved primary account and on/off switch,
- * falling back to the PROMPTPAY_* / ASK_PAYMENTS_ENABLED env vars when nothing is saved (or the lookup fails).
+ * falling back to the PROMPTPAY_* / ASK_PAYMENTS_ENABLED env vars when no settings have been saved. A failed lookup must not change the QR receiver.
  */
 export async function livePaymentConfig() {
   return paymentConfig(await savedOverride());
@@ -21,13 +21,13 @@ async function savedOverride(): Promise<PaymentOverride> {
       db.from("payment_accounts").select("number,holder_name").eq("is_primary", true).eq("active", true).maybeSingle(),
       db.from("site_settings").select("value").eq("key", "payments_enabled").maybeSingle(),
     ]);
-    if (account.error || setting.error) return {};
+    if (account.error || setting.error) return { enabled: false };
     return {
       enabled: typeof setting.data?.value === "boolean" ? setting.data.value : null,
       id: account.data?.number ?? null,
       name: account.data?.holder_name ?? null,
     };
   } catch {
-    return {};
+    return { enabled: false };
   }
 }

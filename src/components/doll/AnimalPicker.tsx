@@ -41,7 +41,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
     <div className="flex items-center justify-between gap-2">
       <b className="text-sm">{paidPackage(gift) ? `${paidPackage(gift)!.name} · ${paidPackage(gift)!.duration}` : `Starter ฟรี · ${PACKAGES.starter.duration}`}</b>
       <button className="chip bg-white text-xs" onClick={pair} aria-pressed={!!doc.partner}>
-        {doc.partner ? "กลับเป็นตัวเดียว" : plan === "duo" ? "เพิ่มอีกตัว" : "ตุ๊กตาคู่ · Forever 59 บาท"}
+        {doc.partner ? "กลับเป็นตัวเดียว" : plan === "duo" ? "เพิ่มอีกตัว" : `ตุ๊กตาคู่ · Forever ${PACKAGES.forever.price} บาท`}
       </button>
     </div>
     {doc.partner && <div className="space-y-2 text-xs">
@@ -54,7 +54,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
     <div className="grid grid-cols-2 rounded-2xl bg-ink/5 p-1 text-sm font-bold">
       {[false, true].map(premium => <button key={String(premium)} aria-pressed={special === premium}
         className={`rounded-xl py-2 ${special === premium ? "bg-white shadow-sm" : "text-ink-soft"}`}
-        onClick={() => showSpecial(premium)}>{premium ? paid ? "พิเศษ · 15 ตัว" : "พิเศษ · Forever 59 บาท" : "ฟรี · 15 ตัว"}</button>)}
+        onClick={() => showSpecial(premium)}>{premium ? paid ? "พิเศษ · 15 ตัว" : `พิเศษ · Forever ${PACKAGES.forever.price} บาท` : "ฟรี · 15 ตัว"}</button>)}
     </div>
     <div className="grid grid-cols-5 gap-1.5 max-[374px]:grid-cols-4">
       {ANIMALS.filter(a => !!a.feature === special).map(a =>

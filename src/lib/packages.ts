@@ -32,7 +32,7 @@ export const isPaidPackage = (v: unknown): v is PaidPackage => v === "lover" || 
 
 /** DB order ids. 'forever' alone is already a legacy 79-baht book order, so packages use their own ids. */
 export const orderPlan = (p: PaidPackage) => (p === "lover" ? "pkg_lover" : "pkg_forever") as "pkg_lover" | "pkg_forever";
-export const PACKAGE_ORDERS = { pkg_lover: { name: "Lover", price: 39 }, pkg_forever: { name: "Forever", price: 59 } } as const;
+export const PACKAGE_ORDERS = { pkg_lover: PACKAGES.lover, pkg_forever: PACKAGES.forever } as const;
 
 const LEGACY_DURATION: Record<string, string> = { days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี" };
 

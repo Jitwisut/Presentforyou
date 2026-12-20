@@ -20,7 +20,7 @@ async function request(body: FormData | { plan: ReturnType<typeof orderPlan>; gi
   const headers = new Headers({ Authorization: "Bearer " + data.session.access_token });
   if (!(body instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch("/api/ask/payment", {
-    method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(30000), method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body),
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "ตรวจสอบรายการไม่สำเร็จ");
@@ -74,7 +74,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
 
   return (
     <>
-      <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled || !enabled} onClick={start}>
+      <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled || !enabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void start(); }}>
         {busy === "order" ? "กำลังสร้าง QR…" : `ชำระด้วย PromptPay · ${product.price} บาท`}
       </button>
       {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง</p>}
@@ -95,7 +95,7 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
             <p className="text-xs text-ink-soft">โอนและส่งสลิปก่อน {new Date(order.expires).toLocaleString("th-TH")}<br />รายการ {order.id}</p>
             <div className="space-y-2 rounded-2xl bg-paper p-3 text-left text-sm">
               <label className="block font-bold">แนบสลิป JPG / PNG ไม่เกิน 4 MB
-                <input type="file" className="mt-2 block w-full text-xs file:mr-2 file:rounded-xl file:bg-mint file:p-2" accept="image/jpeg,image/png" disabled={!!busy} onChange={e => setFile(e.target.files?.[0] ?? null)} />
+                <input type="file" className="mt-2 block min-h-11 w-full text-xs file:min-h-11 file:mr-2 file:rounded-xl file:bg-mint file:p-2" accept="image/jpeg,image/png" disabled={!!busy} onChange={e => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <p className="text-xs">เมื่อกดตรวจสอบ รูปจะส่งให้ Slip2Go ตรวจรายการ เว็บไม่เก็บรูปสลิป ใช้เบราว์เซอร์เดิมจนกว่าจะได้ลิงก์</p>
             </div>
