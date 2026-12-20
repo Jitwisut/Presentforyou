@@ -5,7 +5,7 @@ import { normalizeJar, type JarDoc } from "@/lib/jar";
 import { normalizeGrow, type GrowDoc, type GrowState } from "@/lib/grow";
 import { normalizeTree, type TreeDoc } from "@/lib/christmas";
 import { cardSong, normalizeCard, type CardDoc } from "@/lib/card";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import LazyScene from "./bouquet/LazyScene";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useCallback, useEffect, useState } from "react";
 import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
@@ -29,6 +29,8 @@ export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const account = useAccount();
 
   const load = useCallback(async () => {
@@ -55,11 +57,22 @@ export default function MyGifts() {
 
   const remove = async (id: string) => {
     if (!confirm("ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้")) return;
-    // a reaction clip lives in storage: remove the file first (the row goes with the gift)
-    const clip = oneAnswer(rows?.find((x) => x.id === id)?.answers)?.clip_path;
-    if (clip) await supabase().storage.from("ask-clips").remove([clip]);
-    await supabase().from("gifts").delete().eq("id", id);
-    setRows((r) => r?.filter((x) => x.id !== id) ?? null);
+    setRemoving(id);
+    setRemoveFailed(null);
+    try {
+      const clip = oneAnswer(rows?.find((x) => x.id === id)?.answers)?.clip_path;
+      if (clip) {
+        const { error } = await supabase().storage.from("ask-clips").remove([clip]);
+        if (error) throw error;
+      }
+      const { error } = await supabase().from("gifts").delete().eq("id", id).select("id").single();
+      if (error) throw error;
+      setRows((r) => r?.filter((x) => x.id !== id) ?? null);
+    } catch {
+      setRemoveFailed(id);
+    } finally {
+      setRemoving(null);
+    }
   };
 
   return (
@@ -173,7 +186,10 @@ export default function MyGifts() {
                   )}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>ดูแบบผู้รับ</Link>}
                   {!g.opened_at && <Link className="chip text-sm" href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
-                  <button className="chip text-sm" onClick={() => remove(g.id)}>ลบ</button>
+                  <button className="chip text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
+                    {removing === g.id ? "กำลังลบ…" : "ลบ"}
+                  </button>
+                  {removeFailed === g.id && <p role="alert" className="w-full text-sm text-[#a12540]">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>
               </li>
             );

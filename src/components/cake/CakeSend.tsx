@@ -1,7 +1,7 @@
 "use client";
 
 import { PreviewMusic } from "../MediaFields";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CakeSceneHandle } from "./CakeScene";
@@ -141,7 +141,7 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
   const [entry, setEntry] = useState<{ id: string; title: string; likes: number; hidden: boolean } | null>(null);
   const [title, setTitle] = useState("");
   const [shoot, setShoot] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"publish" | "remove" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const shot = useRef<CakeSceneHandle | null>(null);
 
@@ -155,7 +155,7 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
   }, [gift?.id]);
 
   const publish = async () => {
-    setBusy(true);
+    setBusy("publish");
     setErr(null);
     try {
       const row = await persist();
@@ -173,15 +173,22 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
       setErr("โชว์ไม่สำเร็จ" + (e instanceof Error ? ` (${e.message})` : ""));
       setShoot(false);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const remove = async () => {
     if (!gift?.id || !confirm("เอาเค้กออกจากตู้โชว์?")) return;
-    setBusy(true);
-    await supabase().rpc("showcase_unpublish", { p_gift: gift.id });
-    setEntry(null);
-    setBusy(false);
+    setBusy("remove");
+    setErr(null);
+    try {
+      const { error } = await supabase().rpc("showcase_unpublish", { p_gift: gift.id });
+      if (error) throw error;
+      setEntry(null);
+    } catch {
+      setErr("เอาเค้กออกไม่สำเร็จ ลองอีกครั้งนะ");
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
@@ -195,14 +202,14 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
         <>
           <p className="text-sm">อยู่ในตู้แล้วชื่อ <b>{entry.title}</b> · ♥ {entry.likes}{entry.hidden && " · ถูกซ่อนเพราะมีคนรายงาน"}</p>
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn btn-ghost" disabled={busy || !title.trim()} onClick={publish}>{busy ? "…" : "อัปเดตในตู้"}</button>
-            <button className="btn btn-ghost" disabled={busy} onClick={remove}>เอาออก</button>
+            <button className="btn btn-ghost" aria-busy={busy === "publish"} disabled={!!busy || !title.trim()} onClick={publish}>{busy === "publish" ? "กำลังบันทึก…" : "อัปเดตในตู้"}</button>
+            <button className="btn btn-ghost" aria-busy={busy === "remove"} disabled={!!busy} onClick={remove}>{busy === "remove" ? "กำลังเอาออก…" : "เอาออก"}</button>
           </div>
         </>
       ) : (
         <div className="flex gap-2">
           <input className="field" maxLength={40} placeholder="ตั้งชื่อเค้ก เช่น เค้กสตรอว์เบอร์รีฟ้า" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button className="btn btn-primary shrink-0" disabled={busy || !title.trim()} onClick={publish}>{busy ? "…" : "โชว์"}</button>
+          <button className="btn btn-primary shrink-0" aria-busy={busy === "publish"} disabled={!!busy || !title.trim()} onClick={publish}>{busy === "publish" ? "กำลังบันทึก…" : "โชว์"}</button>
         </div>
       )}
       {err && <p className="text-xs text-pink-deep">{err}</p>}

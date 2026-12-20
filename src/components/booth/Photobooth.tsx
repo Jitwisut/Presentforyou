@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
@@ -141,7 +141,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   /** pull friends' shots into the strip (they stay attributed via `by`) */
   const pullFriends = async () => {
     if (!gift?.id) return 0;
-    const { data } = await supabase().from("contributions").select("name,flower").eq("gift_id", gift.id).order("created_at");
+    const { data, error } = await supabase().from("contributions").select("name,flower").eq("gift_id", gift.id).order("created_at");
+    if (error) throw error;
     const shots = (data ?? []) as { name: string; flower: Record<string, unknown> }[];
     const merged = mergeShots(docRef.current, shots);
     if (merged !== docRef.current && JSON.stringify(merged.slots) !== JSON.stringify(docRef.current.slots)) commit(merged);
@@ -678,10 +679,23 @@ function CoShoot({ gift, persist, pullFriends, hostName, activeSlot, filter, asp
     }
   };
 
+  const [pulling, setPulling] = useState(false);
+  const refreshPhotos = async () => {
+    setPulling(true);
+    setNote("");
+    try {
+      setNote(`ได้รูปจากเพื่อน ${await pullFriends()} รูป`);
+    } catch {
+      setNote("ดึงรูปไม่สำเร็จ ลองอีกครั้งนะ");
+    } finally {
+      setPulling(false);
+    }
+  };
+
   const go = async () => {
     await room.startCountdown();
     // friends upload right after the flash; collect their shots a moment later
-    setTimeout(async () => setNote(`ได้รูปจากเพื่อน ${await pullFriends()} รูป`), 9000);
+    setTimeout(refreshPhotos, 9000);
   };
 
   return (
@@ -696,7 +710,7 @@ function CoShoot({ gift, persist, pullFriends, hostName, activeSlot, filter, asp
         <>
           <GiftLinkField link={joinUrl(token)} label="ลิงก์ชวนเพื่อน" />
           <div className="flex flex-wrap gap-2">
-            <button className="chip text-sm" onClick={async () => setNote(`ได้รูปจากเพื่อน ${await pullFriends()} รูป`)}>ดึงรูปจากเพื่อน</button>
+            <button className="chip text-sm" disabled={pulling} aria-busy={pulling} onClick={refreshPhotos}>{pulling ? "กำลังดึงรูป…" : "ดึงรูปจากเพื่อน"}</button>
             <button className="chip text-sm" aria-pressed={live} onClick={() => setLive((v) => !v)}>{live ? "ปิดห้องถ่ายพร้อมกัน" : "เปิดห้องถ่ายพร้อมกัน"}</button>
           </div>
           {live && (

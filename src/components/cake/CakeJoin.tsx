@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { FRIEND_CANDLE_COLORS, type CandleGift } from "@/lib/cake";

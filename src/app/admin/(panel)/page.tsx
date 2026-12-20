@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { Badge, ErrorPanel, Panel, PageTitle, TableWrap, td, th } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/adminAuth";
 import { loadDashboard, loadOrders, loadPayments } from "@/lib/adminData";

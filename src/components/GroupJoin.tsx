@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { FLOWERS, FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";

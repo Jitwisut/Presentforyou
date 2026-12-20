@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark, LogoWord } from "./Doodles";
 import { currentUserId, supabase } from "@/lib/supabase";

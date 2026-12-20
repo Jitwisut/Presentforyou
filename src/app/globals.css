@@ -177,3 +177,62 @@ body {
   100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(720deg); opacity: 0.9; }
 }
 .confetti-bit { position: absolute; top: 0; width: 9px; height: 14px; border-radius: 2px; animation: confetti-fall var(--dur, 2.6s) cubic-bezier(.25,.6,.45,1) var(--delay, 0s) both; }
+
+/* Keep feedback local to the pressed control, even inside scrollable menus. */
+button:enabled, summary { cursor: pointer; }
+button:disabled:not([aria-busy="true"]) { cursor: not-allowed; }
+.chip:disabled, [role="switch"]:disabled { opacity: .55; }
+:is(button:enabled, a[href], summary):active { filter: brightness(.88); }
+:is(button, a[href], summary):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+a:has(> [data-navigating]) {
+  cursor: progress;
+  outline: 3px solid var(--lilac-deep);
+  outline-offset: -3px;
+}
+button:disabled[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+  color: var(--ink);
+  background: var(--butter);
+}
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: feedback-spin .75s linear infinite;
+}
+.navigation-status {
+  position: fixed;
+  z-index: 9999;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--butter);
+  color: var(--ink);
+  box-shadow: 2px 3px var(--ink);
+  font-size: .875rem;
+  font-weight: 700;
+  pointer-events: none;
+  animation: feedback-show .12s step-end;
+}
+@keyframes feedback-spin { to { transform: rotate(360deg); } }
+@keyframes feedback-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  .btn:hover, .btn:active { transform: none; }
+}

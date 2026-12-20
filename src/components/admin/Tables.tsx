@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import ActionChip from "./ActionChip";
+import { useAdminAction } from "./useAdminAction";
+import { useState } from "react";
 import { Badge, Panel, TableWrap, td, th } from "./ui";
 import { GIFT_TYPE_BG, GIFT_TYPE_TH, baht } from "@/lib/adminLabels";
 import type { GiftType } from "@/lib/gifts";
@@ -89,9 +91,7 @@ export function GiftsTable({ rows }: { rows: GiftView[] }) {
 export interface ReportView { id: string; title: string; reports: number; likes: number; hidden: boolean; created: string }
 
 export function ReportsTable({ rows, canEdit }: { rows: ReportView[]; canEdit: boolean }) {
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok?: string; error?: string }>({});
-  const run = (fn: () => Promise<{ ok?: string; error?: string }>) => start(async () => setMsg(await fn()));
+  const { pending, busy, msg, run } = useAdminAction();
   return (
     <Panel title="รายงานจากตู้โชว์เค้ก" sub="รายงานครบ 3 บัญชีจะซ่อนอัตโนมัติ">
       {rows.length === 0 ? <Empty text="ยังไม่มีรายงาน" /> : (
@@ -106,8 +106,8 @@ export function ReportsTable({ rows, canEdit }: { rows: ReportView[]; canEdit: b
                 {canEdit && (
                   <td className={td}>
                     <div className="flex gap-2">
-                      <button type="button" className="chip min-h-11 text-xs" disabled={pending} onClick={() => run(() => setHidden(r.id, !r.hidden))}>{r.hidden ? "คืนการแสดง" : "ซ่อน"}</button>
-                      <button type="button" className="chip min-h-11 text-xs" disabled={pending} onClick={() => run(() => clearReports(r.id))}>ปัดตก</button>
+                      <ActionChip busy={busy === `hidden:${r.id}`} disabled={pending} onClick={() => run(`hidden:${r.id}`, () => setHidden(r.id, !r.hidden))}>{r.hidden ? "คืนการแสดง" : "ซ่อน"}</ActionChip>
+                      <ActionChip busy={busy === `clear:${r.id}`} disabled={pending} onClick={() => run(`clear:${r.id}`, () => clearReports(r.id))}>ปัดตก</ActionChip>
                     </div>
                   </td>
                 )}

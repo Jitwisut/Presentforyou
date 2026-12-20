@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { startGifts } from "@/lib/startGifts";
 
 export default function StartButton({ className, children }: { className?: string; children: React.ReactNode }) {

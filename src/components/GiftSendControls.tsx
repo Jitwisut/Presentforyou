@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import QRCode from "qrcode";
 import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";

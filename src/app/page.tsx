@@ -6,7 +6,7 @@ import GlobeIcon from "@/components/globe/Icon";
 import JarIcon from "@/components/jar/Icon";
 import GrowIcon from "@/components/grow/Icon";
 import Tree from "@/components/christmas/Tree";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import Image from "next/image";
 import Header from "@/components/Header";
 import ProductLink from "@/components/ProductLink";

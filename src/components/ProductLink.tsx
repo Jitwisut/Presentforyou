@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 const scenes: Record<string, () => Promise<unknown>> = {
