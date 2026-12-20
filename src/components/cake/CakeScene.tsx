@@ -1,4 +1,5 @@
 "use client";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 /* eslint-disable react-hooks/immutability -- imperative three.js: per-frame animation, clip planes, orbit controls toggled during gestures */
 
 import { recordScene } from "@/lib/video";
@@ -277,6 +278,7 @@ interface Draw {
 }
 
 function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ active: boolean; angle: number }>; low: boolean }) {
+  const reduced = useReducedMotion();
   const { doc, tool = { type: "orbit" }, onCommit, onSelectTopper, autoRotate, box, cut = "none" } = props;
   const group = useRef<THREE.Group>(null);
   const { controls } = useThree();
@@ -433,7 +435,7 @@ function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
       group.current.rotation.y = spin.current.angle;
     } else if (cut !== "none") {
       group.current.rotation.y += (0 - group.current.rotation.y) * Math.min(1, dt * 5);
-    } else if (autoRotate && (!box || box === "gone")) {
+    } else if (!reduced && autoRotate && (!box || box === "gone")) {
       group.current.rotation.y += dt * 0.25;
     }
   });

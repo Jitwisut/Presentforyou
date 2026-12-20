@@ -25,10 +25,10 @@ export default function PaymentSettings({ accounts, enabled, envFlag, ready, can
   return (
     <div className="space-y-5">
       <Panel title="สถานะการรับชำระเงิน">
-        <Toggle on={on} disabled={!canEdit || pending} busy={busy === "toggle"} onChange={(v) => (v || confirm("ปิดรับชำระเงินทันทีสำหรับทุกแพ็กเกจหรือไม่?")) && run("toggle", () => setPaymentsEnabled(v))} label="เปิดรับชำระเงิน" hint={enabled === null ? "ยังไม่เคยตั้งในหน้านี้ ตอนนี้ใช้ค่าจาก ASK_PAYMENTS_ENABLED" : "ปิดเมื่อไรก็ได้ แพ็กเกจที่ต้องจ่ายจะซื้อไม่ได้ทันที"} />
+        <Toggle on={on} disabled={!canEdit || pending} busy={busy === "toggle"} onChange={(v) => (v || confirm("ปิดรับชำระเงินและตรวจสลิปทันทีทุกแพ็กเกจหรือไม่? ตรวจรายการค้างก่อนปิด")) && run("toggle", () => setPaymentsEnabled(v))} label="เปิดรับชำระเงิน" hint={enabled === null ? "ยังไม่เคยตั้งในหน้านี้ ตอนนี้ใช้ค่าจาก ASK_PAYMENTS_ENABLED" : "เมื่อปิด ระบบจะหยุดสร้าง QR และตรวจสลิปทั้งรายการใหม่และรายการค้าง"} />
         {selected === "toggle" && status}
         <div className={`mt-2 rounded-2xl border-2 border-ink p-3 text-sm ${ready ? "bg-mint" : "bg-butter"}`}>
-          <b>{ready ? "พร้อมรับเงินจริง" : "ยังรับเงินไม่ได้"}</b>
+          <b>{ready ? "ตั้งค่าครบสำหรับสร้าง QR" : "ยังรับเงินไม่ได้"}</b>
           <p className="mt-1 text-ink-soft">{ready ? `ผู้ซื้อจะเห็น QR ของ ${primary ? primary.label : "บัญชีจาก env"}` : "ต้องเปิดสวิตช์ มีบัญชีหลักที่ใช้งานอยู่ และตั้งค่า Slip2Go ด้านล่างให้ครบ"}</p>
         </div>
         {!canEdit && <p className="mt-2 text-xs text-ink-soft">บัญชีนี้ดูได้อย่างเดียว</p>}
@@ -46,7 +46,7 @@ export default function PaymentSettings({ accounts, enabled, envFlag, ready, can
                 </div>
                 {canEdit && (
                   <div className="flex flex-wrap gap-2">
-                    {!a.primary && <ActionChip busy={busy === `primary:${a.id}`} disabled={pending} onClick={() => confirm(`เปลี่ยนจาก ${primary ? primary.label + " •••" + primary.number.slice(-3) : "ไม่มีบัญชีหลัก"} เป็น ${a.label} •••${a.number.slice(-3)} เพื่อรับเงินสำหรับรายการใหม่หรือไม่?`) && run(`primary:${a.id}`, () => makePrimary(a.id))}>ตั้งเป็นบัญชีหลัก</ActionChip>}
+                    {!a.primary && <ActionChip busy={busy === `primary:${a.id}`} disabled={pending} onClick={() => confirm(`เปลี่ยนจาก ${primary ? primary.label + " •••" + primary.number.slice(-3) : "ไม่มีบัญชีหลัก"} เป็น ${a.label} •••${a.number.slice(-3)} หรือไม่? ลิงก์และ QR เดิมอาจยังแสดงบัญชีเก่า กรุณาตรวจรายการรอโอนก่อนเปลี่ยน`) && run(`primary:${a.id}`, () => makePrimary(a.id))}>ตั้งเป็นบัญชีหลัก</ActionChip>}
                     {!a.primary && <ActionChip busy={busy === `active:${a.id}`} disabled={pending} onClick={() => run(`active:${a.id}`, () => setActive(a.id, !a.active))}>{a.active ? "ปิดใช้งาน" : "เปิดใช้งาน"}</ActionChip>}
                     {!a.primary && <ActionChip busy={busy === `remove:${a.id}`} disabled={pending} onClick={() => { if (confirm(`ลบบัญชี "${a.label}"?`)) run(`remove:${a.id}`, () => removeAccount(a.id)); }}>ลบ</ActionChip>}
                   </div>

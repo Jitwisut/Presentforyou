@@ -1,14 +1,17 @@
 // Run with Playwright on NODE_PATH and a local Next server on port 3218.
 import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium, webkit } = createRequire(import.meta.url)("playwright");
 import assert from "node:assert/strict";
 const origin = "http://127.0.0.1:3218";
 
 (async () => {
-  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  const browser = process.env.UX_BROWSER === "webkit" ? await webkit.launch() :
+    await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  console.log(browser.browserType().name(), browser.version());
   try {
     for (const width of [390, 1440]) {
       const p = await browser.newPage({ hasTouch: width === 390, isMobile: width === 390, viewport: { width, height: 844 } });
+      p.setDefaultTimeout(12000);
       let mode = "bouquet", replies = 0;
       const errors = [];
       p.on("pageerror", error => errors.push(error.message));
@@ -26,7 +29,11 @@ const origin = "http://127.0.0.1:3218";
         }
         return u.startsWith(origin + "/") && route.request().method() === "GET" ? route.continue() : route.abort();
       });
-      const go = path => p.goto(origin + path, { waitUntil: "domcontentloaded", timeout: 60000 });
+      const go = async path => {
+        // Finish route prefetches before tearing down the previous WebKit document.
+        if (p.url() !== "about:blank") await p.waitForLoadState("networkidle");
+        await p.goto(origin + path, { waitUntil: "networkidle", timeout: 60000 });
+      };
       const btn = name => p.getByRole("button", { name, exact: typeof name === "string" });
       await go("/");
       assert.equal(await p.locator('meta[name="google-site-verification"]').getAttribute("content"), "vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U");
@@ -49,6 +56,7 @@ const origin = "http://127.0.0.1:3218";
       await btn("ลบจดหมายใบนี้").click();
       await btn("เลิกทำ").click();
       assert.equal(await letter.inputValue(), note);
+      await p.waitForLoadState("networkidle");
       await p.context().setOffline(true);
       await p.getByText(/ออฟไลน์อยู่/).waitFor();
       await p.context().setOffline(false);
@@ -78,12 +86,32 @@ const origin = "http://127.0.0.1:3218";
       await dialog.getByRole("alert").waitFor({timeout:5000});
       await btn("ปิด").click();
       console.log(width, "PASS admin return and showcase late response, focus, retry");
+      await go("/auth/callback?error=access_denied&next=%2Fjar%3Fedit%3Ddemo");
+      await p.waitForURL(/login\?error=callback/);
+      assert.equal(new URL(p.url()).searchParams.get("next"), "/jar?edit=demo");
+      for (const path of ["/bouquet", "/cake", "/photobooth", "/crochet", "/ask"]) {
+        await go(path);
+        const active = p.locator('button[aria-current="step"]').first();
+        await active.waitFor();
+        const start = await active.innerText();
+        await p.locator('button[aria-current="step"]').first().locator("..").getByRole("button").nth(1).click();
+        await p.waitForURL(/#step-2$/);
+        await p.goBack();
+        await p.waitForFunction(text => document.querySelector('button[aria-current="step"]')?.innerText === text, start);
+        await p.goForward();
+        await p.waitForURL(/#step-2$/);
+        await p.goBack();
+        await p.waitForFunction(text => document.querySelector('button[aria-current="step"]')?.innerText === text, start);
+        console.log(width, path, "PASS step history");
+      }
+      if (width === 390) await p.emulateMedia({ reducedMotion: "reduce" });
       await go("/ask");
       await btn(/ขั้น 6\s*ส่ง/).click();
       await p.goBack();
       await p.locator('button[aria-current="step"]').filter({hasText:"ขั้น 1"}).waitFor({timeout:6000});
       await p.goForward();
       await btn("ดูแบบที่ผู้รับจะเห็น").click();
+      if (width === 390) await p.getByRole("dialog").getByText("โหมดอ่านแบบเรียบง่าย").waitFor();
       await btn("เปิดหนังสือ").click();
       for (let i = 0; i < 10 && !await btn(/จบโดยไม่ส่งคำตอบ/).count(); i++) {
         const choices = p.getByRole("dialog").locator("fieldset button");

@@ -606,7 +606,7 @@ export default class BookScene extends Component<BookProps & { onFallback?: () =
   }
 }
 
-function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookProps) {
+export function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookProps) {
   const page = doc.pages[spread];
   const q = doc.question;
   const days = page?.kind === "count" ? daysSince(page.since) : null;
@@ -614,7 +614,7 @@ function SimpleBook({ doc, spread, onPick, onYes, onNo, onCover, picks }: BookPr
   return (
     <div className="flex h-full items-center justify-center px-5 pb-16 pt-24">
       <article key={spread} className="sticker max-h-full w-full max-w-md space-y-3 overflow-y-auto whitespace-pre-wrap break-words p-4 text-center" style={{ background: doc.paper }}>
-        <p className="text-xs text-ink-soft">โหมดอ่านแบบประหยัดหน่วยความจำ</p>
+        <p className="text-xs text-ink-soft">โหมดอ่านแบบเรียบง่าย</p>
         <h2 className="font-display text-xl font-bold">{title}</h2>
         {spread < 0 ? (
           <button className="btn btn-ghost" onClick={onCover}>{doc.card.to ? `ถึง ${doc.card.to}` : "เปิดอ่าน"}</button>

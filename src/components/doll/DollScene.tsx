@@ -1,4 +1,5 @@
 "use client";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 /* eslint-disable react-hooks/immutability -- imperative three.js: per-frame animation, shared clip plane, rebuilt yarn strand */
 
 import { recordScene } from "@/lib/video";
@@ -434,6 +435,7 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
   const radius = build.rig.R + (paired ? .76 : 0);
   const spots = useMemo(() => friendSpots(friends.length, radius, tight), [friends.length, radius, tight]);
 
+  const reduced = useReducedMotion();
   const nap = doc.pose === "nap";
   const height = nap ? 1.66 : Math.max(build.height, second?.height ?? 0) + (doc.pose === "stand" ? .46 : .12);
   useFrame((state, dt) => {
@@ -447,7 +449,7 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
     const S = sq.current;
     spring(S, 0, dt, 260, 9);
     if (squash.current) {
-      const breathe = Math.sin(state.clock.elapsedTime * 1.6) * 0.008;
+      const breathe = reduced ? 0 : Math.sin(state.clock.elapsedTime * 1.6) * 0.008;
       const k = S.s;
       squash.current.scale.set(1 + k * 0.13 - breathe * 0.5, 1 - k * 0.18 + breathe, 1 + k * 0.13 - breathe * 0.5);
     }
@@ -455,7 +457,7 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
       if (spin.current.active) {
         spin.current.angle += dt * ((Math.PI * 2) / 4);
         root.current.rotation.y = spin.current.angle;
-      } else if (props.autoRotate) root.current.rotation.y += dt * 0.25;
+      } else if (props.autoRotate && !reduced) root.current.rotation.y += dt * 0.25;
     }
   });
 

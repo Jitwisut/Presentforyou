@@ -10,7 +10,7 @@ async function load<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
     return { ok: true, data: await fn() };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: /relation|function|schema cache|does not exist/i.test(msg) ? "ยังไม่ได้ลง migration 20261218000000_admin.sql ในฐานข้อมูลนี้" : "อ่านข้อมูลไม่สำเร็จ กรุณาลองใหม่" };
+    return { ok: false, error: /relation|function|schema cache|does not exist/i.test(msg) ? "ไม่พบตารางหรือฟังก์ชันที่ต้องใช้ ให้ผู้ดูแลตรวจ migration และโหลดใหม่" : "อ่านข้อมูลไม่สำเร็จ กรุณาลองใหม่" };
   }
 }
 function must<T>(r: { data: T | null; error: { message: string } | null }): T {

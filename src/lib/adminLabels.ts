@@ -28,13 +28,13 @@ export function pctChange(now: number, prev: number) {
 export const PLAN_NAME: Record<string, string> = {
   ...Object.fromEntries(Object.entries(ASK_PLANS).map(([k, v]) => [k, v.name])),
   single: DOLL_PLANS.single.name, duo: DOLL_PLANS.duo.name, snowglobe: "ลูกแก้วหิมะ 7 วัน (เดิม)", free: "ฟรี",
-  starter: "Starter", lover: "Lover", pkg_lover: "Lover 39฿", pkg_forever: "Forever 59฿",
+  starter: "Starter", lover: "Lover", pkg_lover: `Lover ${PACKAGES.lover.price}฿`, pkg_forever: `Forever ${PACKAGES.forever.price}฿`,
   days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี",
 };
 export const productOfPlan = (plan: string): GiftType => (plan === "snowglobe" ? "snowglobe" : plan === "single" || plan === "duo" ? "crochet" : "ask");
 
 /** Only the last 3 digits are shown to viewers. Done on the server so the full number never reaches their browser. */
-export const maskNumber = (n: string) => `${n.slice(0, 3)}${"•".repeat(Math.max(0, n.length - 6))}${n.slice(-3)}`;
+export const maskNumber = (n: string) => `${"•".repeat(Math.max(0, n.length - 3))}${n.slice(-3)}`;
 
 export const PLAN_GROUPS = [
   { name: "แพ็กเกจปัจจุบัน", rows: PACKAGE_IDS.map(id => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { clearSchedule, rememberSchedule } from "./useSchedule";
+import { clearSchedule, draftTime, scheduleAccount, scheduleScope } from "./useSchedule";
 import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
@@ -27,6 +27,7 @@ export interface GiftRow<P = BouquetPayload> {
   opened_at: string | null;
   created_at: string;
   updated_at?: string;
+  draft_unlock_at?: string | null;
 }
 
 export interface Contribution {
@@ -54,15 +55,22 @@ export async function saveGift<P = BouquetPayload>(
   payload: P,
   extra: { sender_name: string; recipient_name: string; group_mode: boolean },
   draftOnly = false,
+  version?: string,
 ): Promise<GiftRow<P>> {
   const media = (payload as { media?: { music?: unknown } })?.media;
   if (media?.music != null && !musicTrack(media.music)) {
     payload = { ...payload, media: { ...media, music: null } };
   }
+  const scope = scheduleScope();
+  const timing = draftOnly || !id ? { draft_unlock_at: draftTime()?.toISOString() ?? null } : {};
   const user = await ensureUser();
+  if (scope !== scheduleScope() || scheduleAccount() !== (user.is_anonymous ? null : user.id)) {
+    throw new Error("บัญชีหรือร่างที่เปิดเปลี่ยนไป กรุณาเปิดร่างใหม่จากของขวัญของฉัน");
+  }
   const sb = supabase();
   if (id) {
-    const update = sb.from("gifts").update({ payload, ...extra }).eq("id", id);
+    if (!version) throw new Error("ยังไม่ได้ตรวจฉบับล่าสุด เชื่อมต่ออินเทอร์เน็ตแล้วโหลดร่างใหม่ก่อนบันทึก");
+    const update = sb.from("gifts").update({ payload, ...extra, ...timing }).eq("id", id).eq("updated_at", version);
     const { data, error } = await (draftOnly ? update.eq("status", "draft") : update).select().maybeSingle();
     if (error) throw error;
     if (!data) {
@@ -71,28 +79,30 @@ export async function saveGift<P = BouquetPayload>(
       if (readError) throw readError;
       if (draftOnly && row?.status === "sent") return row as GiftRow<P>;
       if (row?.opened_at) throw new GiftLockedError("ผู้รับเปิดของขวัญชิ้นนี้ไปแล้ว เลยแก้ไขไม่ได้ — ทำชิ้นใหม่แล้วส่งลิงก์ใหม่แทนนะ");
+      if (row) throw new Error("ร่างถูกแก้ไขแล้วในอีกหน้าหรืออุปกรณ์ กรุณาเก็บสำเนาข้อความและเปิดฉบับล่าสุดก่อนส่ง");
       throw new Error("ไม่พบของขวัญชิ้นนี้");
     }
-    if (data.status === "draft") rememberSchedule(id);
     return data as GiftRow<P>;
   }
   const { data, error } = await sb
     .from("gifts")
-    .insert({ owner_id: user.id, type, payload, ...extra })
+    .insert({ owner_id: user.id, type, payload, ...extra, ...timing })
     .select()
     .single();
   if (error) throw error;
-  rememberSchedule(data.id);
   return data as GiftRow<P>;
 }
 
-export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | null): Promise<GiftRow<P>> {
-  const { data, error } = await supabase().rpc("send_gift", { p_id: id, p_unlock_at: unlockAt?.toISOString() ?? null });
+export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | null, version?: string): Promise<GiftRow<P>> {
+  const scope = scheduleScope();
+  if (!version) throw new Error("กรุณาตรวจสอบแบบร่างอีกครั้งก่อนส่ง");
+  const { data, error } = await supabase().rpc("publish_draft", { p_id: id, p_version: version, p_unlock_at: unlockAt?.toISOString() ?? null });
+  if (error?.message === "draft_changed") throw new Error("มีการเปลี่ยนเนื้อหาหรือเวลา โปรดเปิดร่างล่าสุดแล้วตรวจอีกครั้งก่อนส่ง");
   if (error?.message === "unlock_too_far") throw new Error("เลือกเวลาเปิดภายใน 400 วัน");
   if (error?.message === "unlock_in_past") throw new Error("เวลาเปิดผ่านไปแล้ว กรุณาเลือกเวลาใหม่");
   if (error) throw error;
   if (data?.status !== "sent" || !data.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
-  clearSchedule(id);
+  clearSchedule(scope);
   return data as GiftRow<P>;
 }
 

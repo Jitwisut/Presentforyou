@@ -94,4 +94,38 @@ begin
     end loop;
   end loop;
 end $$;
+-- Simulate an edit from another device between saving and publishing.
+do $$
+declare
+  buyer uuid := gen_random_uuid(); g gifts; original timestamptz; sent gifts;
+begin
+  insert into auth.users(id) values(buyer);
+  perform set_config('test.uid',buyer::text,true);
+  insert into gifts(owner_id,type,draft_unlock_at,updated_at)
+    values(buyer,'bouquet',now()+interval '1 hour',now()-interval '1 day') returning * into g;
+  original := g.updated_at;
+  update gifts set draft_unlock_at=now()+interval '2 hours' where id=g.id returning * into g;
+  update gifts set sender_name='stale' where id=g.id and updated_at=original;
+  assert not found;
+  begin
+    perform publish_draft(g.id,original,g.draft_unlock_at);
+    raise exception 'stale publish accepted';
+  exception when others then if sqlerrm <> 'draft_changed' then raise; end if;
+  end;
+  begin
+    perform publish_draft(g.id,g.updated_at,null);
+    raise exception 'early publish accepted';
+  exception when others then if sqlerrm <> 'draft_changed' then raise; end if;
+  end;
+  perform set_config('test.uid',gen_random_uuid()::text,true);
+  begin
+    perform publish_draft(g.id,g.updated_at,g.draft_unlock_at);
+    raise exception 'wrong owner';
+  exception when others then if sqlerrm <> 'not_found' then raise; end if;
+  end;
+  perform set_config('test.uid',buyer::text,true);
+  sent := publish_draft(g.id,g.updated_at,g.draft_unlock_at);
+  assert sent.unlock_at = g.draft_unlock_at;
+  assert (publish_draft(g.id,g.updated_at,null)).unlock_at = sent.unlock_at;
+end $$;
 rollback;

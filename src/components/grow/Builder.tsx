@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
-import { minimumPackage } from "@/lib/packages";
+import { PACKAGES, minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Plant from "./Plant";
 import { SceneChips } from "../Backdrop";
@@ -77,7 +77,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h2 className="text-center font-display text-3xl font-bold">ต้นไม้ที่โตทุกวัน</h2>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? `ชำระแล้ว · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : "แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover 39 บาท · ผู้รับเปิดฟรี"}
+          {paid ? `ชำระแล้ว · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
         </p>
         <div className="grid items-start gap-5 md:grid-cols-2">
           <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
