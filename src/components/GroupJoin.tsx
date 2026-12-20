@@ -1,8 +1,10 @@
 "use client";
+import { colorName } from "@/lib/colorName";
 
 import Link from "@/components/FeedbackLink";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { useLineName } from "@/lib/useLineName";
 import { FLOWERS, FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";
 import { BouquetDoodle, LogoMark } from "./Doodles";
 import BoothJoin, { type BoothGroup } from "./booth/BoothJoin";
@@ -21,16 +23,27 @@ interface Group {
 export default function GroupJoin({ token }: { token: string }) {
   const [group, setGroup] = useState<Group | null | undefined>(undefined);
   const [name, setName] = useState("");
+  useLineName((n) => setName((cur) => cur || n));
   const [message, setMessage] = useState("");
   const [kind, setKind] = useState<FlowerKind>("rose");
   const [color, setColor] = useState(FLOWER_BY_KIND.rose.colors[0]);
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "offline" | "error">("idle");
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   useEffect(() => {
-    supabase()
-      .rpc("get_group", { p_token: token })
-      .then(({ data }) => setGroup((data as Group) ?? null));
-  }, [token]);
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase().rpc("get_group", { p_token: token });
+        if (error) throw error;
+        if (active) setGroup((data as Group) ?? null);
+      } catch {
+        if (active) setFailed(true);
+      }
+    })();
+    return () => { active = false; };
+  }, [token, attempt]);
 
   if (group && group.type === "photobooth") return <BoothJoin token={token} initial={group as unknown as BoothGroup} />;
   if (group && group.type === "card") return <CardJoin token={token} group={group} />;
@@ -39,19 +52,20 @@ export default function GroupJoin({ token }: { token: string }) {
 
   const submit = async () => {
     setState("sending");
-    const { data } = await supabase().rpc("add_contribution", {
+    const { data, error } = await supabase().rpc("add_contribution", {
       p_token: token, p_name: name, p_message: message, p_flower: { kind, color },
     });
-    setState(data ? "done" : "error");
+    setState(error ? "offline" : data ? "done" : "error");
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 px-4 py-8">
+    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center">
         <LogoMark size={28} /><span className="font-display font-bold">presentmellow</span>
       </Link>
 
-      {group === undefined && <p className="text-center text-ink-soft">กำลังโหลด…</p>}
+      {failed && <div role="alert">เชื่อมต่อไม่ได้ <button className="btn btn-ghost" onClick={() => { setFailed(false); retry(n => n + 1); }}>ลองอีกครั้ง</button></div>}
+      {!failed && group === undefined && <p className="text-center text-ink-soft">กำลังโหลด…</p>}
       {group === null && <p className="sticker bg-white p-6 text-center">ไม่พบลิงก์ชวนนี้ อาจถูกปิดไปแล้ว</p>}
 
       {group && (
@@ -101,14 +115,15 @@ export default function GroupJoin({ token }: { token: string }) {
                 <p className="mt-2 text-xs text-ink-soft">{FLOWER_BY_KIND[kind].th}: {FLOWER_BY_KIND[kind].meaning}</p>
                 <div className="mt-2 flex gap-2">
                   {FLOWER_BY_KIND[kind].colors.map((c) => (
-                    <button key={c} aria-label={`สี ${c}`} aria-pressed={color === c} className="swatch" style={{ background: c }} onClick={() => setColor(c)} />
+                    <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={color === c} className="swatch" style={{ background: c }} onClick={() => setColor(c)} />
                   ))}
                 </div>
               </div>
               <label className="block text-sm font-semibold">ข้อความถึง{group.recipient_name || "เขา"}
                 <textarea className="field mt-1 min-h-24" maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} />
               </label>
-              {state === "error" && <p className="text-sm text-pink-deep">ส่งไม่สำเร็จ ลิงก์อาจปิดแล้วหรือคนใส่ครบแล้ว</p>}
+              {state === "offline" && <p role="alert">เชื่อมต่อไม่ได้ ตรวจสถานะก่อนลองส่งอีกครั้ง</p>}
+              {state === "error" && <p role="alert" className="text-sm text-ink">ส่งไม่สำเร็จ ลิงก์อาจปิดแล้วหรือคนใส่ครบแล้ว</p>}
               <button className="btn btn-primary w-full" disabled={!name.trim() || state === "sending"} onClick={submit}>
                 {state === "sending" ? "กำลังใส่…" : "ใส่ดอกไม้ของฉัน"}
               </button>

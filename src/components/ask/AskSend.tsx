@@ -1,4 +1,5 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import { PreviewMusic } from "../MediaFields";
 import Link from "@/components/FeedbackLink";
@@ -27,7 +28,7 @@ interface Props {
 }
 
 export default function AskSend({ simple, preview, setPreview, setDates, doc, gift, setGift, persist, reset, scene }: Props) {
-  const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
+  const { schedule: scheduleChoice, when, busy, error, run, send } = useGiftSend(persist, setGift);
   const pkg = usePackage(gift);
   // Forever unlocks every book extra (the legacy "ultimate" feature set); Starter and Lover share the free book.
   const plan: AskPlan = isPaidPlan(gift?.ask_plan) ? gift.ask_plan : !pkg.paid && pkg.picked === "forever" ? "ultimate" : "free";
@@ -44,7 +45,7 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordOpen();
-    if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
+    if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองดาวน์โหลดรูปแทน");
     await shareOrDownload(v.blob, `presentmellow-book.${v.ext}`);
   });
 
@@ -74,7 +75,7 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
 
       {missing && !sent && <p className="sticker-sm bg-pink p-3 text-sm">ยังไม่ได้ใส่คำถาม — กลับไปขั้น “คำถาม” ก่อนนะ</p>}
 
-      {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />}
+      {!sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}
 
       {!sent && !pkg.needsPayment && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy || missing} onClick={send}>
@@ -94,9 +95,9 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
       )}
 
       {!simple && <section>
-        <h3 className="mb-2 text-sm font-bold">เซฟเก็บไว้ / ลง IG Story</h3>
+        <h3 className="mb-2 text-sm font-bold">บันทึกเก็บไว้ / ลง IG Story</h3>
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn btn-ghost" disabled={!!busy} onClick={saveImage}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
+          <button className="btn btn-ghost" disabled={!!busy} onClick={saveImage}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
           <button className="btn btn-ghost" disabled={!!busy} onClick={saveVideo}>{busy === "video" ? "กำลังอัด…" : "วิดีโอเปิดหนังสือ"}</button>
         </div>
       </section>}
@@ -105,7 +106,7 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
 
 
       {preview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-paper">
+        <Modal title="ตัวอย่างหนังสือ" close={() => setPreview(null)}><div className="fixed inset-0 z-50 overflow-y-auto bg-paper">
           <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-white px-4 py-2">
             <div>
               <p className="text-sm font-bold">ตัวอย่างที่ผู้รับจะเห็น</p>
@@ -115,7 +116,7 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
           </div>
           <PreviewMusic id={doc.media.music} />
           <AskReveal plan={plan} previewEnd={preview === "extras"} doc={doc} senderName={doc.card.from || null} preview />
-        </div>
+        </div></Modal>
       )}
     </>
   );

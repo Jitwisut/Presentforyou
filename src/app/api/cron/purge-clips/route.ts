@@ -13,19 +13,15 @@ export async function GET(req: Request) {
   if (!key) return new Response("SUPABASE_SERVICE_ROLE_KEY is not set", { status: 500 });
   const sb = createClient(process.env.SUPABASE_INTERNAL_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { auth: { persistSession: false } });
 
-  const { data, error } = await sb
-    .from("answers")
-    .select("gift_id, clip_path, gifts!inner(expires_at)")
-    .not("clip_path", "is", null)
-    .lt("gifts.expires_at", new Date().toISOString())
-    .limit(500);
+  const { error } = await sb.rpc("retire_expired_clips");
   if (error) return Response.json({ error: error.message }, { status: 500 });
-  const rows = (data ?? []) as { gift_id: string; clip_path: string }[];
-  if (!rows.length) return Response.json({ deleted: 0 });
-
-  const { error: eRm } = await sb.storage.from("ask-clips").remove(rows.map((r) => r.clip_path));
-  if (eRm) return Response.json({ error: eRm.message }, { status: 500 });
-  const { error: eUp } = await sb.from("answers").update({ clip_path: null }).in("gift_id", rows.map((r) => r.gift_id));
+  const { data, error: readError } = await sb.from("clip_cleanup").select("path").order("queued_at").limit(500);
+  if (readError) return Response.json({ error: readError.message }, { status: 500 });
+  const paths = data.map(row => row.path);
+  if (!paths.length) return Response.json({ deleted: 0 });
+  const { error: removal } = await sb.storage.from("ask-clips").remove(paths);
+  if (removal) return Response.json({ error: removal.message }, { status: 500 });
+  const { error: eUp } = await sb.rpc("finish_clip_cleanup", { paths });
   if (eUp) return Response.json({ error: eUp.message }, { status: 500 });
-  return Response.json({ deleted: rows.length });
+  return Response.json({ deleted: paths.length });
 }

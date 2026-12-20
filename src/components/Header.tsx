@@ -39,14 +39,14 @@ function Brand({ compact }: { compact: boolean }) {
 /** Round account button: a person icon for guests, the first letter of the name once signed in. */
 function AccountButton() {
   const account = useAccount();
-  if (account === undefined) return <span className="size-10 shrink-0" aria-hidden />;
+  if (account === undefined) return <span className="size-11 shrink-0" aria-hidden />;
   const member = account && !account.guest;
   return (
     <Link
       href={member ? "/account" : "/login"}
       aria-label={member ? `บัญชีของ ${account.username}` : "เข้าสู่ระบบ"}
       title={member ? account.username : "เข้าสู่ระบบ"}
-      className={`grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink font-bold ${member ? "bg-pink-deep" : "bg-white hover:bg-lilac"}`}
+      className={`grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink font-bold ${member ? "bg-pink-deep" : "bg-white hover:bg-lilac"}`}
     >
       {member ? (
         <span aria-hidden>{Array.from(account.username)[0]?.toUpperCase()}</span>
@@ -87,6 +87,25 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const [hash, setHash] = useState("");
+  const [revision, refresh] = useState(0);
+  useEffect(() => {
+    const sync = () => setHash(location.hash);
+    const update = () => refresh(n => n + 1);
+    const check = () => requestAnimationFrame(sync);
+    sync();
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    window.addEventListener("click", check);
+    window.addEventListener("gift-seen", update);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("click", check);
+      window.removeEventListener("gift-seen", update);
+    };
+  }, [pathname]);
+  const active = (href: string) => href === pathname ? "page" : pathname + hash === href ? "location" : undefined;
   const [unread, setUnread] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false); // mobile panel
@@ -107,7 +126,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [revision]);
 
   useEffect(() => {
     if (compact) return;
@@ -145,7 +164,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
       <header className={`mx-auto flex w-full items-center justify-between gap-3 py-2 ${container}`}>
         <Brand compact />
         <nav className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
-          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-10 place-items-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
+          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-11 place-items-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
             <span className="min-[23rem]:hidden"><GiftIcon /></span>
             <span className="hidden min-[23rem]:inline">ของขวัญของฉัน</span>
             <Badge n={unread} />
@@ -198,7 +217,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
               )}
             </div>
             {LINKS.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={pathname === l.href ? "page" : undefined} className="rounded-full px-3 py-2.5 transition-colors hover:bg-lilac aria-[current=page]:bg-lilac">
+              <Link key={l.href} href={l.href} aria-current={active(l.href)} className="rounded-full px-3 py-2.5 transition-colors hover:bg-lilac aria-[current=page]:bg-lilac">
                 {l.label}
               </Link>
             ))}
@@ -218,7 +237,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
           {/* mobile: my gifts + hamburger */}
           <div className="flex shrink-0 items-center gap-1.5 @min-[60rem]:hidden">
             <AccountButton />
-            <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-10 place-items-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
+            <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-11 place-items-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
               <GiftIcon />
               <Badge n={unread} />
             </Link>
@@ -229,7 +248,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
               aria-expanded={menu}
               aria-controls={menu ? "mobile-menu" : undefined}
               onClick={() => setMenu((v) => !v)}
-              className="grid h-10 w-10 place-items-center rounded-full border-2 border-ink bg-white"
+              className="grid size-11 place-items-center rounded-full border-2 border-ink bg-white"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
                 {menu ? (
@@ -254,7 +273,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
             </div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm font-semibold">
               {LINKS.map((l) => (
-                <Link key={l.href} href={l.href} onClick={close} className="py-1.5 underline decoration-pink-deep decoration-2 underline-offset-4">
+                <Link key={l.href} href={l.href} aria-current={active(l.href)} onClick={close} className="py-1.5 underline decoration-pink-deep decoration-2 underline-offset-4">
                   {l.label}
                 </Link>
               ))}

@@ -47,7 +47,7 @@ function MemoryBooth({ doc }: { doc: AskDoc }) {
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="mx-auto max-h-96" src={canvas.toDataURL()} alt="แถบรูปความทรงจำ" />
-          <button className="btn btn-primary w-full" onClick={() => canvas.toBlob(b => b && shareOrDownload(b, "memories.png"))}>เซฟแถบรูป</button>
+          <button className="btn btn-primary w-full" onClick={() => canvas.toBlob(b => b && shareOrDownload(b, "memories.png"))}>บันทึกแถบรูป</button>
         </>
       ) : (
         <>

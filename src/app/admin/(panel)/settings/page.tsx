@@ -33,12 +33,12 @@ export default async function Page() {
         <Panel title="บันทึกการเปลี่ยนแปลง (audit log)" sub="30 รายการล่าสุด">
           {!audit.ok ? <ErrorPanel message={audit.error} /> : audit.data.length === 0 ? <p className="text-sm text-ink-soft">ยังไม่มีการเปลี่ยนแปลง</p> : (
             <TableWrap min="min-w-[460px]">
-              <thead><tr><th className={th}>เวลา</th><th className={th}>การกระทำ</th><th className={th}>รายละเอียด</th></tr></thead>
+              <thead><tr><th scope="col" className={th}>เวลา</th><th scope="col" className={th}>การกระทำ</th><th scope="col" className={th}>รายละเอียด</th></tr></thead>
               <tbody>
                 {audit.data.map((a) => (
                   <tr key={a.id}>
                     <td className={`${td} whitespace-nowrap`}>{fmtTime(a.at)}</td><td className={td}>{ACTION_TH[a.action] ?? a.action}</td>
-                    <td className={`${td} font-mono text-xs`}>{Object.entries(a.detail).map(([k, v]) => `${k}: ${String(v)}`).join(" · ") || "—"}</td>
+                    <td className={`${td} font-mono text-xs`}><details><summary className="cursor-pointer py-3">ดูรายละเอียด</summary>{Object.entries(a.detail ?? {}).filter(([key, value]) => ["id", "label", "kind", "last3", "active", "enabled"].includes(key) && ["boolean","string","number"].includes(typeof value)).map(([k, v]) => `${k}: ${String(v)}`).join(" · ") || "—"}</details></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,4 +1,5 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -65,7 +66,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
     </div>
     {special && !paid && <p className="text-xs text-ink-soft">แตะดูรูปและรายละเอียดได้ก่อน ตัวพิเศษอยู่ในแพ็ก Forever ชำระครั้งเดียวต่อของขวัญ ผู้รับเปิดฟรี</p>}
     {ANIMAL_BY_ID[active].feature && <p className="text-sm">{ANIMAL_BY_ID[active].th} · {ANIMAL_BY_ID[active].feature}</p>}
-    {offer && <div className="fixed inset-0 z-50 overflow-auto bg-ink/50 p-4" role="dialog" aria-modal="true" aria-label="เลือกแพ็กตุ๊กตา">
+    {offer && <Modal title="เลือกแพ็กตุ๊กตา" close={() => setOffer(null)} busy={!!busy}><div className="fixed inset-0 z-50 overflow-auto bg-ink/50 p-4">
       <section className="sticker mx-auto my-4 max-w-sm space-y-3 bg-paper p-5 text-center">
         <div className="flex items-center justify-between"><h2 className="font-display text-xl font-bold">{ANIMAL_BY_ID[offer.animal].th}</h2>
           <button className="chip" disabled={!!busy} onClick={() => setOffer(null)}>ปิด</button></div>
@@ -88,6 +89,6 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
           {error && <p role="alert">{error}</p>}
         </>}
       </section>
-    </div>}
+    </div></Modal>}
   </div>;
 }

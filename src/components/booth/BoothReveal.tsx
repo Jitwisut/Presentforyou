@@ -29,6 +29,7 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
   }, [printStarted]);
 
   const [flipped, setFlipped] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const floaters = useFloaters();
   const friends = [...new Set(doc.slots.map((s) => s.by).filter(Boolean))] as string[];
@@ -47,6 +48,7 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
   }, [doc]);
 
   const save = async (kind: "png" | "story" | "video" | "wall") => {
+    setSaveError("");
     setBusy(kind);
     try {
       if (kind === "png") await shareOrDownload(await exportPNG(doc), "photostrip.png");
@@ -54,8 +56,11 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
       if (kind === "wall") await shareOrDownload(await exportWallpaper(doc), "photostrip-wallpaper.png");
       if (kind === "video") {
         const v = await exportVideo(doc);
-        if (v) await shareOrDownload(v.blob, `photostrip.${v.ext}`);
+        if (!v) throw new Error("capture");
+        await shareOrDownload(v.blob, `photostrip.${v.ext}`);
       }
+    } catch {
+      setSaveError("บันทึกไฟล์ไม่ได้ ลองอีกครั้งหรือเปิดในเบราว์เซอร์อื่น");
     } finally {
       setBusy(null);
     }
@@ -110,7 +115,8 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("png")}>{busy === "png" ? "…" : "เซฟแถบรูป"}</button>
+            {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+            <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("png")}>{busy === "png" ? "…" : "บันทึกแถบรูป"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("story")}>{busy === "story" ? "…" : "ลง IG Story"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์"}</button>

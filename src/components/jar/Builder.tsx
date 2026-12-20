@@ -28,6 +28,7 @@ export default function Builder({ editId }: { editId: string | null }) {
     docRef.current = value;
     setDocState(value);
   }, []);
+  const [removed, setRemoved] = useState<{ letter: JarDoc["letters"][number]; index: number } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [step, setStep] = useState(0);
@@ -78,7 +79,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       throw e;
     }
   }
-  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const { busy, error, schedule: scheduleChoice, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
   useEffect(() => {
     schedule.current = { later: when === "later", field: unlockField };
   });
@@ -176,6 +177,13 @@ export default function Builder({ editId }: { editId: string | null }) {
                   {!paid && <span className="text-xs text-ink-soft">ล็อกได้ไม่เกิน {windowText}</span>}
                 </div>
                 {letters.length === 0 && <p className="text-sm text-ink-soft">เริ่มจากเขียนจดหมายใบแรก เช่น &ldquo;เปิดเมื่อคิดถึง&rdquo;</p>}
+                {removed && <div role="status" className="rounded-xl bg-butter p-2">
+                  ลบจดหมายแล้ว <button className="chip" disabled={letters.length >= JAR_MAX} onClick={() => {
+                    setDoc(d => ({ ...d, letters: [...d.letters.slice(0, removed.index), removed.letter, ...d.letters.slice(removed.index)] }));
+                    setOpenId(removed.letter.id);
+                    setRemoved(null);
+                  }}>เลิกทำ</button>
+                </div>}
                 {letters.map((l, i) => {
                   const expanded = openId === l.id;
                   return (
@@ -197,6 +205,8 @@ export default function Builder({ editId }: { editId: string | null }) {
                           onChange={(p) => patch(l.id, p)}
                           onPhoto={(f) => void photo(l.id, f)}
                           onRemove={() => {
+                            if (!confirm("ลบจดหมายใบนี้พร้อมข้อความ รูป และเสียง?")) return;
+                            setRemoved({ letter: l, index: i });
                             setDoc((d) => ({ ...d, letters: d.letters.filter((x) => x.id !== l.id) }));
                             setOpenId(null);
                           }}
@@ -225,7 +235,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 ดูแบบที่ผู้รับจะเห็น
               </button>
               {!valid && letters.length > 0 && <p className="text-xs text-ink-soft">ทุกใบต้องมีชื่อ &ldquo;เปิดเมื่อ…&rdquo; และอย่างน้อยหนึ่งอย่าง (ข้อความ รูป หรือเสียง)</p>}
-              {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />}
+              {!sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}
             </fieldset>
             {!paid && !sent && <PlanSection gift={gift} plan={plan} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />}
             {(paid || plan.picked === "starter" || sent) && (
@@ -247,6 +257,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                   className="underline"
                   onClick={() =>
                     startNew(() => {
+                      setRemoved(null);
                       setDoc(newJar());
                       setOpenId(null);
                       setWhen("now");
@@ -370,7 +381,7 @@ function LetterEditor({ letter: l, onChange, onPhoto, onRemove, uploading, windo
           </>
         )}
       </div>
-      <button type="button" className="min-h-11 text-sm underline" onClick={onRemove}>ลบจดหมายใบนี้</button>
+      <button type="button" className="chip btn-danger text-sm" disabled={uploading} onClick={onRemove}>ลบจดหมายใบนี้</button>
     </div>
   );
 }

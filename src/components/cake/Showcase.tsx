@@ -1,8 +1,9 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { ensureUser, publicMediaUrl, supabase } from "@/lib/supabase";
 import { normalizeCake, type CakeDoc } from "@/lib/cake";
@@ -22,50 +23,80 @@ export default function Showcase() {
   const [reported, setReported] = useState<Set<string>>(new Set());
   const [loadFailed, setLoadFailed] = useState(false);
 
+  const request = useRef(0);
+  const latestList = useRef(0);
+  const [detailError, setDetailError] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [pending, setPending] = useState(false);
+  const lock = useRef(false);
+
   const load = useCallback(async () => {
+    const id = ++latestList.current;
     setLoadFailed(false);
+    setList(null);
     const { data, error } = await supabase().rpc("showcase_list", { p_sort: sort, p_limit: 60, p_offset: 0 });
-    // a failed request is not an empty showcase: keep the list unknown and offer a retry
+    if (id !== latestList.current) return;
     if (error) return setLoadFailed(true);
     setList((data as Entry[]) ?? []);
   }, [sort]);
   useEffect(() => {
-    load(); // eslint-disable-line react-hooks/set-state-in-effect -- async fetch
+    void load(); // eslint-disable-line react-hooks/set-state-in-effect -- load the selected sort
   }, [load]);
 
-  const view = async (e: Entry) => {
-    setOpen({ entry: e, design: null });
-    const { data } = await supabase().rpc("showcase_get", { p_id: e.id });
-    const d = data as { design: CakeDoc } | null;
-    setOpen({ entry: e, design: d ? normalizeCake(d.design) : null });
+  const closeView = () => {
+    request.current++;
+    setOpen(null);
   };
-
-  const like = async (e: Entry) => {
-    await ensureUser();
-    const on = !e.liked;
-    const patch = (x: Entry) => (x.id === e.id ? { ...x, liked: on, likes: x.likes + (on ? 1 : -1) } : x);
-    setList((l) => l?.map(patch) ?? l);
-    setOpen((o) => (o && o.entry.id === e.id ? { ...o, entry: patch(o.entry) } : o));
-    const { data } = await supabase().rpc("showcase_like", { p_id: e.id, p_on: on });
-    const r = data as { likes: number } | null;
-    if (r) {
-      const fix = (x: Entry) => (x.id === e.id ? { ...x, likes: r.likes } : x);
-      setList((l) => l?.map(fix) ?? l);
-      setOpen((o) => (o && o.entry.id === e.id ? { ...o, entry: fix(o.entry) } : o));
+  const view = async (entry: Entry) => {
+    const id = ++request.current;
+    setDetailError(false);
+    setNotice("");
+    setOpen({ entry, design: null });
+    try {
+      const { data, error } = await supabase().rpc("showcase_get", { p_id: entry.id });
+      if (id !== request.current) return;
+      if (error || !data?.design) throw new Error();
+      const design = normalizeCake(data.design);
+      setOpen(current => current && { ...current, design });
+    } catch {
+      if (id === request.current) setDetailError(true);
     }
   };
 
-  const report = async (e: Entry) => {
-    if (!confirm("รายงานเค้กนี้ว่าไม่เหมาะสม?")) return;
-    await ensureUser();
-    await supabase().rpc("showcase_report", { p_id: e.id });
-    setReported((s) => new Set(s).add(e.id));
+  const act = async (entry: Entry, action: "like" | "report") => {
+    if (lock.current || (action === "report" && !confirm("รายงานเค้กนี้ว่าไม่เหมาะสม?"))) return;
+    lock.current = true;
+    setPending(true);
+    setNotice("");
+    try {
+      await ensureUser();
+      const on = !entry.liked;
+      const { data, error } = action === "report"
+        ? await supabase().rpc("showcase_report", { p_id: entry.id })
+        : await supabase().rpc("showcase_like", { p_id: entry.id, p_on: on });
+      if (error || !data) throw new Error();
+      if (action === "report") setReported(previous => new Set(previous).add(entry.id));
+      else {
+        const update = (item: Entry) => item.id === entry.id ? { ...item, liked: on, likes: data.likes } : item;
+        setList(items => items?.map(update) ?? items);
+        setOpen(current => current && { ...current, entry: update(current.entry) });
+      }
+    } catch {
+      setNotice("ยืนยันผลไม่ได้ ลองอีกครั้งนะ");
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
   };
+  const like = (entry: Entry) => act(entry, "like");
+  const report = (entry: Entry) => act(entry, "report");
 
   return (
     <div className="min-h-dvh">
       <Header compact container="max-w-5xl px-4" />
       <main className="mx-auto max-w-5xl px-4 py-6">
+        {notice && !open && <p role="alert">{notice}</p>}
+        {!list && !loadFailed && <p role="status">กำลังโหลดตู้โชว์…</p>}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-3xl font-bold leading-normal">ตู้โชว์เค้ก <span className="text-base font-normal text-ink-soft">{list?.length ?? "…"} ก้อน</span></h1>
@@ -91,11 +122,11 @@ export default function Showcase() {
             <li key={e.id} className="sticker-sm overflow-hidden bg-white">
               <button className="block w-full" onClick={() => view(e)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={publicMediaUrl(e.thumb)} alt={e.title} loading="lazy" className="aspect-square w-full bg-[#FFF1E6] object-cover" />
+                <img onError={event => { if (!event.currentTarget.src.endsWith("/products/cake.webp")) event.currentTarget.src = "/products/cake.webp"; }} src={publicMediaUrl(e.thumb)} alt={e.title} loading="lazy" className="aspect-square w-full bg-[#FFF1E6] object-cover" />
               </button>
               <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <span className="truncate text-sm font-bold">{e.title}{e.mine && <span className="ml-1 text-xs font-normal text-ink-soft">(ของฉัน)</span>}</span>
-                <button className={`-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 text-sm ${e.liked ? "text-pink-deep" : ""}`} onClick={() => like(e)} aria-pressed={!!e.liked} aria-label={`กดหัวใจ · ${e.likes} หัวใจ`}>{e.liked ? "♥" : "♡"} {e.likes}</button>
+                <button className={`-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 text-sm ${e.liked ? "text-ink bg-pink" : ""}`} disabled={pending} onClick={() => like(e)} aria-pressed={!!e.liked} aria-label={`กดหัวใจ · ${e.likes.toLocaleString("th-TH")} หัวใจ`}>{e.liked ? "♥" : "♡"} {e.likes.toLocaleString("th-TH")}</button>
               </div>
             </li>
           ))}
@@ -107,23 +138,24 @@ export default function Showcase() {
       </main>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" onClick={() => setOpen(null)}>
+        <Modal title="รายละเอียดเค้ก" close={closeView}><div className="fixed inset-0 z-50 flex items-center-safe justify-center bg-ink/50 p-4" onClick={closeView}>
           <div className="sticker w-full max-w-lg overflow-hidden bg-white" onClick={(ev) => ev.stopPropagation()}>
             <div className="h-[58dvh] max-h-[520px]" style={{ background: open.design?.background ?? "#FFF1E6" }}>
-              {open.design ? <CakeScene doc={open.design} autoRotate className="h-full w-full" /> : <p className="grid h-full place-items-center text-sm">กำลังโหลด…</p>}
+              {detailError ? <div role="alert" className="grid h-full place-content-center gap-3">โหลดเค้กไม่ได้<button className="btn btn-ghost" onClick={() => view(open.entry)}>ลองอีกครั้ง</button></div> : open.design ? <CakeScene doc={open.design} autoRotate className="h-full w-full" /> : <p className="grid h-full place-items-center text-sm">กำลังโหลด…</p>}
             </div>
-            <div className="flex items-center justify-between gap-2 p-3">
-              <b className="truncate">{open.entry.title}</b>
+            {notice && <p role="alert">{notice}</p>}
+            <div className="grid gap-2 p-3">
+              <b className="[overflow-wrap:anywhere]">{open.entry.title}</b>
               <div className="flex shrink-0 gap-2">
-                <button className={`chip text-sm ${open.entry.liked ? "bg-pink" : ""}`} onClick={() => like(open.entry)}>{open.entry.liked ? "♥" : "♡"} {open.entry.likes}</button>
+                <button className={`chip text-sm ${open.entry.liked ? "bg-pink" : ""}`} disabled={pending} onClick={() => like(open.entry)}>{open.entry.liked ? "♥" : "♡"} {open.entry.likes.toLocaleString("th-TH")}</button>
                 {!open.entry.mine && (
-                  <button className="chip text-xs" disabled={reported.has(open.entry.id)} onClick={() => report(open.entry)}>{reported.has(open.entry.id) ? "รายงานแล้ว" : "รายงาน"}</button>
+                  <button className="chip text-xs" disabled={pending || reported.has(open.entry.id)} onClick={() => report(open.entry)}>{reported.has(open.entry.id) ? "รายงานแล้ว" : "รายงาน"}</button>
                 )}
-                <button className="chip text-sm" onClick={() => setOpen(null)}>ปิด</button>
+                <button className="chip text-sm" onClick={closeView}>ปิด</button>
               </div>
             </div>
           </div>
-        </div>
+        </div></Modal>
       )}
     </div>
   );

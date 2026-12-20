@@ -16,7 +16,21 @@ const validOrder = (plan: unknown): plan is keyof typeof products => typeof plan
 const validNewPlan = (plan: unknown): plan is keyof typeof PACKAGE_ORDERS => plan === "pkg_lover" || plan === "pkg_forever";
 
 /** Lets client components know whether checkout is open before they show a pay button. */
-export async function GET() {
+export async function GET(req: Request) {
+  const id = new URL(req.url).searchParams.get("gift");
+  if (id !== null) {
+    if (!uuid.test(id)) return fail("เลขร่างไม่ถูกต้อง");
+    const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
+    if (!token) return fail("กรุณาเข้าสู่ระบบใหม่", 401);
+    const { data: { user } } = await serverSupabase().auth.getUser(token);
+    if (!user) return fail("กรุณาเข้าสู่ระบบใหม่", 401);
+    const db = createClient(process.env.SUPABASE_INTERNAL_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await db.from("ask_orders").select("id,plan,baht,paid_at,created_at")
+      .eq("owner_id", user.id).eq("gift_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) return fail("โหลดรายการไม่ได้", 503);
+    return reply({ order: data });
+  }
   return reply({ enabled: !!(await livePaymentConfig()) });
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,6 +54,10 @@ export async function POST(req: Request) {
     const plan: unknown = body?.plan;
     if (!validNewPlan(plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");
     const amount = products[plan].price;
+    const { data: gift, error: readError } = await db.from("gifts").select("type,package,status")
+      .eq("owner_id", user.id).eq("id", body.giftId).maybeSingle();
+    if (readError || !gift || gift.status !== "draft" || gift.package !== "starter")
+      return fail("โปรดตรวจสถานะในของขวัญของฉันก่อนชำระเงิน", 409);
     const { data, error } = await db.rpc("ask_checkout", {
       p_owner: user.id, p_gift: body.giftId, p_plan: plan, p_baht: amount,
     });

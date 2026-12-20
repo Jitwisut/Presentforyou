@@ -1,13 +1,13 @@
-import { PACKAGE_IDS } from "@/lib/packages";
+import { minimumPackage, PACKAGE_IDS } from "@/lib/packages";
 
 // Edit the date only when the content changes, not on every build.
 export const updated = "2026-12-18";
 export const brand = "presentmellow";
 // TODO_SEO_DATA Verified public support address and official profile URLs only.
-export const contact: { email?: string; profiles: string[] } = { profiles: [] };
+export const contact: { email?: string; profiles: string[] } = { email: "presentmellow@gmail.com", profiles: [] };
 export type Tool = "bouquet" | "cake" | "card" | "photobooth" | "crochet" | "ask" | "snowglobe" | "christmas" | "jar" | "grow";
 export function plansFor(tool: Tool) {
-  return PACKAGE_IDS.filter(id => (tool !== "snowglobe" && tool !== "grow") || id !== "starter");
+  return PACKAGE_IDS.filter(id => minimumPackage(tool) === "starter" || id !== "starter");
 }
 export const occasions = ["birthday", "anniversary", "long-distance", "group-card", "valentine", "christmas"] as const;
 export type Occasion = typeof occasions[number];

@@ -16,7 +16,7 @@ export default function Callback() {
     if (started.current) return;
     started.current = true;
     const next = safeNext(params.get("next"));
-    const fail = () => router.replace("/login?error=callback");
+    const fail = () => router.replace("/login?error=callback&next=" + encodeURIComponent(next));
     (async () => {
       const sb = supabase();
       const hash = params.get("token_hash");

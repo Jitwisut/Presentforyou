@@ -1,4 +1,5 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import { useEffect, useRef, useState } from "react";
 import CakeScene, { type CakeSceneHandle } from "./CakeScene";
@@ -81,7 +82,7 @@ export default function CakeSelfie({ doc, friends, lit, onClose }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-ink">
+    <Modal title="ถ่ายรูปเค้ก" close={onClose}><div className="fixed inset-0 z-50 flex flex-col bg-ink">
       <div className="flex items-center justify-between px-4 py-2 text-white">
         <b>ถ่ายรูปกับเค้ก</b>
         <button className="btn btn-ghost bg-white text-ink" onClick={onClose}>✕ ปิด</button>
@@ -111,13 +112,13 @@ export default function CakeSelfie({ doc, friends, lit, onClose }: {
         {shot ? (
           <>
             <button className="btn btn-ghost bg-white text-ink" onClick={() => setShot(null)}>ถ่ายใหม่</button>
-            <button className="btn btn-primary" onClick={() => shareOrDownload(shot.blob, "photo-with-cake.jpg")}>เซฟ / แชร์</button>
+            <button className="btn btn-primary" onClick={() => shareOrDownload(shot.blob, "photo-with-cake.jpg")}>บันทึก / แชร์</button>
           </>
         ) : (
           <button className="h-16 w-16 rounded-full border-4 border-white bg-pink" aria-label="ถ่าย" onClick={capture} />
         )}
       </div>
       <p className="pb-3 text-center text-xs text-white/70">ลากเค้กเพื่อหมุนหามุมสวย ๆ</p>
-    </div>
+    </div></Modal>
   );
 }

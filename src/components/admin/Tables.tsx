@@ -3,19 +3,37 @@
 import ActionChip from "./ActionChip";
 import { useAdminAction } from "./useAdminAction";
 import { useState } from "react";
+import Link from "@/components/FeedbackLink";
+import { useSearchParams } from "next/navigation";
 import { Badge, Panel, TableWrap, td, th } from "./ui";
 import { GIFT_TYPE_BG, GIFT_TYPE_TH, baht } from "@/lib/adminLabels";
 import type { GiftType } from "@/lib/gifts";
 import { clearReports, setHidden } from "@/app/admin/(panel)/reports/actions";
 
-function Filter<T extends string>({ value, onChange, options }: { value: T | "all"; onChange: (v: T | "all") => void; options: [T | "all", string][] }) {
+function Filter({ options }: { options: [string, string][] }) {
+  const params = useSearchParams();
+  const value = params.get("status") || "all";
   return (
     <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="กรองรายการ">
       {options.map(([k, label]) => (
-        <button key={k} type="button" className="chip min-h-11 text-sm" aria-pressed={value === k} onClick={() => onChange(k)}>{label}</button>
+        <Link key={k} className="chip min-h-11 text-sm" aria-current={value === k ? "page" : undefined} href={"?" + new URLSearchParams({ status: k, q: params.get("q") ?? "" })}>{label}</Link>
       ))}
     </div>
   );
+}
+
+function OrderId({ id }: { id: string }) {
+  const [msg, setMsg] = useState("");
+  return <button className="w-44 break-all text-left underline" onClick={async event => {
+    const target = event.currentTarget;
+    try {
+      await navigator.clipboard.writeText(id);
+      setMsg("คัดลอกแล้ว");
+    } catch {
+      window.getSelection()?.selectAllChildren(target.firstChild!);
+      setMsg("เลือกเลขแล้ว กดคัดลอก");
+    }
+  }}><span>{id}</span><span role="status" className="block">{msg || "คัดลอกเลข"}</span></button>;
 }
 
 const Empty = ({ text }: { text: string }) => <p className="rounded-2xl border-2 border-dashed border-ink/40 p-6 text-center text-sm text-ink-soft">{text}</p>;
@@ -27,19 +45,18 @@ const ORDER_TH: Record<OrderStatus, string> = { paid: "ตรวจสลิป�
 const ORDER_BG: Record<OrderStatus, string> = { paid: "bg-mint", waiting: "bg-butter", retry: "bg-pink", expired: "bg-white" };
 
 export function OrdersTable({ rows }: { rows: OrderView[] }) {
-  const [f, setF] = useState<OrderStatus | "all">("all");
-  const shown = rows.filter((o) => f === "all" || o.status === f);
+  const shown = rows;
   const total = shown.filter((o) => o.status === "paid").reduce((a, o) => a + o.amount, 0);
   return (
     <Panel>
-      <Filter value={f} onChange={setF} options={[["all", "ทั้งหมด"], ["paid", "ตรวจสลิปแล้ว"], ["waiting", "รอสลิป"], ["retry", "สลิปยังไม่ผ่าน"], ["expired", "หมดเวลา"]]} />
+      <Filter options={[["all", "ทั้งหมด"], ["paid", "ตรวจสลิปแล้ว"], ["waiting", "รอสลิป"], ["retry", "สลิปยังไม่ผ่าน"], ["expired", "หมดเวลา"]]} />
       {shown.length === 0 ? <Empty text="ยังไม่มีรายการ" /> : (
         <TableWrap>
-          <thead><tr><th className={th}>เลขรายการ</th><th className={th}>เวลา</th><th className={th}>สินค้า</th><th className={th}>แพ็กเกจ</th><th className={`${th} text-right`}>ยอด</th><th className={th}>สถานะ</th></tr></thead>
+          <thead><tr><th scope="col" className={th}>เลขรายการ</th><th scope="col" className={th}>เวลา</th><th scope="col" className={th}>สินค้า</th><th scope="col" className={th}>แพ็กเกจ</th><th scope="col" className={`${th} text-right`}>ยอด</th><th scope="col" className={th}>สถานะ</th></tr></thead>
           <tbody>
             {shown.map((o) => (
               <tr key={o.id}>
-                <td className={`${td} font-mono text-xs font-bold`}>{o.id.slice(0, 8)}</td><td className={`${td} whitespace-nowrap`}>{o.at}</td><td className={td}>{o.product}</td><td className={td}>{o.plan}</td>
+                <td className={`${td} font-mono text-xs font-bold`}><OrderId id={o.id} /></td><td className={`${td} whitespace-nowrap`}>{o.at}</td><td className={td}>{o.product}</td><td className={td}>{o.plan}</td>
                 <td className={`${td} text-right font-bold`}>{baht(o.amount)}</td>
                 <td className={td}><Badge bg={ORDER_BG[o.status]}>{ORDER_TH[o.status]}</Badge>{o.status === "retry" && <span className="ml-1 text-xs text-ink-soft">{o.attempts} ครั้ง</span>}</td>
               </tr>
@@ -48,7 +65,7 @@ export function OrdersTable({ rows }: { rows: OrderView[] }) {
         </TableWrap>
       )}
       <p className="mt-3 text-sm text-ink-soft">{shown.length} รายการ · ยอดที่ชำระแล้วในตารางนี้ <b className="text-ink">{baht(total)}</b></p>
-      <p className="mt-1 text-xs text-ink-soft">แสดง 200 รายการล่าสุด · เว็บไม่เก็บไฟล์สลิป เก็บเฉพาะแฮชเลขอ้างอิงเพื่อกันใช้ซ้ำ</p>
+      <p className="mt-1 text-xs text-ink-soft">เว็บไม่เก็บไฟล์สลิป เก็บเฉพาะแฮชเลขอ้างอิงเพื่อกันใช้ซ้ำ</p>
     </Panel>
   );
 }
@@ -60,14 +77,13 @@ const GIFT_TH: Record<GiftStatus, string> = { live: "ใช้งานอยู
 const GIFT_BG: Record<GiftStatus, string> = { live: "bg-mint", scheduled: "bg-butter", expired: "bg-lilac", draft: "bg-white" };
 
 export function GiftsTable({ rows }: { rows: GiftView[] }) {
-  const [f, setF] = useState<GiftStatus | "all">("all");
-  const shown = rows.filter((g) => f === "all" || g.status === f);
+  const shown = rows;
   return (
     <Panel>
-      <Filter value={f} onChange={setF} options={[["all", "ทั้งหมด"], ["live", "ใช้งานอยู่"], ["scheduled", "รอเวลาเปิด"], ["expired", "หมดอายุ"], ["draft", "ร่าง"]]} />
+      <Filter options={[["all", "ทั้งหมด"], ["live", "ใช้งานอยู่"], ["scheduled", "รอเวลาเปิด"], ["expired", "หมดอายุ"], ["draft", "ร่าง"]]} />
       {shown.length === 0 ? <Empty text="ยังไม่มีของขวัญ" /> : (
         <TableWrap min="min-w-[680px]">
-          <thead><tr><th className={th}>ลิงก์</th><th className={th}>ประเภท</th><th className={th}>แพ็กเกจ</th><th className={th}>สร้าง</th><th className={th}>หมดอายุ</th><th className={th}>เปิดดู</th><th className={th}>สถานะ</th></tr></thead>
+          <thead><tr><th scope="col" className={th}>ลิงก์</th><th scope="col" className={th}>ประเภท</th><th scope="col" className={th}>แพ็กเกจ</th><th scope="col" className={th}>สร้าง</th><th scope="col" className={th}>หมดอายุ</th><th scope="col" className={th}>เปิดดู</th><th scope="col" className={th}>สถานะ</th></tr></thead>
           <tbody>
             {shown.map((g) => (
               <tr key={g.slug}>
@@ -82,7 +98,7 @@ export function GiftsTable({ rows }: { rows: GiftView[] }) {
           </tbody>
         </TableWrap>
       )}
-      <p className="mt-3 text-xs text-ink-soft">แสดง 200 รายการล่าสุด · เนื้อหา ชื่อผู้ส่ง/ผู้รับ รูป และเสียงเป็นข้อมูลส่วนตัว หน้านี้จึงไม่แสดง และไม่ลิงก์ไปเปิดดู (การเปิดจะถูกนับเป็นผู้รับเปิดแล้ว)</p>
+      <p className="mt-3 text-xs text-ink-soft">เนื้อหา ชื่อผู้ส่ง/ผู้รับ รูป และเสียงเป็นข้อมูลส่วนตัว หน้านี้จึงไม่แสดง และไม่ลิงก์ไปเปิดดู (การเปิดจะถูกนับเป็นผู้รับเปิดแล้ว)</p>
     </Panel>
   );
 }
@@ -96,7 +112,7 @@ export function ReportsTable({ rows, canEdit }: { rows: ReportView[]; canEdit: b
     <Panel title="รายงานจากตู้โชว์เค้ก" sub="รายงานครบ 3 บัญชีจะซ่อนอัตโนมัติ">
       {rows.length === 0 ? <Empty text="ยังไม่มีรายงาน" /> : (
         <TableWrap min="min-w-[560px]">
-          <thead><tr><th className={th}>ชื่อเค้ก</th><th className={th}>วันที่ลง</th><th className={`${th} text-right`}>รายงาน</th><th className={`${th} text-right`}>หัวใจ</th><th className={th}>สถานะ</th>{canEdit && <th className={th}>จัดการ</th>}</tr></thead>
+          <thead><tr><th scope="col" className={th}>ชื่อเค้ก</th><th scope="col" className={th}>วันที่ลง</th><th scope="col" className={`${th} text-right`}>รายงาน</th><th scope="col" className={`${th} text-right`}>หัวใจ</th><th scope="col" className={th}>สถานะ</th>{canEdit && <th scope="col" className={th}>จัดการ</th>}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
@@ -106,8 +122,8 @@ export function ReportsTable({ rows, canEdit }: { rows: ReportView[]; canEdit: b
                 {canEdit && (
                   <td className={td}>
                     <div className="flex gap-2">
-                      <ActionChip busy={busy === `hidden:${r.id}`} disabled={pending} onClick={() => run(`hidden:${r.id}`, () => setHidden(r.id, !r.hidden))}>{r.hidden ? "คืนการแสดง" : "ซ่อน"}</ActionChip>
-                      <ActionChip busy={busy === `clear:${r.id}`} disabled={pending} onClick={() => run(`clear:${r.id}`, () => clearReports(r.id))}>ปัดตก</ActionChip>
+                      <ActionChip busy={busy === `hidden:${r.id}`} disabled={pending} onClick={() => confirm(`${r.hidden ? "แสดงอีกครั้งในตู้โชว์สาธารณะ" : "ซ่อนจากตู้โชว์"} “${r.title}” หรือไม่?`) && run(`hidden:${r.id}`, () => setHidden(r.id, !r.hidden))}>{r.hidden ? "คืนการแสดง" : "ซ่อน"}</ActionChip>
+                      <ActionChip busy={busy === `clear:${r.id}`} disabled={pending || !r.reports} onClick={() => confirm(`ล้างรายงานของ “${r.title}” โดยคงสถานะการแสดงเดิมหรือไม่?`) && run(`clear:${r.id}`, () => clearReports(r.id))}>ล้างรายงาน</ActionChip>
                     </div>
                   </td>
                 )}

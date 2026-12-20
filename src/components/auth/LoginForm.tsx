@@ -2,6 +2,8 @@
 import Link from "@/components/FeedbackLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { checkUsername } from "@/lib/usernames";
+import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
 import { PASSWORD_MIN, checkCredentials, signInGoogle, signInLine, signInUsername, signUpUsername, useAccount } from "@/lib/account";
 
 type Mode = "login" | "signup";
@@ -43,22 +45,28 @@ export default function LoginForm() {
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, []);
+  const [captcha, setCaptcha] = useState("");
+  const [captchaRun, setCaptchaRun] = useState(0); // remount the box: a token works once
+  const needCaptcha = mode === "signup" && !!TURNSTILE_SITE_KEY;
   const [error, setError] = useState(ERRORS[params.get("error") ?? ""] ?? "");
+  const [providerAttempt, retry] = useState(0);
+  const [providerError, setProviderError] = useState(false);
   const [providers, setProviders] = useState<{ google: boolean; line: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     fetch("/api/auth/providers")
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then((p) => alive && setProviders({ google: !!p.google, line: !!p.line }))
-      .catch(() => alive && setProviders({ google: false, line: false }));
+      .catch(() => alive && setProviderError(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [providerAttempt]);
 
   const signedIn = account && !account.guest;
   const switchTo = (m: Mode) => {
+    setCaptcha("");
     setMode(m);
     setError("");
   };
@@ -68,11 +76,20 @@ export default function LoginForm() {
     if (busy) return;
     setError("");
     const bad = checkCredentials(username, password);
-    if (bad) return setError(bad);
+    if (bad) {
+      setError(bad);
+      e.currentTarget.querySelector<HTMLInputElement>(checkUsername(username) ? "#username" : "#password")?.focus();
+      return;
+    }
+    if (needCaptcha && !captcha) return setError("กรุณารอให้ยืนยันว่าไม่ใช่บอทเสร็จก่อน");
     setAction("credentials");
     try {
-      const r = mode === "login" ? await signInUsername(username, password) : await signUpUsername(username, password);
-      if (r.error) return setError(r.error);
+      const r = mode === "login" ? await signInUsername(username, password) : await signUpUsername(username, password, captcha);
+      if (r.error) {
+        setCaptcha("");
+        setCaptchaRun((n) => n + 1);
+        return setError(r.error);
+      }
       router.replace(next);
     } catch {
       setError("เชื่อมต่อไม่สำเร็จ ลองอีกครั้งนะ");
@@ -114,7 +131,8 @@ export default function LoginForm() {
         <p className="rounded-2xl bg-butter p-3 text-sm">ของขวัญที่คุณทำไว้ในเบราว์เซอร์นี้จะย้ายเข้าบัญชีให้อัตโนมัติ</p>
       )}
 
-      {(
+      {providerError && <p role="alert">โหลดตัวเลือกเข้าสู่ระบบไม่ได้ <button className="chip" onClick={() => { setProviderError(false); retry(n => n + 1); }}>ลองอีกครั้ง</button></p>}
+      {(providers?.google || providers?.line) && (
         <div className="space-y-2">
           <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.google} aria-busy={action === "google"} onClick={() => social("google")}>
             {action === "google" ? <><span className="spinner" aria-hidden />กำลังเปิด</> : <><GoogleMark /> {verb}ด้วย</>} Google
@@ -141,6 +159,7 @@ export default function LoginForm() {
             autoCorrect="off"
             spellCheck={false}
             maxLength={20}
+            id="username" aria-describedby={error ? "login-error" : undefined}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
@@ -153,13 +172,16 @@ export default function LoginForm() {
             type="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             maxLength={72}
+            id="password" aria-describedby={error ? "login-error" : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
           {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">อย่างน้อย {PASSWORD_MIN} ตัวอักษร · จำไว้ให้ดี ลืมแล้วกู้คืนไม่ได้</span>}
         </label>
-        {error && <p role="alert" className="text-sm font-bold">{error}</p>}
-        <button className="btn btn-primary w-full" aria-busy={action === "credentials"} disabled={busy}>
+        {mode === "login" && <p className="text-sm text-ink-soft">บัญชีชื่อผู้ใช้กู้รหัสผ่านไม่ได้ หากสมัครผ่าน Google หรือ LINE ให้ใช้ช่องทางเดิม</p>}
+        {needCaptcha && <Turnstile key={captchaRun} onToken={setCaptcha} />}
+        {error && <p id="login-error" role="alert" className="text-sm font-bold">{error}</p>}
+        <button className="btn btn-primary w-full" aria-busy={action === "credentials"} disabled={busy || (needCaptcha && !captcha)}>
           {action === "credentials" ? <><span className="spinner" aria-hidden />กำลัง{title}…</> : title}
         </button>
       </form>

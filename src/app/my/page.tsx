@@ -13,6 +13,8 @@ import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
+import { GiftLinkField } from "@/components/GiftSendControls";
+import OrderStatus from "@/components/OrderStatus";
 import AskResult, { oneAnswer, type AnswerRow } from "@/components/ask/AskResult";
 
 interface Reply { id: string; emoji: string | null; message: string | null; seen: boolean; created_at: string }
@@ -28,7 +30,7 @@ const EDIT_PATH: Record<string, string> = { grow: "grow", jar: "jar", card: "car
 export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [seenError, setSeenError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const account = useAccount();
@@ -42,11 +44,6 @@ export default function MyGifts() {
       .order("created_at", { ascending: false });
     if (error) return setLoadFailed(true);
     setRows((data as Row[]) ?? []);
-    // mark replies as seen once they've been shown
-    const unseen = (data as Row[] | null)?.flatMap((g) => g.replies.filter((r) => !r.seen).map((r) => r.id)) ?? [];
-    if (unseen.length) await supabase().from("replies").update({ seen: true }).in("id", unseen);
-    const unseenAnswers = (data as Row[] | null)?.filter((g) => oneAnswer(g.answers)?.seen === false).map((g) => g.id) ?? [];
-    if (unseenAnswers.length) await supabase().from("answers").update({ seen: true }).in("gift_id", unseenAnswers);
   }, []);
 
   useEffect(() => {
@@ -55,16 +52,28 @@ export default function MyGifts() {
     load();
   }, [load]);
 
+  const markRead = async (gift: Row) => {
+    const ids = gift.replies.filter(r => !r.seen).map(r => r.id);
+    const answer = oneAnswer(gift.answers);
+    if (!ids.length && (!answer || answer.seen)) return;
+    setSeenError(null);
+    try {
+      const sb = supabase();
+      if (ids.length) await sb.from("replies").update({ seen: true }).in("id", ids).throwOnError();
+      if (answer && !answer.seen) await sb.from("answers").update({ seen: true }).eq("gift_id", gift.id).throwOnError();
+      setRows(rows => rows?.map(row => row.id !== gift.id ? row : {
+        ...row, replies: row.replies.map(reply => ({ ...reply, seen: true })),
+        answers: oneAnswer(row.answers) ? { ...oneAnswer(row.answers)!, seen: true } : null,
+      }) ?? null);
+      window.dispatchEvent(new Event("gift-seen"));
+    } catch { setSeenError(gift.id); }
+  };
+
   const remove = async (id: string) => {
     if (!confirm("ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้")) return;
     setRemoving(id);
     setRemoveFailed(null);
     try {
-      const clip = oneAnswer(rows?.find((x) => x.id === id)?.answers)?.clip_path;
-      if (clip) {
-        const { error } = await supabase().storage.from("ask-clips").remove([clip]);
-        if (error) throw error;
-      }
       const { error } = await supabase().from("gifts").delete().eq("id", id).select("id").single();
       if (error) throw error;
       setRows((r) => r?.filter((x) => x.id !== id) ?? null);
@@ -96,7 +105,8 @@ export default function MyGifts() {
         {rows?.length === 0 && (
           <div className="sticker bg-white p-8 text-center">
             <p>ยังไม่มีของขวัญเลย</p>
-            <Link href="/bouquet" className="btn btn-primary mt-4">จัดช่อแรกกันเลย</Link>
+            <Link href="/#products" className="btn btn-primary mt-4">เลือกของขวัญ</Link>
+            {!account && <Link href="/login?next=/my" className="mt-3 block py-3 underline">เคยทำไว้แล้ว? เข้าสู่ระบบ</Link>}
           </div>
         )}
 
@@ -136,6 +146,12 @@ export default function MyGifts() {
                   {g.expires_at && <p>ลิงก์หมดอายุ {formatThaiDate(g.expires_at)}</p>}
                 </div>
 
+                {g.status === "draft" && <OrderStatus giftId={g.id} />}
+                {(ans || g.replies.length > 0) && <details className="mt-3" onToggle={event => {
+                  if (event.currentTarget.open) void markRead(g);
+                }}>
+                <summary className="cursor-pointer font-bold">อ่านคำตอบและข้อความ ({g.replies.length + Number(!!ans)})</summary>
+                {seenError === g.id && <p role="alert">บันทึกสถานะอ่านไม่ได้ <button className="chip" onClick={() => void markRead(g)}>ลองอีกครั้ง</button></p>}
                 {g.type === "ask" && g.status === "sent" && (
                   <AskResult giftId={g.id} plan={g.ask_plan} payload={g.payload} answer={ans} expiresAt={g.expires_at}
                     onClipGone={() => setRows((rs) => rs?.map((x) => (x.id === g.id && ans ? { ...x, answers: { ...ans, clip_path: null } } : x)) ?? null)} />
@@ -157,6 +173,7 @@ export default function MyGifts() {
                   </div>
                 )}
 
+                </details>}
                 {g.contributions.length > 0 && (
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer font-bold">{g.type === "photobooth" ? "รูปจากเพื่อน" : g.type === "cake" ? "เทียนจากเพื่อน" : g.type === "crochet" ? "ตุ๊กตาจิ๋วจากเพื่อน" : "ดอกไม้จากเพื่อน"} ({g.contributions.length})</summary>
@@ -172,22 +189,11 @@ export default function MyGifts() {
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {g.status === "sent" && (
-                    <button
-                      className="chip text-sm"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(giftUrl(g.slug));
-                        setCopied(g.id);
-                        setTimeout(() => setCopied(null), 1500);
-                      }}
-                    >
-                      {copied === g.id ? "คัดลอกแล้ว" : "คัดลอกลิงก์"}
-                    </button>
-                  )}
+                  {g.status === "sent" && <div className="w-full"><GiftLinkField label="ลิงก์สำหรับผู้รับ" link={giftUrl(g.slug)} /></div>}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>ดูแบบผู้รับ</Link>}
                   {!g.opened_at && <Link className="chip text-sm" href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
-                  <button className="chip text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
-                    {removing === g.id ? "กำลังลบ…" : "ลบ"}
+                  <button className="chip btn-danger text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
+                    {removing === g.id ? "กำลังลบ…" : "ลบของขวัญ"}
                   </button>
                   {removeFailed === g.id && <p role="alert" className="w-full text-sm text-[#a12540]">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>

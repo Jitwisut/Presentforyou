@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Chonburi, IBM_Plex_Sans_Thai_Looped, Itim, Mali, Pacifico, Share_Tech_Mono, Sriracha } from "next/font/google";
+import { ConnectionStatus } from "@/components/Recovery";
 import "./globals.css";
+import LiffBridge from "@/components/line/LiffBridge";
 
 const display = Mali({ variable: "--font-display", subsets: ["thai"], weight: ["500", "600", "700"] });
 const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai"], weight: ["400", "500", "600", "700"] });
@@ -30,7 +32,7 @@ const fontVars = [display, body, itim, sriracha, chonburi, caveat, pacifico, mon
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th-TH" className={`${fontVars} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><ConnectionStatus />{children}<LiffBridge /></body>
     </html>
   );
 }

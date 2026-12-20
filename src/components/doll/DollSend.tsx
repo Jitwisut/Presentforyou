@@ -1,4 +1,5 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import { PreviewMusic } from "../MediaFields";
 import Link from "@/components/FeedbackLink";
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export default function DollSend({ preview, setPreview, doc, gift, setGift, persist, reset, scene }: Props) {
-  const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
+  const { schedule: scheduleChoice, when, busy, error, run, send } = useGiftSend(persist, setGift);
   const pkg = usePackage(gift);
   const [friends, setFriends] = useState<FriendDoll[]>([]);
   const sent = gift?.status === "sent";
@@ -47,7 +48,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);
-    if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองเซฟเป็นรูปแทน");
+    if (!v) throw new Error("เบราว์เซอร์นี้อัดวิดีโอไม่ได้ ลองดาวน์โหลดรูปแทน");
     await shareOrDownload(v.blob, `presentmellow-doll.${v.ext}`);
   });
 
@@ -85,7 +86,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
 
       <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} />
 
-      {!sent && <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} groupHint={gift?.group_mode ? "เพื่อนยังมาร่วมได้จนถึงเวลานั้น" : undefined} />}
+      {!sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} groupHint={gift?.group_mode ? "เพื่อนยังมาร่วมได้จนถึงเวลานั้น" : undefined} />}
 
       {!sent && !pkg.needsPayment && (
         <button className="btn btn-primary w-full py-3 text-lg" disabled={!!busy} onClick={send}>
@@ -105,9 +106,9 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
       )}
 
       <section>
-        <h3 className="mb-2 text-sm font-bold">เซฟเก็บไว้ / ลง IG Story</h3>
+        <h3 className="mb-2 text-sm font-bold">บันทึกเก็บไว้ / ลง IG Story</h3>
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn btn-ghost" disabled={!!busy} onClick={saveImage}>{busy === "image" ? "กำลังเซฟ…" : "เซฟเป็นรูป"}</button>
+          <button className="btn btn-ghost" disabled={!!busy} onClick={saveImage}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
           <button className="btn btn-ghost" disabled={!!busy} onClick={saveVideo}>{busy === "video" ? "กำลังอัด 4 วิ…" : "วิดีโอหมุนรอบตัว"}</button>
         </div>
       </section>
@@ -116,7 +117,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
       <div className="sticker-sm bg-butter p-3 text-sm"><b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้</div>
 
       {preview && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-paper">
+        <Modal title="ตัวอย่างตุ๊กตา" close={() => setPreview(false)}><div className="fixed inset-0 z-50 overflow-y-auto bg-paper">
           <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-white px-4 py-2">
             <div>
               <p className="text-sm font-bold">ตัวอย่างที่ผู้รับจะเห็น</p>
@@ -126,7 +127,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
           </div>
           <PreviewMusic id={doc.media.music} />
           <DollReveal doc={doc} senderName={doc.card.from || null} friends={friends} preview />
-        </div>
+        </div></Modal>
       )}
     </>
   );

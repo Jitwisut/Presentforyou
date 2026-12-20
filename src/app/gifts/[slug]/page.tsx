@@ -1,3 +1,5 @@
+import CopyNote from "@/components/seo/CopyNote";
+import { minimumPackage, PACKAGES } from "@/lib/packages";
 import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import { notFound } from "next/navigation";
@@ -41,7 +43,10 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {idea.choice.map((tool, i) => (
                 <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={`/${tool}`}>
-                  {tool === "bouquet" ? "ส่งดอกไม้ออนไลน์" : `เริ่มทำ${catalog[`/${tool}`].name}`}
+                  {slug === "group-card" ? (tool === "card" ? "ชวนเพื่อนเซ็นการ์ด" : "ชวนเพื่อนถ่ายรูปร่วมกัน")
+                    : slug === "long-distance" ? (tool === "crochet" ? "ทำตุ๊กตาบีบฟังเสียง" : "ทำช่อดอกไม้พร้อมการ์ดเสียง")
+                    : slug === "christmas" ? `${catalog[`/${tool}`].name} · ${minimumPackage(tool) === "starter" ? "ส่งฟรี" : "ส่งเริ่มต้น " + PACKAGES[minimumPackage(tool)].price + " บาท"}`
+                    : tool === "bouquet" ? "ส่งดอกไม้ออนไลน์" : `เริ่มทำ${catalog[`/${tool}`].name}`}
                 </Link>
               ))}
             </div>
@@ -54,7 +59,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
           </section>
           <section className="sticker-sm bg-white p-5">
             <h2 className="font-display text-xl font-bold">ตัวอย่างข้อความที่ฝากไปกับของขวัญ</h2>
-            <p className="mt-3 leading-7">“{idea.note}”</p>
+            <CopyNote text={idea.note} />
           </section>
           <Faq items={idea.faq} />
         </article>

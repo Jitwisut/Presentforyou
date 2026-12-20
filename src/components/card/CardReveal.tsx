@@ -37,6 +37,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
   doc: CardDoc; slug?: string; close?: () => void; signatures?: Signed[]; expiresAt?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const occasion = OCCASIONS.find((o) => o.id === doc.occasion);
   const signed = signatures.filter((s) => s.flower?.kind === "sign");
@@ -74,19 +75,23 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
           })}
         </section>
       )}
+      {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
       <button
         className="btn btn-ghost mx-auto"
         disabled={saving}
         onClick={async () => {
+          setSaveError("");
           setSaving(true);
           try {
             await shareOrDownload(await exportImage(doc), "my-card.png");
+          } catch {
+            setSaveError("บันทึกไฟล์ไม่ได้ ลองอีกครั้งหรือเปิดในเบราว์เซอร์อื่น");
           } finally {
             setSaving(false);
           }
         }}
       >
-        {saving ? "กำลังเซฟ…" : "เซฟเป็นรูป"}
+        {saving ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}
       </button>
       {slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}

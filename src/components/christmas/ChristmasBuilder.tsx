@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Catalog, Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
 import Header from "../Header";
@@ -14,6 +14,7 @@ import Tree from "./Tree";
 export default function ChristmasBuilder({ editId }: { editId: string | null }) {
   const [doc, setDoc] = useState(newTree);
   const [step, setStep] = useState(0);
+  const wishField = useRef<HTMLTextAreaElement>(null);
   const [active, select] = useState(0);
   const [decorating, toggle] = useState(false);
   const editor = useDecor(doc.decor, (decor) => setDoc((d) => ({ ...d, decor })), false);
@@ -32,7 +33,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   });
   const persist = () =>
     save(doc, { sender_name: doc.from.trim(), recipient_name: doc.to.trim(), group_mode: false });
-  const { busy, error, when, setWhen, unlockField, send, run } = useGiftSend(persist, setGift);
+  const { busy, error, schedule: scheduleChoice, setWhen, send, run } = useGiftSend(persist, setGift);
   const pkg = usePackage(gift);
   const unsaved =
     gift?.status === "sent" && JSON.stringify(normalizeTree(gift.payload)) !== JSON.stringify(doc);
@@ -95,17 +96,17 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
-                      <h2 className="font-display text-xl font-bold">ชิ้นที่ {active + 1} จาก 6</h2>
+                      <h2 aria-live="polite" className="font-display text-xl font-bold">ชิ้นที่ {active + 1} จาก 6</h2>
                       <button
                         className="chip text-sm"
-                        onClick={() => select((active + 1) % doc.wishes.length)}
+                        onClick={() => { select((active + 1) % doc.wishes.length); wishField.current?.focus(); }}
                       >
                         ชิ้นถัดไป →
                       </button>
                     </div>
                     <label className="block text-sm font-bold">
                       คำอวยพรในชิ้นนี้
-                      <textarea
+                      <textarea ref={wishField}
                         className="field mt-1 block w-full font-normal"
                         rows={2}
                         maxLength={160}
@@ -155,6 +156,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                     onClick={() => {
                       toggle(false);
                       select(missing);
+                      requestAnimationFrame(() => wishField.current?.focus());
                     }}
                   >
                     เติมคำอวยพรชิ้นที่ {missing + 1}
@@ -204,7 +206,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                   ดูแบบที่ผู้รับจะเห็น
                 </button>
                 {!sent && (
-                  <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
+                  <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />
                 )}
                 <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={!valid} />
                 {!pkg.needsPayment && (

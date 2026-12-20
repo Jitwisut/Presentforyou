@@ -1,4 +1,7 @@
 "use client";
+import { colorName } from "@/lib/colorName";
+import { useStepHistory } from "@/lib/useStepHistory";
+import MoveControls from "../MoveControls";
 
 import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
@@ -37,6 +40,7 @@ const persistable = (d: StripDoc): StripDoc => ({ ...d, slots: d.slots.map((s) =
 
 export default function Photobooth({ editId }: { editId?: string | null }) {
   const [step, setStep] = useState(0);
+  const goStep = useStepHistory(step, setStep, STEPS.length);
   const [doc, setDocState] = useState<StripDoc>(() => newStrip("candy"));
   const docRef = useRef(doc);
   const past = useRef<StripDoc[]>([]);
@@ -46,6 +50,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const [tab, setTab] = useState<Tab>("photo");
   const [layoutCount, setLayoutCount] = useState(0);
   const [slot, setSlot] = useState<number | null>(0);
+  const [freeText, setFreeText] = useState("");
   const [item, setItem] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>({ kind: "select" });
   const [camera, setCamera] = useState(false);
@@ -175,6 +180,9 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const filled = doc.slots.filter((s) => s.photo).length;
   const firstEmpty = doc.slots.findIndex((s) => !s.photo);
   const activeSlot = slot !== null && doc.slots[slot] ? slot : Math.max(0, firstEmpty);
+  const part = doc.items.find(piece => piece.id === item);
+  const patchPart = (patch: Partial<Pick<StripDoc["items"][number], "x" | "y" | "rot" | "scale">>) =>
+    update(d => ({ ...d, items: d.items.map(piece => piece.id === item ? { ...piece, ...patch } : piece) }));
   const shotsLeft = doc.slots.length - filled;
   const nextShot = doc.slots.findIndex((s, i) => i >= activeSlot && !s.photo);
   const cameraSlot = nextShot >= 0 ? nextShot : firstEmpty >= 0 ? firstEmpty : activeSlot;
@@ -198,7 +206,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const stepNav = (
     <nav className="grid grid-cols-4 gap-2">
       {STEPS.map((label, i) => (
-        <button key={label} onClick={() => setStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
+        <button key={label} aria-current={step === i ? "step" : undefined} onClick={() => goStep(i)} className={`rounded-2xl border-2 border-ink px-1 py-1.5 text-xs font-bold sm:text-sm ${step === i ? "bg-ink text-white" : i < step ? "bg-mint" : "bg-white"}`}>
           <span className="block text-xs opacity-70">ขั้น {i + 1}</span>
           {label}
         </button>
@@ -243,7 +251,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                 </li>
               ))}
             </ul>
-            <button className="btn btn-primary w-full py-3 text-lg" onClick={() => setStep(1)}>เข้า{selectedBooth.th} →</button>
+            <button className="btn btn-primary w-full py-3 text-lg" onClick={() => goStep(1)}>เข้า{selectedBooth.th} →</button>
           </aside>
         </div>
       </div>
@@ -258,7 +266,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
         <section className="relative flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle,#ffffff,transparent_70%)] p-4 lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]">
           <div className="flex w-full max-w-md items-center justify-between text-sm">
             <div className="flex gap-1">
-              <button className="chip text-xs" onClick={undo} disabled={!hist.p} aria-label="ย้อน">ย้อน</button>
+              <button className="chip text-xs" onClick={undo} disabled={!hist.p} aria-label="ย้อน">เลิกทำ</button>
               <button className="chip text-xs" onClick={redo} disabled={!hist.f} aria-label="ทำซ้ำ">ทำซ้ำ</button>
             </div>
             <button
@@ -329,6 +337,20 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
           </div>
 
           <div className="space-y-5 p-4">
+            {step === 1 && doc.items.length > 0 && <div className="space-y-2">
+              <label>ชิ้นตกแต่ง
+                <select className="field" value={item ?? ""} onChange={e => setItem(e.target.value || null)}>
+                  <option value="">เลือกชิ้นเพื่อปรับตำแหน่ง</option>
+                  {doc.items.map((piece, i) => <option key={piece.id} value={piece.id}>{i + 1} · {piece.key}</option>)}
+                </select>
+              </label>
+              {part && <>
+                <MoveControls move={(x, y) => patchPart({ x: Math.min(1, Math.max(0, part.x + x * .03)), y: Math.min(1, Math.max(0, part.y + y * .03)) })} />
+                <label className="block">หมุน<input className="block w-full" type="range" min={-Math.PI} max={Math.PI} step=".05" value={part.rot} onChange={e => patchPart({ rot: Number(e.target.value) })} /></label>
+                <label className="block">ขนาด<input className="block w-full" type="range" min=".3" max="4" step=".1" value={part.scale} onChange={e => patchPart({ scale: Number(e.target.value) })} /></label>
+                <button className="chip btn-danger" onClick={() => { update(d => ({ ...d, items: d.items.filter(piece => piece.id !== item) })); setItem(null); }}>ลบชิ้นนี้</button>
+              </>}
+            </div>}
             {step === 1 && tab === "layout" && (
               <>
                 <Title t="เลือกแบบ" d="เลือกรูปแบบตามจำนวนภาพที่อยากใส่" />
@@ -365,7 +387,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                 <Title t="รูป" d="แตะช่องบนแถบเพื่อเลือก กล้องจะนับ 3-2-1 แล้วถ่ายต่อจนครบทุกช่อง" />
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {doc.slots.map((s, i) => (
-                    <button key={i} onClick={() => setSlot(i)} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${i === activeSlot ? "border-pink-deep ring-2 ring-pink-deep" : "border-ink"} bg-white`}>
+                    <button key={i} aria-label={`ช่องรูปที่ ${i + 1}`} aria-pressed={activeSlot === i} onClick={() => setSlot(i)} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${i === activeSlot ? "border-pink-deep ring-2 ring-pink-deep" : "border-ink"} bg-white`}>
                       {s.photo ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={s.photo} alt="" className="h-full w-full object-cover" />
@@ -394,6 +416,9 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                         onChange={(e) => setLive({ ...docRef.current, slots: docRef.current.slots.map((s, i) => (i === activeSlot ? { ...s, zoom: Number(e.target.value) } : s)) })}
                       />
                     </label>
+                    <MoveControls move={(x, y) => update(d => ({ ...d, slots: d.slots.map((s, i) => i === activeSlot ? {
+                      ...s, panX: Math.max(-1, Math.min(1, s.panX + x * .1)), panY: Math.max(-1, Math.min(1, s.panY + y * .1)),
+                    } : s) }))} />
                     <div className="flex flex-wrap gap-2 text-sm">
                       <button className="chip" disabled={activeSlot === 0} onClick={() => update((d) => swapSlots(d, activeSlot, activeSlot - 1))}>← สลับ</button>
                       <button className="chip" disabled={activeSlot >= doc.slots.length - 1} onClick={() => update((d) => swapSlots(d, activeSlot, activeSlot + 1))}>สลับ →</button>
@@ -509,11 +534,13 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                   <input type="checkbox" className="h-5 w-5 accent-[#FF8A1F]" checked={doc.caption.date} onChange={(e) => update((d) => ({ ...d, caption: { ...d.caption, date: e.target.checked } }))} />
                   ประทับวันที่สีส้มแบบกล้องฟิล์ม
                 </label>
-                <button
-                  className="btn btn-ghost w-full"
+                <label className="block">ข้อความอิสระ ({freeText.length}/40)
+                  <input className="field" maxLength={40} value={freeText} onChange={e => setFreeText(e.target.value)} />
+                </label>
+                <button className="btn btn-ghost w-full" disabled={!freeText.trim()}
                   onClick={() => {
-                    const t = prompt("ข้อความที่จะวางบนแถบ (ลากย้ายได้)");
-                    if (!t?.trim()) return;
+                    const t = freeText.trim();
+                    setFreeText("");
                     const id = itemId();
                     update((d) => ({ ...d, items: [...d.items, { id, kind: "text", key: t.slice(0, 40), x: 0.5, y: 0.5, rot: -0.05, scale: 1, color: d.caption.color, font: d.caption.font }] }));
                     setItem(id);
@@ -537,8 +564,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             })} />}
 
             <div className="flex justify-between gap-3 pt-2">
-              <button className="btn btn-ghost whitespace-nowrap" onClick={() => setStep((s) => s - 1)}>← ย้อนกลับ</button>
-              {step < 3 && <button className="btn btn-primary" onClick={() => { setCamera(false); setTool({ kind: "select" }); setStep((s) => s + 1); }}>{step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"}{"\u00a0→"}</button>}
+              <button className="btn btn-ghost whitespace-nowrap" onClick={() => goStep(step - 1)}>← ย้อนกลับ</button>
+              {step < 3 && <button className="btn btn-primary" onClick={() => { setCamera(false); setTool({ kind: "select" }); goStep(step + 1); }}>{step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"}{"\u00a0→"}</button>}
             </div>
           </div>
         </aside>
@@ -598,7 +625,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
   doc: StripDoc; gift: GiftRow<StripDoc> | null; setGift: (g: GiftRow<StripDoc>) => void;
   persist: () => Promise<GiftRow<StripDoc>>; reset: () => void;
 }) {
-  const { when, setWhen, unlockField, busy, error, run, send } = useGiftSend(persist, setGift);
+  const { schedule: scheduleChoice, when, busy, error, run, send } = useGiftSend(persist, setGift);
   const pkg = usePackage(gift);
   const sent = gift?.status === "sent";
   const link = sent && gift ? giftUrl(gift.slug) : null;
@@ -623,7 +650,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
       {!sent && (
         <>
           <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={!hasPhoto} />
-          <GiftSchedule when={when} setWhen={setWhen} unlockField={unlockField} disabled={!!busy} />
+          <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />
           {!pkg.needsPayment && (
             <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy} onClick={send}>
               {busy === "send" ? "กำลังส่ง…" : !hasPhoto ? "ถ่ายหรือใส่รูปก่อนนะ" : when === "later" ? "สร้างลิงก์ตั้งเวลา" : `สร้างลิงก์ของขวัญ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
@@ -643,7 +670,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
         </div>
       )}
 
-      <Field label="เซฟเก็บไว้ / ลงโซเชียล">
+      <Field label="บันทึกเก็บไว้ / ลงโซเชียล">
         <div className="grid grid-cols-2 gap-2">
           <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("png")}>{busy === "png" ? "…" : "ไฟล์แถบรูป PNG"}</button>
           <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("story")}>{busy === "story" ? "…" : "ภาพลง IG Story"}</button>
@@ -784,7 +811,7 @@ function Swatches({ colors, value, onChange }: { colors: string[]; value: string
   return (
     <div className="flex flex-wrap gap-2.5">
       {colors.map((c) => (
-        <button key={c} aria-label={`สี ${c}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
+        <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
       ))}
     </div>
   );

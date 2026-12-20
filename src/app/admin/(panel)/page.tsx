@@ -55,7 +55,12 @@ export default async function AdminDashboard() {
                 style={{ height: `${Math.max(v ? 6 : 2, (v / maxRev) * 100)}%` }} />
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-xs text-ink-soft"><span>30 วันที่แล้ว</span><span>วันนี้</span></div>
+          <div className="mt-1 flex justify-between text-xs text-ink-soft"><span>29 วันที่แล้ว</span><span>วันนี้</span></div>
+          <details><summary className="cursor-pointer py-3">ดูยอดรายวันตามเวลาไทย</summary>
+            <table className="w-full"><thead><tr><th scope="col">วันที่</th><th scope="col">รายได้</th></tr></thead>
+              <tbody>{d.revenue30.map((v, i) => <tr key={i}><th scope="row">{new Date(d.asOf - (29 - i) * 86400000).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok" })}</th><td className="text-center">{baht(v)}</td></tr>)}</tbody>
+            </table>
+          </details>
         </Panel>
 
         <Panel title="ของขวัญตามประเภท" sub="ส่งในเดือนนี้" className="lg:col-span-2">
@@ -78,7 +83,7 @@ export default async function AdminDashboard() {
         <Panel title="ออเดอร์ล่าสุด" className="lg:col-span-3">
           {!orders.ok ? <p className="text-sm text-ink-soft">{orders.error}</p> : orders.data.length === 0 ? <p className="text-sm text-ink-soft">ยังไม่มีออเดอร์</p> : (
             <TableWrap min="min-w-[420px]">
-              <thead><tr><th className={th}>รายการ</th><th className={th}>สินค้า</th><th className={`${th} text-right`}>ยอด</th><th className={th}>สถานะ</th></tr></thead>
+              <thead><tr><th scope="col" className={th}>รายการ</th><th scope="col" className={th}>สินค้า</th><th scope="col" className={`${th} text-right`}>ยอด</th><th scope="col" className={th}>สถานะ</th></tr></thead>
               <tbody>
                 {orders.data.map((o) => (
                   <tr key={o.id}>

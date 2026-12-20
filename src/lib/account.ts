@@ -33,7 +33,9 @@ export function toAccount(user: User | null | undefined): Account | null {
     username: name || loginName || email?.split("@")[0] || "บัญชีของฉัน",
     loginName,
     guest: !!user.is_anonymous,
-    provider: typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email",
+    // LINE users are created by the server with a placeholder email, so Supabase records their provider as "email":
+    // the LINE id the server stored is what marks them
+    provider: user.app_metadata?.line_sub ? "line" : typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email",
   };
 }
 
@@ -57,7 +59,7 @@ const origin = () => location.origin;
 const authHeader = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** Tell the server which guest account this browser is about to leave, so its gifts can follow the user. */
-async function rememberGuest() {
+export async function rememberGuest() {
   const { data } = await supabase().auth.getSession();
   const s = data.session;
   if (!s?.user.is_anonymous) return;
@@ -105,15 +107,16 @@ export async function signInUsername(username: string, password: string) {
 }
 
 /** Creates the account on the server (no email, nothing to confirm), then signs in and brings the guest's gifts along. */
-export async function signUpUsername(username: string, password: string) {
+export async function signUpUsername(username: string, password: string, captcha?: string) {
   try {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: normalizeUsername(username), password }),
+      body: JSON.stringify({ username: normalizeUsername(username), password, captcha }),
     });
     if (res.status === 409) return { error: "ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่นนะ" };
     if (res.status === 429) return { error: "สมัครบ่อยเกินไป รอสักครู่แล้วลองใหม่" };
+    if (res.status === 403) return { error: "ยืนยันว่าไม่ใช่บอทไม่สำเร็จ ลองอีกครั้งนะ" };
     if (!res.ok) return { error: "สมัครไม่สำเร็จ ตรวจชื่อผู้ใช้และรหัสผ่านอีกครั้ง" };
   } catch {
     return { error: "เชื่อมต่อไม่ได้ ลองอีกครั้งนะ" };

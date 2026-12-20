@@ -61,7 +61,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
       if (error || !data) throw error;
       await shareOrDownload(data, `answer${answer.clip_path.endsWith(".mp4") ? ".mp4" : ".webm"}`);
     } catch {
-      setErr("เซฟคลิปไม่สำเร็จ");
+      setErr("บันทึกคลิปไม่สำเร็จ");
     } finally {
       setBusy(null);
     }
@@ -69,20 +69,23 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
   const remove = async () => {
     if (!answer.clip_path || !confirm("ลบคลิปนี้ทิ้งเลยไหม? กู้คืนไม่ได้")) return;
     setBusy("rm");
-    await supabase().storage.from("ask-clips").remove([answer.clip_path]);
-    await supabase().rpc("forget_clip", { p_gift: giftId });
-    setBusy(null);
-    setClip(null);
-    onClipGone();
+    setErr(null);
+    try {
+      const { data, error } = await supabase().rpc("remove_reaction_clip", { p_gift: giftId });
+      if (error || !data) throw new Error();
+      setClip(null);
+      onClipGone();
+    } catch {
+      setErr("ยืนยันการลบคลิปไม่ได้ โหลดหน้าใหม่เพื่อตรวจสอบอีกครั้ง");
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
     <div className="mt-3 space-y-2 rounded-2xl bg-pink/50 p-3">
       <p className="font-display text-lg font-bold">ตอบว่า “{doc.question.yes || "ใช่"}” แล้ว!</p>
       <div className="flex flex-wrap gap-1.5 text-xs">
-        <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">
-          {answer.no_attempts ? `พยายามกด “${doc.question.no || "ไม่"}” ${answer.no_attempts} ครั้ง` : `ไม่แตะปุ่ม “${doc.question.no || "ไม่"}” เลย`}
-        </span>
         <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">คิดอยู่ {secs < 60 ? `${secs} วินาที` : `${Math.floor(secs / 60)} นาที ${secs % 60} วินาที`}</span>
         {scores.length > 0 && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 font-semibold">ควิซตอบถูกครั้งแรก {right}/{scores.length}</span>}
       </div>
@@ -98,14 +101,14 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
             <button className="btn btn-primary w-full" disabled={!!busy} onClick={watch}>{busy === "watch" ? "กำลังเปิด…" : "ดูคลิป"}</button>
           )}
           <div className="flex flex-wrap gap-2">
-            <button className="chip text-sm" disabled={!!busy} onClick={download}>{busy === "save" ? "กำลังเซฟ…" : "เซฟลงเครื่อง"}</button>
-            <button className="chip text-sm" disabled={!!busy} onClick={remove}>ลบคลิป</button>
+            <button className="chip text-sm" disabled={!!busy} onClick={download}>{busy === "save" ? "กำลังบันทึก…" : "ดาวน์โหลด"}</button>
+            <button className="chip btn-danger text-sm" disabled={!!busy} onClick={remove}>ลบคลิป</button>
           </div>
-          {expiresAt && <p className="text-xs text-ink-soft">คลิปดูได้ถึง {formatThaiDate(expiresAt)} (พร้อมลิงก์) แล้วจะถูกลบ — เซฟเก็บไว้ก่อนได้</p>}
+          {expiresAt && <p className="text-xs text-ink-soft">คลิปดูได้ถึง {formatThaiDate(expiresAt)} (พร้อมลิงก์) แล้วจะถูกลบ — บันทึกเก็บไว้ก่อนได้</p>}
         </div>
       )}
       {answer.clip_path && expired && <p className="text-xs text-ink-soft">คลิปหมดอายุพร้อมลิงก์แล้ว</p>}
-      {err && <p className="text-sm text-pink-deep">{err}</p>}
+      {err && <p role="alert" className="text-sm text-ink">{err}</p>}
     </div>
   );
 }

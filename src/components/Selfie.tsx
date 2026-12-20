@@ -1,4 +1,5 @@
 "use client";
+import Modal from "@/components/Modal";
 
 import { useEffect, useRef, useState } from "react";
 import { shareOrDownload } from "@/lib/media";
@@ -89,7 +90,7 @@ export default function Selfie({ title, background, filename, hint, onClose, sce
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-ink">
+    <Modal title="ถ่ายรูป" close={onClose}><div className="fixed inset-0 z-50 flex flex-col bg-ink">
       <div className="flex items-center justify-between px-4 py-2 text-white">
         <b>{title}</b>
         <button className="btn btn-ghost bg-white text-ink" onClick={onClose}>✕ ปิด</button>
@@ -117,13 +118,13 @@ export default function Selfie({ title, background, filename, hint, onClose, sce
         {shot ? (
           <>
             <button className="btn btn-ghost bg-white text-ink" onClick={() => setShot(null)}>ถ่ายใหม่</button>
-            <button className="btn btn-primary" onClick={() => shareOrDownload(shot.blob, filename)}>เซฟ / แชร์</button>
+            <button className="btn btn-primary" onClick={() => shareOrDownload(shot.blob, filename)}>บันทึก / แชร์</button>
           </>
         ) : (
           <button className="h-16 w-16 rounded-full border-4 border-white bg-pink" aria-label="ถ่าย" onClick={capture} />
         )}
       </div>
       <p className="pb-3 text-center text-xs text-white/70">{hint}</p>
-    </div>
+    </div></Modal>
   );
 }

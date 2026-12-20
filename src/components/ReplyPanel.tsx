@@ -11,42 +11,57 @@ export default function ReplyPanel({ slug, senderName, onFloat }: { slug: string
   const [sentReply, setSentReply] = useState(false);
   const [sentEmoji, setSentEmoji] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const lastSent = useRef<string | null>(null);
-
-  const react = async (e: string) => {
-    onFloat?.(e);
-    setSentEmoji(e);
-    if (lastSent.current !== e) {
-      lastSent.current = e;
-      await supabase().rpc("reply_to_gift", { p_slug: slug, p_emoji: e, p_message: "" });
-    }
-  };
-
-  const reply = async () => {
-    if (!msg.trim()) return;
+  const lock = useRef(false);
+  const composing = useRef(false);
+  const [error, setError] = useState("");
+  const send = async (emoji = "") => {
+    if (lock.current || (!emoji && (sentReply || composing.current || !msg.trim()))) return;
+    lock.current = true;
     setBusy(true);
-    const { data } = await supabase().rpc("reply_to_gift", { p_slug: slug, p_emoji: "", p_message: msg });
-    setBusy(false);
-    if (data) setSentReply(true);
+    setError("");
+    try {
+      const { data, error } = await supabase().rpc("reply_to_gift", {
+        p_slug: slug, p_emoji: emoji, p_message: emoji ? "" : msg.trim(),
+      });
+      if (error || !data) {
+        setError(error ? "ส่งไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองใหม่" : "ส่งไม่ได้ ลิงก์อาจหมดอายุหรือมีคำตอบครบแล้ว");
+        return;
+      }
+      if (emoji) {
+        setSentEmoji(emoji);
+        onFloat?.(emoji);
+      } else setSentReply(true);
+    } catch {
+      setError("ยังยืนยันการส่งไม่ได้ ตรวจการเชื่อมต่ออีกครั้ง");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   };
 
   return (
     <div className="sticker bg-white p-4 text-center">
       <p className="text-sm text-ink-soft">กดส่งความรู้สึกกลับไปหา{senderName ? ` ${senderName}` : "ผู้ส่ง"}</p>
-      <div className="mt-2 flex justify-center gap-2">
+      <div className="mt-2 flex flex-wrap justify-center gap-2">
         {EMOJIS.map((e) => (
-          <button key={e} onClick={() => react(e)} className={`grid h-12 w-12 place-items-center rounded-full border-2 border-ink text-2xl transition active:scale-90 ${sentEmoji === e ? "bg-pink" : "bg-white"}`} aria-label={`ส่ง ${e}`}>
+          <button key={e} aria-pressed={sentEmoji === e} disabled={busy || sentEmoji === e} onClick={() => send(e)} className={`grid h-12 w-12 place-items-center rounded-full border-2 border-ink text-2xl transition active:scale-90 ${sentEmoji === e ? "bg-pink" : "bg-white"}`} aria-label={`ส่ง ${e}`}>
             {e}
           </button>
         ))}
       </div>
+      {error && <p role="alert" className="mt-3">{error}</p>}
+      <p role="status" className="sr-only">{busy ? "กำลังส่ง" : sentEmoji ? "ส่งความรู้สึกแล้ว" : ""}</p>
       {sentReply ? (
-        <p className="pop-in mt-4 font-bold">ส่งข้อความขอบคุณแล้ว</p>
+        <p role="status" className="pop-in mt-4 font-bold">ส่งข้อความขอบคุณแล้ว</p>
       ) : (
-        <div className="mt-4 flex gap-2">
-          <input className="field" maxLength={500} placeholder="เขียนขอบคุณกลับไป…" value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => e.key === "Enter" && reply()} />
-          <button className="btn btn-primary shrink-0" disabled={!msg.trim() || busy} onClick={reply}>ส่ง</button>
-        </div>
+        <form className="mt-4 flex items-end gap-2" onSubmit={event => { event.preventDefault(); void send(); }}>
+          <label className="min-w-0 flex-1 text-left text-sm">ข้อความขอบคุณ
+            <input className="field" maxLength={500} readOnly={busy} value={msg}
+              onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
+              onChange={e => setMsg(e.target.value)} />
+          </label>
+          <button className="btn btn-primary shrink-0" disabled={!msg.trim() || busy}>ส่ง</button>
+        </form>
       )}
     </div>
   );
