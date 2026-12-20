@@ -5,12 +5,13 @@ import Boundary from "../christmas/SceneBoundary";
 import Backdrop, { useResolvedScene } from "../Backdrop";
 import { glasses, letterColors } from "@/lib/jar";
 import { sceneBackground } from "@/lib/scenes";
-import type { JarStar } from "./JarScene";
+import type { JarStar, StarPositions } from "./JarScene";
 
 const Scene = dynamic(() => import("./JarScene"), { ssr: false });
 
 /** The 3D jar. Tap a star to open its letter, drag sideways to turn the jar. */
-export default function Jar({ stars, glass, lid, ribbon = 0, tag = "", scene = 0, selected, onPick }: {
+export default function Jar({ positions, stars, glass, lid, ribbon = 0, tag = "", scene = 0, selected, onPick }: {
+  positions?: StarPositions;
   stars: JarStar[];
   glass: number;
   lid: number;
@@ -83,7 +84,7 @@ export default function Jar({ stars, glass, lid, ribbon = 0, tag = "", scene = 0
       ) : (
         <div className="absolute inset-0 touch-pan-y">
           <Boundary lost={lost}>
-            <Scene stars={stars} glass={glass} lid={lid} ribbon={ribbon} dim={resolved === 2} selected={selected} onPick={onPick} angle={angle} active={active} reduced={reduced} lost={lost} />
+            <Scene positions={positions} stars={stars} glass={glass} lid={lid} ribbon={ribbon} dim={resolved === 2} selected={selected} onPick={onPick} angle={angle} active={active} reduced={reduced} lost={lost} />
           </Boundary>
         </div>
       )}
