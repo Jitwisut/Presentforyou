@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";

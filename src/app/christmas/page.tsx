@@ -1,6 +1,6 @@
 import ToolPage from "@/components/seo/ToolPage";
 import { metadataFor } from "@/lib/seo/site";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import ChristmasBuilder from "@/components/christmas/ChristmasBuilder";
 
 export const metadata = metadataFor("/christmas");

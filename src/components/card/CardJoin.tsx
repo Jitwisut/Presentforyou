@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { CARD_FONTS, PEN_COLORS, type Signature } from "@/lib/card";

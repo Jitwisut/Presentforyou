@@ -1,7 +1,7 @@
 "use client";
 
 import { PreviewMusic } from "../MediaFields";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import type { DollSceneHandle } from "./DollScene";

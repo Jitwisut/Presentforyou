@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import BoothPreview, { PRINT_MS } from "./BoothPreview";
 import { useEffect, useMemo, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";

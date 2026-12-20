@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
 import { GuideLinks, Plans, Trail } from "@/components/seo/Content";

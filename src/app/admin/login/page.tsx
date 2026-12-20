@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { redirect } from "next/navigation";
 import { LogoFull } from "@/components/Doodles";
 import LoginForm from "@/components/admin/LoginForm";

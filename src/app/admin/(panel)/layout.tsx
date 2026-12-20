@@ -1,4 +1,5 @@
-import Link from "next/link";
+import LogoutButton from "@/components/admin/LogoutButton";
+import Link from "@/components/FeedbackLink";
 import { LogoFull } from "@/components/Doodles";
 import AdminNav from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -15,7 +16,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
         <div className="flex shrink-0 items-center gap-3 text-sm">
           <span className="hidden min-w-0 truncate sm:block" title={admin.email}>{admin.email} · {admin.role === "owner" ? "เจ้าของ" : "ดูอย่างเดียว"}</span>
-          <form action={logout}><button type="submit" className="chip min-h-11 text-sm">ออกจากระบบ</button></form>
+          <form action={logout}><LogoutButton /></form>
         </div>
       </header>
       <div className="lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6">

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PASSWORD_MIN, checkCredentials, signInGoogle, signInLine, signInUsername, signUpUsername, useAccount } from "@/lib/account";
@@ -35,7 +35,14 @@ export default function LoginForm() {
   const [mode, setMode] = useState<Mode>(params.get("mode") === "signup" ? "signup" : "login");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<"credentials" | "google" | "line" | null>(null);
+  const busy = action !== null;
+
+  useEffect(() => {
+    const reset = () => setAction(null);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
   const [error, setError] = useState(ERRORS[params.get("error") ?? ""] ?? "");
   const [providers, setProviders] = useState<{ google: boolean; line: boolean } | null>(null);
 
@@ -62,24 +69,31 @@ export default function LoginForm() {
     setError("");
     const bad = checkCredentials(username, password);
     if (bad) return setError(bad);
-    setBusy(true);
+    setAction("credentials");
     try {
       const r = mode === "login" ? await signInUsername(username, password) : await signUpUsername(username, password);
       if (r.error) return setError(r.error);
       router.replace(next);
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ ลองอีกครั้งนะ");
     } finally {
-      setBusy(false);
+      setAction(null);
     }
   }
 
-  async function google() {
+  async function social(provider: "google" | "line") {
+    if (busy) return;
     setError("");
-    setBusy(true);
-    const r = await signInGoogle(next);
-    if (r.error) {
-      setError(r.error);
-      setBusy(false);
+    setAction(provider);
+    try {
+      if (provider === "line") return await signInLine(next);
+      const result = await signInGoogle(next);
+      if (!result.error) return;
+      setError(result.error);
+    } catch {
+      setError("เชื่อมต่อไม่สำเร็จ ลองอีกครั้งนะ");
     }
+    setAction(null);
   }
 
   if (signedIn)
@@ -102,11 +116,11 @@ export default function LoginForm() {
 
       {(
         <div className="space-y-2">
-          <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.google} onClick={google}>
-            <GoogleMark /> {verb}ด้วย Google
+          <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.google} aria-busy={action === "google"} onClick={() => social("google")}>
+            {action === "google" ? <><span className="spinner" aria-hidden />กำลังเปิด</> : <><GoogleMark /> {verb}ด้วย</>} Google
           </button>
-          <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.line} onClick={() => void signInLine(next)}>
-            <LineMark /> {verb}ด้วย LINE
+          <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.line} aria-busy={action === "line"} onClick={() => social("line")}>
+            {action === "line" ? <><span className="spinner" aria-hidden />กำลังเปิด</> : <><LineMark /> {verb}ด้วย</>} LINE
           </button>
           {providers && (!providers.google || !providers.line) && (
             <p className="text-center text-xs text-ink-soft">
@@ -145,16 +159,16 @@ export default function LoginForm() {
           {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">อย่างน้อย {PASSWORD_MIN} ตัวอักษร · จำไว้ให้ดี ลืมแล้วกู้คืนไม่ได้</span>}
         </label>
         {error && <p role="alert" className="text-sm font-bold">{error}</p>}
-        <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "สักครู่…" : mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
+        <button className="btn btn-primary w-full" aria-busy={action === "credentials"} disabled={busy}>
+          {action === "credentials" ? <><span className="spinner" aria-hidden />กำลัง{title}…</> : title}
         </button>
       </form>
 
       <div className="flex flex-wrap justify-center gap-2 text-sm">
         {mode === "login" ? (
-          <button type="button" className="min-h-11 underline" onClick={() => switchTo("signup")}>ยังไม่มีบัญชี? สมัครสมาชิก</button>
+          <button type="button" className="min-h-11 underline" disabled={busy} onClick={() => switchTo("signup")}>ยังไม่มีบัญชี? สมัครสมาชิก</button>
         ) : (
-          <button type="button" className="min-h-11 underline" onClick={() => switchTo("login")}>มีบัญชีแล้ว? เข้าสู่ระบบ</button>
+          <button type="button" className="min-h-11 underline" disabled={busy} onClick={() => switchTo("login")}>มีบัญชีแล้ว? เข้าสู่ระบบ</button>
         )}
       </div>
       <p className="text-center text-xs text-ink-soft">ไม่ต้องล็อกอินก็ส่งของขวัญได้ ล็อกอินเพื่อเก็บของขวัญไว้ดูข้ามเครื่อง</p>

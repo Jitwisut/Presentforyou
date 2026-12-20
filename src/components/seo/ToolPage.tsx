@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import { catalog, plansFor, type Tool } from "@/lib/seo/catalog";
 import { PACKAGES } from "@/lib/packages";
 import { Faq, GuideLinks, Trail } from "./Content";

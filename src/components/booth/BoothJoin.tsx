@@ -1,6 +1,6 @@
 "use client";
 // Friend side of a co-shoot: pick an empty slot, shoot (alone, or in sync with the room), drop the photo in.
-import Link from "next/link";
+import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { supabase, uploadMedia } from "@/lib/supabase";
