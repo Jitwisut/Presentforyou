@@ -95,3 +95,4 @@
   - ใส่ `NEXT_PUBLIC_LIFF_ID` ใน `.env.local` แล้ว แต่ยังไม่ได้ใส่ใน Vercel
   - เช็กในเครื่อง: ปุ่มการ์ดในการ์ดชี้ไป `https://liff.line.me/2013301297-4R7Nc7jK/g/<slug>` และหน้าส่งของขวัญมีปุ่มเขียว "ส่งการ์ดทาง LINE" (ไป `/line/share` ผ่าน liff.line.me) พร้อมปุ่ม "ส่งเป็นข้อความ LINE" สำรอง
   - LIFF ใช้กับ localhost ไม่ได้ ข้อ 1–2 ต้องทดสอบหลัง deploy ขึ้น www.presentmellow.com
+- 2026-12-21: commit `68e7908` บน branch `feat/greeting-card` และ push แล้ว ก่อน commit รัน `next build` + `eslint` ทั้งโปรเจกต์ผ่าน commit นี้รวมงานของเซสชันอื่นด้วย ยังไม่ได้ merge เข้า main จึงยังไม่ขึ้น www.presentmellow.com
