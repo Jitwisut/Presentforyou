@@ -40,6 +40,8 @@ export interface CardInput {
   openUrl: string;
   /** absolute https URL of a JPEG/PNG */
   heroUrl: string;
+  /** site origin: when given, the picture gets the animated sparkle + bouncing gift layers (public/line/fx-*.png) */
+  fxBase?: string;
   /** a gift that cannot be opened yet: when it unlocks (ISO) */
   unlockAt?: string | null;
 }
@@ -54,6 +56,35 @@ const bangkokTime = (iso: string) => {
 };
 
 const text = (t: string, extra: object = {}) => ({ type: "text", text: t, wrap: true, ...extra });
+
+/**
+ * The card picture. With `fxBase` it is a box: the still picture, a transparent APNG of twinkling sparkles over it
+ * and a small bouncing gift badge in the corner (both well under LINE's 300 KB limit for animated images; LINE
+ * shows the still frame where auto-play is off). Flex images are capped at 1024 px, hence the 1000×650 pictures.
+ */
+export function heroBlock(heroUrl: string, openUrl: string, label: string, fxBase?: string, aspectRatio = "20:13") {
+  const action = { type: "uri", label, uri: openUrl };
+  const still = { type: "image", url: heroUrl, size: "full", aspectRatio, aspectMode: "cover" };
+  if (!fxBase) return { ...still, action };
+  const fx = (name: string) => `${fxBase.replace(/\/$/, "")}/line/${name}`;
+  return {
+    type: "box",
+    layout: "vertical",
+    paddingAll: "0px",
+    action,
+    contents: [
+      still,
+      {
+        type: "box", layout: "vertical", position: "absolute", offsetTop: "0px", offsetStart: "0px", width: "100%", height: "100%",
+        contents: [{ type: "image", url: fx("fx-sparkle.png"), animated: true, size: "full", aspectRatio, aspectMode: "cover" }],
+      },
+      {
+        type: "box", layout: "vertical", position: "absolute", offsetBottom: "4px", offsetEnd: "6px", width: "76px", height: "76px",
+        contents: [{ type: "image", url: fx("fx-bounce.png"), animated: true, size: "full", aspectRatio: "1:1", aspectMode: "fit" }],
+      },
+    ],
+  };
+}
 
 export function buildGiftCard(input: CardInput) {
   const join = input.kind === "join";
@@ -87,14 +118,7 @@ export function buildGiftCard(input: CardInput) {
       contents: {
         type: "bubble",
         size: "mega",
-        hero: {
-          type: "image",
-          url: input.heroUrl,
-          size: "full",
-          aspectRatio: "20:13",
-          aspectMode: "cover",
-          action: { type: "uri", label: "เปิด", uri: input.openUrl },
-        },
+        hero: heroBlock(input.heroUrl, input.openUrl, "เปิด", input.fxBase),
         body: {
           type: "box",
           layout: "vertical",
@@ -119,5 +143,138 @@ export function buildGiftCard(input: CardInput) {
         },
       },
     },
+  };
+}
+
+/* ------------------------------------------------------------------ reply cards (recipient → sender) */
+
+export type ReplyKind = "opened" | "yes" | "blown" | "letters";
+export const REPLY_KINDS: ReplyKind[] = ["opened", "yes", "blown", "letters"];
+
+const GIFT_NAME: Record<string, string> = {
+  bouquet: "ช่อดอกไม้", cake: "เค้ก", crochet: "ตุ๊กตาถัก", photobooth: "แถบรูป", ask: "หนังสือเล่มเล็ก",
+  card: "การ์ดอวยพร", jar: "ขวดโหลจดหมาย", grow: "ต้นไม้", snowglobe: "ลูกแก้วหิมะ", christmas: "ต้นคริสต์มาส",
+};
+
+const REPLY_COPY: Record<ReplyKind, [title: string, line: (gift: string) => string]> = {
+  opened: ["เปิดของขวัญแล้ว 💌", (g) => `ขอบคุณสำหรับ${g}นะ`],
+  yes: ["ตอบ YES แล้ว 💖", () => "ตกลง! แล้วเจอกันนะ"],
+  blown: ["เป่าเทียนแล้ว 🎂", () => "อธิษฐานเรียบร้อย ขอบคุณสำหรับเค้กนะ"],
+  letters: ["เปิดจดหมายแล้ว ⭐", () => "อ่านจดหมายในขวดโหลแล้วนะ"],
+};
+
+export interface ReplyInput {
+  kind: ReplyKind;
+  type: string;
+  /** the recipient, who sends this card */
+  from?: string | null;
+  /** the original sender, who receives it */
+  to?: string | null;
+  /** the thank-you note the recipient wrote, if any */
+  message?: string | null;
+  /** up to 3 short lines: ticket date/place, letters read… */
+  details?: string[];
+  openUrl: string;
+  heroUrl: string;
+  fxBase?: string;
+}
+
+export function buildReplyCard(input: ReplyInput) {
+  const [title, line] = REPLY_COPY[input.kind] ?? REPLY_COPY.opened;
+  const from = clean(input.from);
+  const to = clean(input.to);
+  const message = clean(input.message, 200);
+  const details = (input.details ?? []).map((d) => clean(d, 80)).filter(Boolean).slice(0, 3);
+
+  const body: object[] = [
+    text("presentmellow", { size: "xs", color: PINK_DEEP, weight: "bold" }),
+    text(title, { size: "xl", color: INK, weight: "bold" }),
+  ];
+  if (to) body.push(text(`ถึง ${to}`, { size: "sm", color: INK, weight: "bold" }));
+  if (from) body.push(text(`จาก ${from}`, { size: "sm", color: INK_SOFT }));
+  body.push(text(line(GIFT_NAME[input.type] ?? "ของขวัญ"), { size: "sm", color: INK_SOFT, margin: "md" }));
+  if (details.length) {
+    body.push({
+      type: "box",
+      layout: "vertical",
+      spacing: "xs",
+      margin: "md",
+      paddingAll: "12px",
+      cornerRadius: "12px",
+      backgroundColor: "#ffffff",
+      borderColor: "#e7deff",
+      borderWidth: "2px",
+      contents: details.map((d) => text(d, { size: "sm", color: INK })),
+    });
+  }
+  if (message) {
+    body.push({
+      type: "box",
+      layout: "vertical",
+      margin: "md",
+      paddingAll: "12px",
+      cornerRadius: "12px",
+      backgroundColor: "#ffd9e2",
+      contents: [text(`“${message}”`, { size: "sm", color: INK })],
+    });
+  }
+
+  const altText = clean(`${title}${from ? ` — ${from}` : ""}${message ? `: ${message}` : ""}`, 380);
+  return {
+    title,
+    message: {
+      type: "flex",
+      altText,
+      contents: {
+        type: "bubble",
+        size: "mega",
+        hero: heroBlock(input.heroUrl, input.openUrl, "ดูของขวัญ", input.fxBase),
+        body: { type: "box", layout: "vertical", spacing: "sm", paddingAll: "20px", backgroundColor: PAPER, contents: body },
+        footer: {
+          type: "box",
+          layout: "vertical",
+          paddingAll: "16px",
+          paddingTop: "0px",
+          backgroundColor: PAPER,
+          contents: [{ type: "button", style: "primary", color: INK, height: "md", action: { type: "uri", label: "ดูของขวัญอีกครั้ง 🎁", uri: input.openUrl } }],
+        },
+      },
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ photobooth: strip picture / swipeable photos */
+
+type GiftCardMessage = ReturnType<typeof buildGiftCard>["message"];
+
+/** The whole strip as a picture in the chat, followed by the gift card (picker allows up to 5 messages). */
+export function buildStripMessages(card: GiftCardMessage, strip: string, preview: string): object[] {
+  return [{ type: "image", originalContentUrl: strip, previewImageUrl: preview }, card];
+}
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+
+/** One swipeable message: the gift card first, then one bubble per photo (a carousel holds at most 12 bubbles). */
+export function buildPhotoCarousel(card: GiftCardMessage, photos: { url: string; w: number; h: number }[], openUrl: string, sender?: string | null) {
+  const shots = photos.slice(0, 11);
+  const bubbles = shots.map((p, i) => {
+    const g = gcd(p.w, p.h) || 1;
+    // Flex allows a height of at most 3× the width
+    const ratio = p.h > p.w * 3 ? "1:3" : `${p.w / g}:${p.h / g}`;
+    return {
+      type: "bubble",
+      size: "mega",
+      hero: { type: "image", url: p.url, size: "full", aspectRatio: ratio, aspectMode: "cover", action: { type: "uri", label: "เปิด", uri: openUrl } },
+      body: {
+        type: "box", layout: "vertical", paddingAll: "12px", backgroundColor: PAPER,
+        contents: [text(`📸 ${i + 1}/${shots.length}`, { size: "xs", color: INK_SOFT, align: "center" })],
+      },
+    };
+  });
+  const from = clean(sender);
+  return {
+    type: "flex",
+    altText: clean(`📸 รูปจากโฟโต้บูธ${from ? ` จาก ${from}` : ""} — เลื่อนดูได้เลย`, 380),
+    contents: { type: "carousel", contents: [card.contents, ...bubbles] },
   };
 }

@@ -5,14 +5,15 @@ export const metadata: Metadata = { title: "ส่งการ์ดทาง LI
 
 const pick = (v: string | string[] | undefined) => (typeof v === "string" && /^[\w-]{4,80}$/.test(v) ? v : null);
 
-/** Opened through https://liff.line.me/<LIFF_ID>/line/share?g=<slug> (or ?j=<invite token>) from a browser outside LINE. */
+/** Opened through https://liff.line.me/<LIFF_ID>/line/share?g=<slug> (or ?j=<invite token>; photobooth also &as=strip|photos) from a browser outside LINE. */
 export default async function Page({ searchParams }: PageProps<"/line/share">) {
   const q = await searchParams;
   const g = pick(q.g);
   const j = pick(q.j);
+  const as = q.as === "strip" || q.as === "photos" ? q.as : undefined;
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-5 px-4 py-10">
-      <LineShare target={g ? { g } : j ? { j } : null} />
+      <LineShare target={g ? { g, ...(as && { as }) } : j ? { j } : null} />
     </main>
   );
 }

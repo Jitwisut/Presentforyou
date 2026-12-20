@@ -23,6 +23,7 @@ import { settleMedia } from "@/lib/mediaBusy";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
+import LineBoothButtons from "../line/LineBoothButtons";
 import { resizeImage, shareOrDownload } from "@/lib/media";
 
 const Camera = dynamic(() => import("./Camera"), { ssr: false });
@@ -662,6 +663,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
       {sent && link && gift && (
         <div className="sticker pop-in space-y-3 bg-white p-4 text-center">
           <GiftShare link={link} text="ถ่ายรูปไว้ให้นะ" lineText="ถ่ายรูปไว้ให้นะ" />
+          <LineBoothButtons slug={gift.slug} doc={() => mergeShots(doc, [])} locked={!!gift.unlock_at && new Date(gift.unlock_at) > new Date()} />
           {gift.unlock_at && new Date(gift.unlock_at) > new Date() && <p className="text-sm">เปิดได้ตั้งแต่ <b>{new Date(gift.unlock_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</b></p>}
           {gift.expires_at && <p className="text-xs text-ink-soft">ลิงก์เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
           <p className="text-xs text-ink-soft">แก้ไขได้จนกว่าผู้รับจะเปิด · ดูการตอบกลับที่ <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>

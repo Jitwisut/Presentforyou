@@ -142,7 +142,13 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
         </dialog>
       )}
 
-      {slug && read.size > 0 && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {slug && read.size > 0 && (
+        <ReplyPanel
+          slug={slug}
+          senderName={doc.from || null}
+          moment={{ kind: "letters", details: [`อ่านแล้ว ${read.size} จาก ${letters.length} ใบ`, ...letters.filter((l) => read.has(l.id) && l.label.trim()).slice(0, 2).map((l) => `⭐ เปิดเมื่อ${l.label.trim()}`)] }}
+        />
+      )}
     </main>
   );
 }

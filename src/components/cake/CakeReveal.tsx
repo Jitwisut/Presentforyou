@@ -286,7 +286,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
 
         {(stage === "blown" || served) && (
           <>
-            {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} />}
+            {slug && !preview && <ReplyPanel slug={slug} senderName={senderName} onFloat={floaters.add} moment={{ kind: "blown" }} />}
             {preview && <p className="sticker-sm bg-butter p-3 text-sm">ผู้รับจะตอบกลับด้วยอีโมจิหรือข้อความตรงนี้ และคุณจะเห็นที่ “ของขวัญของฉัน”</p>}
             {doc.media.voice && (
               <div className="sticker-sm bg-white p-3">

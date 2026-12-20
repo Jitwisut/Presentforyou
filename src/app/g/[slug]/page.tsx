@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { peekGift } from "@/lib/supabase-server";
 import GiftView from "@/components/GiftView";
 import { heroPath } from "@/lib/lineFlex";
+import { giftCoverUrl } from "@/lib/lineCoverServer";
 import { href } from "@/lib/seo/site";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/g/[slug]">): Prom
     title: `${peek?.type === "card" ? "มีการ์ดอวยพรมาส่ง" : peek?.type === "grow" ? "มีต้นไม้ให้ช่วยกันดูแล" : peek?.type === "jar" ? "มีขวดโหลจดหมายมาส่ง" : peek?.type === "snowglobe" ? "มีลูกแก้วหิมะมาส่ง" : peek?.type === "christmas" ? "มีต้นคริสต์มาสมาส่ง" : peek?.type === "cake" ? "มีเค้กมาส่ง" : peek?.type === "photobooth" ? "มีแถบรูปมาให้" : peek?.type === "crochet" ? "มีตุ๊กตาถักมาให้" : peek?.type === "ask" ? "มีหนังสือเล่มเล็กมาให้" : "มีของขวัญมาให้"} ${to}${from}`.trim(),
     description: "แตะเพื่อเปิดของขวัญ — presentmellow",
     // the same picture as the LINE card, so a plain link pasted into a chat previews nicely too
-    openGraph: { images: [{ url: href(heroPath(peek?.type ?? "")), width: 1040, height: 680 }] },
+    openGraph: { images: [{ url: (peek && (await giftCoverUrl(slug))) || href(heroPath(peek?.type ?? "")), width: 1000, height: 650 }] },
     robots: { index: false },
   };
 }

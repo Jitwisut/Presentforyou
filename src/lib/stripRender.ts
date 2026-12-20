@@ -433,3 +433,16 @@ export async function readyDoc(doc: StripDoc) {
   ]);
   await preloadDoc(doc);
 }
+
+/**
+ * One slot's photo on its own (crop, zoom/pan and filter as in the strip, but upright and without frame or shape),
+ * at most `max` px on its longer side. Null for an empty slot. Call after readyDoc(doc).
+ */
+export function renderSlotPhoto(doc: StripDoc, i: number, max = 1000): HTMLCanvasElement | null {
+  const def = LAYOUT_BY_ID[doc.layout].slots[i];
+  const st = doc.slots[i];
+  const img = st?.photo ? decoded.get(st.photo) : undefined;
+  if (!def || !st?.photo || !img) return null;
+  const s = max / Math.max(def.w, def.h);
+  return slotCanvas(img, st.photo, def.w * s, def.h * s, st.zoom, st.panX, st.panY, doc.filter);
+}
