@@ -66,6 +66,7 @@ export function GuideLinks() {
       <Link href="/gifts">เลือกของขวัญตามโอกาส</Link>
       <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
       <Link href="/about">เกี่ยวกับ presentmellow</Link>
+      <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
       <Link href="/privacy">ดูแลข้อมูลและลิงก์ส่วนตัว</Link>
     </nav>
   );

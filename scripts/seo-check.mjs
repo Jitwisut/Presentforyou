@@ -18,7 +18,7 @@ for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "P
 }
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 20);
+assert.equal(routes.length, 22);
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
@@ -76,12 +76,17 @@ for (const url of routes) {
   }
   const app = graph.find(e => e["@type"] === "WebApplication");
   if (app) {
-    assert.deepEqual(app.offers.map(o => o.price), path === "/snowglobe" ? [39, 59] : [0, 39, 59]);
+    assert.deepEqual(app.offers.map(o => o.price), ["/snowglobe", "/grow"].includes(path) ? [39, 59] : [0, 39, 59]);
     assert.match((await get(path + "?edit=test")).headers.get("x-robots-tag") ?? "", /noindex/);
     editors++;
   }
 }
-assert.equal(editors, 9);
+assert.equal(editors, 10);
+const terms = origin + "/terms";
+assert.ok(links.get(origin + "/").includes(terms));
+assert.ok(links.get(origin + "/privacy").includes(terms));
+assert.ok(links.get(terms).includes(origin + "/privacy"));
+assert.equal((await get("/terms/", 308)).headers.get("location"), "/terms");
 const reachable = new Set([origin + "/"]);
 for (const url of reachable) {
   for (const target of links.get(url) ?? []) {
