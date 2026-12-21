@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import SceneLoading from "@/components/three/SceneLoading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Boundary from "../christmas/SceneBoundary";
 import Backdrop, { useResolvedScene } from "../Backdrop";
@@ -7,7 +8,10 @@ import { glasses, letterColors } from "@/lib/jar";
 import { sceneBackground } from "@/lib/scenes";
 import type { JarStar, StarPositions } from "./JarScene";
 
-const Scene = dynamic(() => import("./JarScene"), { ssr: false });
+const Scene = dynamic(() => import("./JarScene"), {
+  ssr: false,
+  loading: () => <SceneLoading label="กำลังเตรียมขวดโหล…" />,
+});
 
 /** The 3D jar. Tap a star to open its letter, drag sideways to turn the jar. */
 export default function Jar({ positions, stars, glass, lid, ribbon = 0, tag = "", scene = 0, selected, onPick }: {

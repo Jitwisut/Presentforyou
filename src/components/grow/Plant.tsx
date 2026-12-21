@@ -1,12 +1,16 @@
 "use client";
 import dynamic from "next/dynamic";
+import SceneLoading from "@/components/three/SceneLoading";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import Boundary from "../christmas/SceneBoundary";
 import Backdrop, { useResolvedScene } from "../Backdrop";
 import { pots, species } from "@/lib/grow";
 import { sceneBackground } from "@/lib/scenes";
 
-const Scene = dynamic(() => import("./PlantScene"), { ssr: false });
+const Scene = dynamic(() => import("./PlantScene"), {
+  ssr: false,
+  loading: () => <SceneLoading label="กำลังปลูกต้นไม้…" />,
+});
 
 /** The 3D plant. Drag sideways to turn the pot; `burst` is set to 1 to play the watering drops. */
 export default function Plant({ capture, species: sp, pot, stage, burst, scene = 0, decor = 0 }: {

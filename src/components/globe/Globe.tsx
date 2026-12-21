@@ -1,12 +1,16 @@
 "use client";
 import Boundary from "../christmas/SceneBoundary";
+import SceneLoading from "@/components/three/SceneLoading";
 import { Decals, type Editor } from "../christmas/Decor";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
 import { skies, type GlobeDoc } from "@/lib/globe";
 import css from "./globe.module.css";
-const Scene = dynamic(() => import("./Scene"), { ssr: false });
+const Scene = dynamic(() => import("./Scene"), {
+  ssr: false,
+  loading: () => <SceneLoading label="กำลังเป่าลูกแก้ว…" />,
+});
 export default function Globe({
   doc,
   onShake,

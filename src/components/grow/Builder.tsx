@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import PaidOnlyNotice from "@/components/PaidOnlyNotice";
 import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { PACKAGES, minimumPackage } from "@/lib/packages";
@@ -79,6 +80,7 @@ export default function Builder({ editId }: { editId: string | null }) {
         <p className="mb-5 mt-2 text-center text-sm">
           {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
         </p>
+        <PaidOnlyNotice unlocked={!!paid} what="ต้นไม้" />
         <div className="grid items-start gap-5 md:grid-cols-2">
           <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
             <Plant species={doc.species} pot={doc.pot} stage={shownStage} burst={burst} scene={doc.scene} decor={decorOf(grownOfStage(shownStage))} />

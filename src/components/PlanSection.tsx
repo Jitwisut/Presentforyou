@@ -8,9 +8,9 @@ import { useFreeMode } from "@/lib/siteFlags";
 
 let enabledCache: boolean | null = null;
 
-/** Whether PromptPay checkout is open (the admin can switch it off). */
-export function usePaymentsEnabled() {
-  const [enabled, setEnabled] = useState(enabledCache ?? false);
+/** Whether PromptPay checkout is open (the admin can switch it off): null until known. */
+export function usePaymentsState() {
+  const [enabled, setEnabled] = useState<boolean | null>(enabledCache);
   useEffect(() => {
     if (enabledCache !== null) return;
     let alive = true;
@@ -27,6 +27,9 @@ export function usePaymentsEnabled() {
   }, []);
   return enabled;
 }
+
+/** Whether PromptPay checkout is open; false until known. */
+export const usePaymentsEnabled = () => usePaymentsState() ?? false;
 
 /**
  * Package choice for a send step. `minimum` = the lowest package that can be sent (the snow globe needs Lover).

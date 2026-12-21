@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import PaidOnlyNotice from "@/components/PaidOnlyNotice";
 import { Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
 import Header from "../Header";
@@ -80,6 +81,7 @@ export default function Builder({ editId }: { editId: string | null }) {
         <p className="mb-5 mt-2 text-center text-sm">
           {paid ? `${unlockedWord(paidPackage(gift))} · ${paidPackage(gift)!.name} · ผู้รับเปิดได้ ${paidPackage(gift)!.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
         </p>
+        <PaidOnlyNotice unlocked={paid} what="ลูกแก้วหิมะ" />
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
           <div
             className={`${studio.globe} ${decorating ? studio.editing : ""} mx-auto w-full md:sticky md:top-4 md:max-w-full ${decorating ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}

@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import SceneLoading from "@/components/three/SceneLoading";
 import { useCallback, useState, useRef } from "react";
 import { lights } from "@/lib/ornaments";
 import { project } from "./orbit";
@@ -9,7 +10,10 @@ import { Decals, type Editor } from "./Decor";
 import { colors, newTree, spots, themes, type TreeDoc } from "@/lib/christmas";
 import styles from "./tree.module.css";
 
-const TreeScene = dynamic(() => import("./TreeScene"), { ssr: false });
+const TreeScene = dynamic(() => import("./TreeScene"), {
+  ssr: false,
+  loading: () => <SceneLoading label="กำลังตั้งต้นคริสต์มาส…" />,
+});
 type Props = {
   editor?: Editor;
   doc?: TreeDoc;

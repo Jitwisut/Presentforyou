@@ -14,9 +14,9 @@ function loadFreeMode() {
   return request;
 }
 
-/** Whether the admin's free mode is on (Lover and Forever for 0 baht). False until known and on any error. */
-export function useFreeMode() {
-  const [free, setFree] = useState(known ?? false);
+/** Free mode (Lover and Forever for 0 baht): null until known, false on any error. */
+export function useFreeModeState() {
+  const [free, setFree] = useState<boolean | null>(known);
   useEffect(() => {
     let alive = true;
     loadFreeMode().then((v) => alive && setFree(v));
@@ -26,3 +26,6 @@ export function useFreeMode() {
   }, []);
   return free;
 }
+
+/** Whether the admin's free mode is on. False until known and on any error. */
+export const useFreeMode = () => useFreeModeState() ?? false;
