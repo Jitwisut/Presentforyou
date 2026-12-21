@@ -12,7 +12,7 @@ import { giftUrl } from "@/lib/gifts";
 import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
-import { paidPackage } from "@/lib/packages";
+import { paidPackage, unlockedWord } from "@/lib/packages";
 import { GROW_NEED, MESSAGE_MAX, NAME_MAX, decorOf, grownOfStage, newGrow, normalizeGrow, pots, species, type GrowDoc } from "@/lib/grow";
 
 export default function Builder({ editId }: { editId: string | null }) {
@@ -77,7 +77,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h2 className="text-center font-display text-3xl font-bold">ต้นไม้ที่โตทุกวัน</h2>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? `ชำระแล้ว · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
+          {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
         </p>
         <div className="grid items-start gap-5 md:grid-cols-2">
           <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">

@@ -75,7 +75,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
           {offer.pair && <Image src="/dolls/bunny.webp" width={144} height={144} alt="กระต่าย" unoptimized />}
         </div>
         <p>{ANIMAL_BY_ID[offer.animal].feature}</p>
-        {paid || gift?.status === "sent" ? <p>{gift?.status === "sent" ? "ส่งของขวัญชิ้นนี้ไปแล้ว" : "ของขวัญชิ้นนี้เลือกแพ็กไปแล้ว ตัวพิเศษอยู่ในแพ็ก Forever"} สร้างของขวัญชิ้นใหม่เพื่อเลือกแพ็ก Forever</p> : paidPackage(gift) ? <p>ของขวัญชิ้นนี้ชำระแพ็ก {paidPackage(gift)!.name} แล้ว ตัวพิเศษและตุ๊กตาคู่อยู่ในแพ็ก Forever สร้างของขวัญชิ้นใหม่เพื่อเลือกแพ็ก Forever</p> : <>
+        {paid || gift?.status === "sent" ? <p>{gift?.status === "sent" ? "ส่งของขวัญชิ้นนี้ไปแล้ว" : "ของขวัญชิ้นนี้เลือกแพ็กไปแล้ว ตัวพิเศษอยู่ในแพ็ก Forever"} สร้างของขวัญชิ้นใหม่เพื่อเลือกแพ็ก Forever</p> : paidPackage(gift) ? <p>ของขวัญชิ้นนี้ได้แพ็ก {paidPackage(gift)!.name} แล้ว ตัวพิเศษและตุ๊กตาคู่อยู่ในแพ็ก Forever สร้างของขวัญชิ้นใหม่เพื่อเลือกแพ็ก Forever</p> : <>
           <p className="font-bold">Forever · {PACKAGES.forever.price} บาท · ลิงก์เปิดได้ {PACKAGES.forever.duration}</p>
           <p className="text-sm">{offer.pair ? "เลือกได้ 2 ตัว จับคู่ตัวพิเศษได้ทั้งคู่" : "เลือกตัวพิเศษได้"} จากทั้งหมด 30 ตัว เปลี่ยนตัวได้ระหว่างแต่ง</p>
           <p className="text-xs">ราคาต่อของขวัญหนึ่งชิ้น ผู้รับเปิดฟรี อายุลิงก์เริ่มนับจากเวลาเปิดที่ตั้งไว้ เลือกแพ็กก่อนจ่าย เปลี่ยนแพ็กภายหลังไม่ได้</p>

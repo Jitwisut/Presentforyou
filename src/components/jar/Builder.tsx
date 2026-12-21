@@ -12,7 +12,7 @@ import { giftUrl } from "@/lib/gifts";
 import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
-import { paidPackage } from "@/lib/packages";
+import { paidPackage, unlockedWord } from "@/lib/packages";
 import {
   JAR_MAX, LABEL_MAX, PACKAGE_MS, TEXT_MAX, TIER_MS, TAG_MAX, glasses, letterColorNames, letterColors, letterReady, lids, moods, ribbons,
   newJar, newLetter, normalizeJar, untilText, type JarDoc, type Letter,
@@ -112,7 +112,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h2 className="text-center font-display text-3xl font-bold">ขวดโหล &ldquo;เปิดเมื่อ…&rdquo;</h2>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? `ชำระแล้ว · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : "แต่งฟรี · ส่งฟรีแบบ Starter (ลิงก์เปิดได้ 1 ชั่วโมง) หรืออัปเกรดให้ลิงก์อยู่นานขึ้น"}
+          {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : "แต่งฟรี · ส่งฟรีแบบ Starter (ลิงก์เปิดได้ 1 ชั่วโมง) หรืออัปเกรดให้ลิงก์อยู่นานขึ้น"}
         </p>
         <div className="grid items-start gap-5 md:grid-cols-2">
           <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">

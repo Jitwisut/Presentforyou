@@ -1,21 +1,26 @@
 import { Badge, ErrorPanel, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
+import FreeModeSettings from "@/components/admin/FreeModeSettings";
 import { requireAdmin } from "@/lib/adminAuth";
-import { loadAdmins, loadAudit } from "@/lib/adminData";
+import { loadAdmins, loadAudit, loadFreeMode } from "@/lib/adminData";
 import { fmtTime } from "@/lib/adminLabels";
 
 const ACTION_TH: Record<string, string> = {
   "payment_account.add": "เพิ่มบัญชีรับเงิน", "payment_account.primary": "เปลี่ยนบัญชีหลัก", "payment_account.active": "เปิด/ปิดบัญชี",
-  "payment_account.remove": "ลบบัญชีรับเงิน", "payments.enabled": "เปิด/ปิดรับชำระเงิน",
+  "payment_account.remove": "ลบบัญชีรับเงิน", "payments.enabled": "เปิด/ปิดรับชำระเงิน", "free_mode.enabled": "เปิด/ปิดโหมดส่งฟรี",
   "showcase.hide": "ซ่อนเค้กในตู้โชว์", "showcase.unhide": "คืนการแสดงเค้ก", "showcase.clear_reports": "ล้างรายงาน",
 };
 
 export default async function Page() {
-  await requireAdmin({ page: true });
-  const [admins, audit] = await Promise.all([loadAdmins(), loadAudit(30)]);
+  const admin = await requireAdmin({ page: true });
+  const [admins, audit, free] = await Promise.all([loadAdmins(), loadAudit(30), loadFreeMode()]);
   return (
     <>
-      <PageTitle title="ผู้ดูแลและบันทึกการใช้งาน" sub="ใครเข้าแผงนี้ได้ และสิ่งที่ถูกเปลี่ยนล่าสุด" />
+      <PageTitle title="ตั้งค่า" sub="โปรโมชัน ใครเข้าแผงนี้ได้ และสิ่งที่ถูกเปลี่ยนล่าสุด" />
       <div className="space-y-5">
+        <Panel title="โปรโมชัน" sub="เปิดให้ส่งแพ็กเกจเสียเงินได้ฟรีชั่วคราว">
+          {!free.ok ? <ErrorPanel message={free.error} /> : <FreeModeSettings enabled={free.data} canEdit={admin.role === "owner"} />}
+        </Panel>
+
         <Panel title="ผู้ดูแลระบบ" sub="เจ้าของแก้ค่าได้ · ดูอย่างเดียวเห็นข้อมูลแต่แก้ไม่ได้">
           {!admins.ok ? <ErrorPanel message={admins.error} /> : (
             <ul className="divide-y divide-ink/15">

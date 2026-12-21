@@ -27,8 +27,8 @@ async function request(body: FormData | { plan: ReturnType<typeof orderPlan>; gi
   return result;
 }
 
-export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setGift, run, busy }: {
-  plan: PaidPackage; enabled: boolean; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
+export default function GiftCheckout<P>({ plan, enabled, free = false, disabled, persist, setGift, run, busy }: {
+  plan: PaidPackage; enabled: boolean; free?: boolean; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
   run: (label: string, action: () => Promise<void>) => Promise<void>; busy: string | null;
 }) {
   const [order, setOrder] = useState<(Order & { giftId: string }) | null>(null);
@@ -51,6 +51,26 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
     setOrder({ ...result, giftId: row.id });
   });
 
+  // Free mode: the server unlocks the package directly, no QR or slip.
+  const unlockFree = () => run("order", async () => {
+    const row = await persist();
+    if (row.status !== "draft") return;
+    const { data } = await supabase().auth.getSession();
+    if (!data.session) throw new Error("เปิดร่างในเบราว์เซอร์เดิมเพื่อรับแพ็กฟรี");
+    const response = await fetch("/api/free-upgrade", {
+      method: "POST", signal: AbortSignal.timeout(30000),
+      headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ giftId: row.id, plan }),
+    });
+    const result = await response.json().catch(() => ({}));
+    const { data: current } = await supabase().from("gifts").select("*").eq("id", row.id).single();
+    if (current && current.package !== "starter") {
+      setGift(current as GiftRow<P>);
+      return;
+    }
+    throw new Error(result.error || "รับแพ็กฟรีไม่สำเร็จ ลองใหม่อีกครั้ง");
+  });
+
   const verify = (refresh = false) => run("verify", async () => {
     if (!order) return;
     setMessage("");
@@ -71,6 +91,14 @@ export default function GiftCheckout<P>({ plan, enabled, disabled, persist, setG
       setMessage(e instanceof Error && /[ก-๙]/.test(e.message) ? e.message : "ตรวจสถานะไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     }
   });
+
+  if (free) {
+    return (
+      <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void unlockFree(); }}>
+        {busy === "order" ? "กำลังปลดล็อก…" : `รับแพ็ก ${product.name} ฟรี`}
+      </button>
+    );
+  }
 
   return (
     <>

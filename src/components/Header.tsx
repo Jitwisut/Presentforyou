@@ -46,7 +46,7 @@ function AccountButton() {
       href={member ? "/account" : "/login"}
       aria-label={member ? `บัญชีของ ${account.username}` : "เข้าสู่ระบบ"}
       title={member ? account.username : "เข้าสู่ระบบ"}
-      className={`grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink font-bold ${member ? "bg-pink-deep" : "bg-white hover:bg-lilac"}`}
+      className={`grid size-11 shrink-0 place-items-center justify-center rounded-full border-2 border-ink font-bold ${member ? "bg-pink-deep" : "bg-white hover:bg-lilac"}`}
     >
       {member ? (
         <span aria-hidden>{Array.from(account.username)[0]?.toUpperCase()}</span>
@@ -164,7 +164,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
       <header className={`mx-auto flex w-full items-center justify-between gap-3 py-2 ${container}`}>
         <Brand compact />
         <nav className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
-          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-11 place-items-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
+          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
             <span className="min-[23rem]:hidden"><GiftIcon /></span>
             <span className="hidden min-[23rem]:inline">ของขวัญของฉัน</span>
             <Badge n={unread} />
@@ -237,7 +237,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
           {/* mobile: my gifts + hamburger */}
           <div className="flex shrink-0 items-center gap-1.5 @min-[60rem]:hidden">
             <AccountButton />
-            <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-11 place-items-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
+            <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
               <GiftIcon />
               <Badge n={unread} />
             </Link>
