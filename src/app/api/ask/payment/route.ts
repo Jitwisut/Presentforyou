@@ -31,7 +31,10 @@ export async function GET(req: Request) {
     if (error) return fail("โหลดรายการไม่ได้", 503);
     return reply({ order: data });
   }
-  return reply({ enabled: !!(await livePaymentConfig()) });
+  // Every builder asks this on load: cache it at Vercel's edge only (browsers re-ask), so an admin change lands within a minute.
+  return Response.json({ enabled: !!(await livePaymentConfig()) }, {
+    headers: { "Cache-Control": "no-store", "CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" },
+  });
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
