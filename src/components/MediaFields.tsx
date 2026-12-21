@@ -129,6 +129,7 @@ export function VoiceRecorder({ value, onChange }: { value: string | null; onCha
 
   return (
     <Group title="ข้อความเสียง (สูงสุด 1 นาที)">
+      <p className="mb-2 text-xs text-ink-soft">เมื่อหยุดอัด ระบบจะอัปโหลดเสียงทันที ผู้ที่มีลิงก์ไฟล์จะฟังได้</p>
       <div className="flex flex-wrap items-center gap-3">
         <button className={`btn ${recording ? "bg-pink-deep text-ink" : "btn-ghost"}`} onClick={toggle} disabled={uploading}>
           {recording ? "● หยุดอัด" : value ? "อัดใหม่" : "อัดเสียง"}

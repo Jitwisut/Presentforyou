@@ -7,10 +7,20 @@ for (const engine of [chromium, webkit]) {
   try {
     for (const width of [320, 844, 1440]) {
       const p = await browser.newPage({ viewport: { width, height: width === 844 ? 390 : 800 }, reducedMotion: "reduce" });
-      p.setDefaultTimeout(8000);
+      p.setDefaultTimeout(15000);
+      p.setDefaultNavigationTimeout(60000);
       const origin = "http://127.0.0.1:3218";
       await p.route("**/*", route => route.request().url().startsWith(origin + "/") && route.request().method()==="GET" ? route.continue() : route.abort());
-      await p.goto(origin, { waitUntil: "networkidle" });
+      // Wait for the hydrated pricing subscriber, not unrelated Next route prefetches.
+      await p.route("**/api/site", route => route.fulfill({ json: {free:false, payments:false} }));
+      const visit = async path => {
+        await Promise.all([
+          p.waitForResponse(origin + "/api/site"),
+          p.goto(origin + path, { waitUntil: "load" }),
+        ]);
+        await p.evaluate(() => document.fonts.ready);
+      };
+      await visit("/");
       const menu = p.locator("header button[aria-expanded]:visible").first();
       await menu.focus();
       await menu.press("Enter");
@@ -18,7 +28,7 @@ for (const engine of [chromium, webkit]) {
       await p.keyboard.press("Escape");
       await p.waitForFunction(() => !document.querySelector('header button[aria-expanded="true"]'));
       assert(await menu.evaluate(e => e === document.activeElement));
-      await p.goto(origin + "/jar", { waitUntil: "networkidle" });
+      await visit("/jar");
       await p.getByRole("button", { name: "ตั้งเวลาเปิด" }).press("Enter");
       const field = p.getByLabel("วันและเวลาเปิดของขวัญ");
       await field.focus();

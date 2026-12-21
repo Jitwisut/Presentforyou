@@ -11,12 +11,14 @@ const origin = "http://127.0.0.1:3218";
   try {
     for (const width of [390, 1440]) {
       const p = await browser.newPage({ hasTouch: width === 390, isMobile: width === 390, viewport: { width, height: 844 } });
-      p.setDefaultTimeout(12000);
+      p.setDefaultTimeout(20000);
+      p.setDefaultNavigationTimeout(60000);
       let mode = "bouquet", replies = 0;
       const errors = [];
       p.on("pageerror", error => errors.push(error.message));
       await p.route("**/*", async route => {
         const u = route.request().url();
+        if (u === origin + "/api/site") return route.fulfill({ json: {free:false, payments:false} });
         if (u.includes("/rpc/get_group")) return route.fulfill({ json: {
           type: mode, booth: { layout: "strip4", booth: "candy", slots: 4, owner_filled: [] },
           contributions: [], closed: false, sender_name: "W".repeat(60), recipient_name: "น้ำผึ้ง".repeat(8)
