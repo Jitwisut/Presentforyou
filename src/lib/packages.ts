@@ -37,9 +37,12 @@ export const PACKAGE_ORDERS = { pkg_lover: PACKAGES.lover, pkg_forever: PACKAGES
 const LEGACY_DURATION: Record<string, string> = { days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี" };
 
 /** What the sender already paid for on this gift, or null while it is still Starter. */
-export function paidPackage(g: { package?: PackageId; tier?: string } | null | undefined): { name: string; duration: string } | null {
+export function paidPackage(g: { package?: PackageId; tier?: string; free_unlocked_at?: string | null } | null | undefined): { name: string; duration: string; free?: boolean } | null {
   if (!g) return null;
-  if (g.package && g.package !== "starter") return PACKAGES[g.package];
+  if (g.package && g.package !== "starter") return { ...PACKAGES[g.package], free: !!g.free_unlocked_at };
   if (g.tier && g.tier !== "free") return { name: "แพ็กเกจเดิม", duration: LEGACY_DURATION[g.tier] ?? "" };
   return null;
 }
+
+/** "ชำระแล้ว" for a paid package, "ปลดล็อกฟรีแล้ว" when free mode unlocked it. */
+export const unlockedWord = (p: { free?: boolean } | null | undefined) => (p?.free ? "ปลดล็อกฟรีแล้ว" : "ชำระแล้ว");

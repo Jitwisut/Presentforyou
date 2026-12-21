@@ -28,6 +28,8 @@ export interface GiftRow<P = BouquetPayload> {
   created_at: string;
   updated_at?: string;
   draft_unlock_at?: string | null;
+  /** Set when the package was unlocked by the admin's free mode instead of a payment. */
+  free_unlocked_at?: string | null;
 }
 
 export interface Contribution {

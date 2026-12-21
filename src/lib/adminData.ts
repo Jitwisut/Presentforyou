@@ -118,6 +118,12 @@ export const loadPayments = () => load<PaymentState>(async () => {
   };
 });
 
+/** Free mode switch for the settings page; false when it was never saved. */
+export const loadFreeMode = () => load<boolean>(async () => {
+  const row = must(await adminDb().from("site_settings").select("value").eq("key", "free_mode").maybeSingle()) as { value: unknown } | null;
+  return row?.value === true;
+});
+
 export interface AdminListRow { id: string; role: string; created: string; email: string }
 export const loadAdmins = () => load<AdminListRow[]>(async () => {
   const db = adminDb();
