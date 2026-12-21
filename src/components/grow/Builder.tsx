@@ -78,7 +78,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h2 className="text-center font-display text-3xl font-bold">ต้นไม้ที่โตทุกวัน</h2>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งด้วย Lover หรือ Forever · ผู้รับเปิดฟรี`}
+          {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งและดูตัวอย่างฟรี · ผู้รับเปิดฟรี`}
         </p>
         <PaidOnlyNotice unlocked={!!paid} what="ต้นไม้" />
         <div className="grid items-start gap-5 md:grid-cols-2">
