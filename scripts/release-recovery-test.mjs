@@ -10,6 +10,7 @@ const id = "00000000-0000-0000-0000-000000000001";
 const origin = "http://127.0.0.1:3241";
 const auth = { Authorization: "Bearer local-fixture" };
 const now = new Date().toISOString();
+let promotion = false, flagError = false;
 let role = "viewer", unavailable = false, pending = true, attempts = 0, paid = false, plan, ownerQuery;
 const mock = createServer(async (req, res) => {
   const url = new URL(req.url, origin);
@@ -25,7 +26,9 @@ const mock = createServer(async (req, res) => {
     case "admins": return send(role ? [{ user_id: id, role }] : []);
     case "user": return send({ id, role: "authenticated" });
     case "payment_accounts": return send([{ number: "0800000000", holder_name: "QA only" }]);
-    case "site_settings": return unavailable ? send({ message: "unavailable" }, 400) : send([{ value: true }]);
+    case "site_settings":
+      if (url.searchParams.get("key") === "eq.free_mode") return flagError ? send({}, 503) : send([{ value: promotion }]);
+      return unavailable ? send({ message: "unavailable" }, 400) : send([{ value: true }]);
     case "gifts": return send([{ type: "jar", status: "draft", package: paid ? "forever" : "starter" }]);
     case "ask_checkout":
       plan = body;
@@ -85,6 +88,14 @@ try {
   const payment = origin + "/api/ask/payment";
   const create = pkg => fetch(payment, { method: "POST", headers: { ...auth, "Content-Type": "application/json" },
     body: JSON.stringify({ giftId: id, plan: "pkg_" + pkg }) });
+  promotion = true;
+  assert.equal((await create("lover")).status, 409);
+  assert.deepEqual(await (await fetch(origin + "/api/site")).json(), {free:true, payments:false});
+  flagError = true;
+  assert.equal((await create("lover")).status, 503);
+  assert.equal((await fetch(origin + "/api/site")).status, 503);
+  assert.equal(plan, undefined);
+  promotion = flagError = false;
   unavailable = true;
   assert.equal((await create("lover")).status, 503);
   assert.equal(plan, undefined);

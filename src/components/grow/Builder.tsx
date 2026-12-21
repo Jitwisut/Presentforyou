@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import PaidOnlyNotice from "@/components/PaidOnlyNotice";
 import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
-import { PACKAGES, minimumPackage } from "@/lib/packages";
+import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Plant from "./Plant";
 import { SceneChips } from "../Backdrop";
@@ -78,7 +78,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h2 className="text-center font-display text-3xl font-bold">ต้นไม้ที่โตทุกวัน</h2>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
+          {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งฟรี · ส่งด้วย Lover หรือ Forever · ผู้รับเปิดฟรี`}
         </p>
         <PaidOnlyNotice unlocked={!!paid} what="ต้นไม้" />
         <div className="grid items-start gap-5 md:grid-cols-2">

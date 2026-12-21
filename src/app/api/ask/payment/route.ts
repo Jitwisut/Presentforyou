@@ -6,7 +6,7 @@ import { DOLL_PLANS } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
 import { PACKAGE_ORDERS } from "@/lib/packages";
 import { checkSlip } from "@/lib/slip2go";
-import { livePaymentConfig } from "@/lib/payments";
+import { freeModeOn, livePaymentConfig } from "@/lib/payments";
 import { serverSupabase } from "@/lib/supabase-server";
 
 // New orders are packages only. Legacy per-product plans stay in this table so orders opened before
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     return reply({ order: data });
   }
   // Every builder asks this on load: cache it at Vercel's edge only (browsers re-ask), so an admin change lands within a minute.
-  return Response.json({ enabled: !!(await livePaymentConfig()) }, {
+  return Response.json({ enabled: (await freeModeOn()) === false && !!(await livePaymentConfig()) }, {
     headers: { "Cache-Control": "no-store", "CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" },
   });
 }
@@ -53,6 +53,10 @@ export async function POST(req: Request) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const type = req.headers.get("content-type") ?? "";
   if (type.startsWith("application/json") && length < 1024) {
+    // Existing transfers can still be verified. Never issue a new QR during a promotion or an outage.
+    const free = await freeModeOn();
+    if (free === null) return fail("ตรวจราคาไม่ได้ กรุณาลองใหม่ก่อนโอน", 503);
+    if (free) return fail("ช่วงนี้ส่งฟรี ไม่ต้องโอน กรุณาเลือกแพ็กอีกครั้ง", 409);
     const body = await req.json().catch(() => null);
     const plan: unknown = body?.plan;
     if (!validNewPlan(plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");

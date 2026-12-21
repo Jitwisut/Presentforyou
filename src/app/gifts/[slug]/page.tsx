@@ -1,5 +1,5 @@
 import CopyNote from "@/components/seo/CopyNote";
-import { minimumPackage, PACKAGES } from "@/lib/packages";
+import { minimumPackage } from "@/lib/packages";
 import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import { notFound } from "next/navigation";
@@ -45,7 +45,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
                 <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={`/${tool}`}>
                   {slug === "group-card" ? (tool === "card" ? "ชวนเพื่อนเซ็นการ์ด" : "ชวนเพื่อนถ่ายรูปร่วมกัน")
                     : slug === "long-distance" ? (tool === "crochet" ? "ทำตุ๊กตาบีบฟังเสียง" : "ทำช่อดอกไม้พร้อมการ์ดเสียง")
-                    : slug === "christmas" ? `${catalog[`/${tool}`].name} · ${minimumPackage(tool) === "starter" ? "ส่งฟรี" : "ส่งเริ่มต้น " + PACKAGES[minimumPackage(tool)].price + " บาท"}`
+                    : slug === "christmas" ? `${catalog[`/${tool}`].name} · ${minimumPackage(tool) === "starter" ? "ส่งฟรี" : "ส่งด้วย Lover หรือ Forever"}`
                     : tool === "bouquet" ? "ส่งดอกไม้ออนไลน์" : `เริ่มทำ${catalog[`/${tool}`].name}`}
                 </Link>
               ))}

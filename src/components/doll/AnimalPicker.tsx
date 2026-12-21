@@ -8,7 +8,7 @@ import { isDollPlan } from "@/lib/dollPlans";
 import { PACKAGES, paidPackage } from "@/lib/packages";
 import type { GiftRow } from "@/lib/gifts";
 import GiftCheckout from "../GiftCheckout";
-import { usePaymentsEnabled } from "../PlanSection";
+import PackagePrice from "../PackagePrice";
 import { useGiftSend } from "../GiftSendControls";
 
 type Props = {
@@ -23,7 +23,6 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
   const [special, showSpecial] = useState(!!ANIMAL_BY_ID[doc.animal].feature);
   const [partner, editPartner] = useState(false);
   const [offer, setOffer] = useState<{ pair: boolean; animal: AnimalId } | null>(null);
-  const enabled = usePaymentsEnabled();
   const { run, busy, error } = useGiftSend(persist, setGift);
   const plan = gift?.doll_plan;
   const paid = isDollPlan(plan);
@@ -41,7 +40,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
     <div className="flex items-center justify-between gap-2">
       <b className="text-sm">{paidPackage(gift) ? `${paidPackage(gift)!.name} · ${paidPackage(gift)!.duration}` : `Starter ฟรี · ${PACKAGES.starter.duration}`}</b>
       <button className="chip bg-white text-xs" onClick={pair} aria-pressed={!!doc.partner}>
-        {doc.partner ? "กลับเป็นตัวเดียว" : plan === "duo" ? "เพิ่มอีกตัว" : `ตุ๊กตาคู่ · Forever ${PACKAGES.forever.price} บาท`}
+        {doc.partner ? "กลับเป็นตัวเดียว" : plan === "duo" ? "เพิ่มอีกตัว" : `ตุ๊กตาคู่ · Forever`}
       </button>
     </div>
     {doc.partner && <div className="space-y-2 text-xs">
@@ -54,7 +53,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
     <div className="grid grid-cols-2 rounded-2xl bg-ink/5 p-1 text-sm font-bold">
       {[false, true].map(premium => <button key={String(premium)} aria-pressed={special === premium}
         className={`rounded-xl py-2 ${special === premium ? "bg-white shadow-sm" : "text-ink-soft"}`}
-        onClick={() => showSpecial(premium)}>{premium ? paid ? "พิเศษ · 15 ตัว" : `พิเศษ · Forever ${PACKAGES.forever.price} บาท` : "ฟรี · 15 ตัว"}</button>)}
+        onClick={() => showSpecial(premium)}>{premium ? paid ? "พิเศษ · 15 ตัว" : `พิเศษ · Forever` : "ฟรี · 15 ตัว"}</button>)}
     </div>
     <div className="grid grid-cols-5 gap-1.5 max-[374px]:grid-cols-4">
       {ANIMALS.filter(a => !!a.feature === special).map(a =>
@@ -64,7 +63,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
           {a.th}
         </button>)}
     </div>
-    {special && !paid && <p className="text-xs text-ink-soft">แตะดูรูปและรายละเอียดได้ก่อน ตัวพิเศษอยู่ในแพ็ก Forever ชำระครั้งเดียวต่อของขวัญ ผู้รับเปิดฟรี</p>}
+    {special && !paid && <p className="text-xs text-ink-soft">แตะดูรูปและรายละเอียดได้ก่อน ตัวพิเศษอยู่ในแพ็ก Forever ผู้รับเปิดฟรี</p>}
     {ANIMAL_BY_ID[active].feature && <p className="text-sm">{ANIMAL_BY_ID[active].th} · {ANIMAL_BY_ID[active].feature}</p>}
     {offer && <Modal title="เลือกแพ็กตุ๊กตา" close={() => setOffer(null)} busy={!!busy}><div className="fixed inset-0 z-50 overflow-auto bg-ink/50 p-4">
       <section className="sticker mx-auto my-4 max-w-sm space-y-3 bg-paper p-5 text-center">
@@ -76,10 +75,10 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
         </div>
         <p>{ANIMAL_BY_ID[offer.animal].feature}</p>
         {paid || gift?.status === "sent" ? <p>{gift?.status === "sent" ? "ส่งของขวัญชิ้นนี้ไปแล้ว" : "ของขวัญชิ้นนี้เลือกแพ็กไปแล้ว ตัวพิเศษอยู่ในแพ็ก Forever"} สร้างของขวัญชิ้นใหม่เพื่อเลือกแพ็ก Forever</p> : paidPackage(gift) ? <p>ของขวัญชิ้นนี้ได้แพ็ก {paidPackage(gift)!.name} แล้ว ตัวพิเศษและตุ๊กตาคู่อยู่ในแพ็ก Forever สร้างของขวัญชิ้นใหม่เพื่อเลือกแพ็ก Forever</p> : <>
-          <p className="font-bold">Forever · {PACKAGES.forever.price} บาท · ลิงก์เปิดได้ {PACKAGES.forever.duration}</p>
+          <p className="font-bold">Forever · <PackagePrice price={PACKAGES.forever.price} /> · ลิงก์เปิดได้ {PACKAGES.forever.duration}</p>
           <p className="text-sm">{offer.pair ? "เลือกได้ 2 ตัว จับคู่ตัวพิเศษได้ทั้งคู่" : "เลือกตัวพิเศษได้"} จากทั้งหมด 30 ตัว เปลี่ยนตัวได้ระหว่างแต่ง</p>
-          <p className="text-xs">ราคาต่อของขวัญหนึ่งชิ้น ผู้รับเปิดฟรี อายุลิงก์เริ่มนับจากเวลาเปิดที่ตั้งไว้ เลือกแพ็กก่อนจ่าย เปลี่ยนแพ็กภายหลังไม่ได้</p>
-          <GiftCheckout key="forever" plan="forever" enabled={enabled} disabled={false} persist={persist} run={run} busy={busy}
+          <p className="text-xs">ราคาต่อของขวัญหนึ่งชิ้น ผู้รับเปิดฟรี อายุลิงก์เริ่มนับจากเวลาเปิดที่ตั้งไว้ ตรวจแพ็กก่อนยืนยัน เปลี่ยนแพ็กภายหลังไม่ได้</p>
+          <GiftCheckout key="forever" plan="forever" disabled={false} persist={persist} run={run} busy={busy}
             setGift={row => {
               setGift(row);
               update(d => ({ ...withAnimal(d, offer.animal), partner: offer.pair && row.doll_plan === "duo" ? "bunny" : null }));

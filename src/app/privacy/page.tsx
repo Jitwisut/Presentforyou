@@ -1,11 +1,10 @@
 import Link from "@/components/FeedbackLink";
+import { contact } from "@/lib/seo/catalog";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
 import { GuideLinks, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
-// TODO_SEO_DATA Publish the full privacy notice after operator, retention,
-// processors, rights request process and contact details have been verified.
 export const metadata = metadataFor("/privacy");
 export default function Sharing() {
   return (
@@ -14,7 +13,28 @@ export default function Sharing() {
       <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
         <Graph path="/privacy" />
         <Trail path="/privacy" />
-        <h1 className="font-display text-3xl font-bold">ดูแลข้อมูลและลิงก์ของขวัญ</h1>
+        <h1 className="font-display text-3xl font-bold">นโยบายความเป็นส่วนตัว</h1>
+        <p className="text-sm text-ink-soft">ปรับปรุง 22 ธันวาคม 2569</p>
+        <p>presentmellow ใช้ข้อมูลเพื่อให้คุณสร้าง ส่ง เปิด และตอบกลับของขวัญออนไลน์ รวมถึงดูแลบัญชี ตรวจรายการชำระเงิน และแก้ปัญหาการใช้งาน</p>
+        <div className="sticker-sm bg-mint p-4">
+          <p className="font-bold">ติดต่อผู้ดูแลข้อมูล presentmellow</p>
+          <a className="inline-flex min-h-11 items-center underline" href={`mailto:${contact.email}`}>{contact.email}</a>
+          <p>หากต้องการขอสำเนา แก้ไข ลบ จำกัดการใช้ คัดค้าน โอนย้ายข้อมูล หรือถอนความยินยอม ให้บอกคำขอและวันที่ใช้งานโดยประมาณ เราอาจขอข้อมูลเพิ่มเติมเพื่อยืนยันตัวตนก่อนดำเนินการ อย่าส่งรหัสผ่าน รหัสยืนยัน สลิป หรือลิงก์ส่วนตัวในอีเมลแรก</p>
+        </div>
+        <h2 className="font-display text-xl font-bold">เราใช้ข้อมูลอะไรบ้าง?</h2>
+        <ul className="list-disc space-y-3 pl-6">
+          <li><strong>บัญชีและร่าง</strong> เราใช้รหัสผู้ใช้ชั่วคราวเพื่อให้กลับมาแก้งานได้ เก็บร่างและสถานะเข้าสู่ระบบในเบราว์เซอร์ด้วยพื้นที่เก็บข้อมูลและคุกกี้ หากสมัครหรือเข้าสู่ระบบ เราใช้ชื่อบัญชี อีเมล หรือรหัส ชื่อและรูปโปรไฟล์ที่ Google หรือ LINE ส่งให้ตามวิธีที่เลือก</li>
+          <li><strong>ของขวัญ</strong> เราเก็บชื่อ ข้อความ รูป เสียง เวลาเปิด และข้อมูลที่เพื่อนร่วมสร้าง รวมถึงสถานะเปิดอ่าน การรดน้ำ และคำตอบเพื่อแสดงให้คู่สนทนาเห็น หากเลือกเผยแพร่เค้กในตู้โชว์ คนทั่วไปจะเห็นผลงานนั้นได้</li>
+          <li><strong>กล้องและไมโครโฟน</strong> คุณเลือกอนุญาตเมื่อใช้ฟีเจอร์ถ่ายภาพหรือบันทึกเสียงได้ สำหรับคลิปตอบกลับหนังสือ คุณดูตัวอย่างและเลือกไม่ส่งได้ หากส่ง ผู้สร้างหนังสือจะดูคลิปได้</li>
+          <li><strong>การชำระเงิน</strong> เราเก็บเลขรายการ แพ็กเกจ ยอด เวลา สถานะ และค่าแฮชอ้างอิงการโอนเพื่อตรวจสิทธิ์ ป้องกันการใช้สลิปซ้ำ และแก้ปัญหา เมื่อคุณส่งสลิป ระบบส่งภาพให้ Slip2Go ตรวจสอบโดยไม่บันทึกภาพไว้ในฐานข้อมูลของเว็บ</li>
+          <li><strong>การดูแลระบบ</strong> เราใช้ค่าแฮชจาก IP เพื่อจำกัดการสมัครซ้ำ บันทึกเวลา เส้นทางหน้าเว็บ ข้อมูลเบราว์เซอร์ รายละเอียดข้อผิดพลาด และรายงานความปลอดภัยเพื่อแก้ปัญหาและป้องกันการใช้งานผิดปกติ</li>
+        </ul>
+        <h2 className="font-display text-xl font-bold">ใครอาจได้รับข้อมูล?</h2>
+        <p>เราใช้ Vercel สำหรับให้บริการเว็บและ Supabase สำหรับบัญชี ฐานข้อมูล และไฟล์ ผู้ให้บริการเหล่านี้อาจประมวลผลข้อมูลนอกประเทศไทย รวมถึงสิงคโปร์ เมื่อคุณเลือกใช้ Google, LINE หรือบริการตรวจสลิป ข้อมูลที่จำเป็นจะส่งไปยังผู้ให้บริการที่เกี่ยวข้อง</p>
+        <h2 className="font-display text-xl font-bold">เก็บไว้นานแค่ไหน?</h2>
+        <p>ร่างในเครื่องอาจอยู่จนกว่าคุณจะลบหรือเคลียร์ข้อมูลเว็บ บัญชี ของขวัญ และไฟล์บนเซิร์ฟเวอร์อาจคงอยู่หลังลิงก์หมดอายุ คุณจัดการของขวัญหรือส่งคำขอลบได้ ระบบตั้งเวลาลบคลิปตอบกลับที่หมดอายุทุกวัน และล้างบันทึกข้อผิดพลาดเกิน 30 วันเมื่อมีการบันทึกรายการใหม่</p>
+        <p>รายการชำระเงินยังไม่มีกำหนดลบอัตโนมัติ หากต้องการสอบถามหรือลบข้อมูล โปรดติดต่อเราพร้อมเลขรายการ เราจะตรวจว่าข้อมูลใดยังจำเป็นสำหรับการตรวจสอบยอด ข้อพิพาท หรือการทำบัญชี</p>
+        <h2 className="font-display text-xl font-bold">ดูแลลิงก์ของขวัญอย่างไร?</h2>
         <p>ของขวัญอาจมีชื่อ รูป เสียง หรือข้อความถึงผู้รับโดยตรง ส่งลิงก์หรือ QR ในแชตที่ไว้ใจได้ คนที่ได้ลิงก์ต่ออาจเปิดดูเนื้อหาได้ในช่วงที่ลิงก์ใช้งานอยู่</p>
         <h2 className="font-display text-xl font-bold">ก่อนส่งควรตรวจอะไร?</h2>
         <ul className="list-disc space-y-2 pl-6">

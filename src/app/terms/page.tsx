@@ -1,3 +1,4 @@
+import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Trail } from "@/components/seo/Content";
@@ -43,12 +44,12 @@ const sections = [
           return (
             <li key={id} className="flex flex-wrap justify-between gap-x-3 py-2.5">
               <strong>{plan.name}</strong>
-              <span>{plan.price ? `${plan.price} บาท` : "ฟรี"} · เปิดได้ {plan.duration}</span>
+              <span><PackagePrice price={plan.price} /> · เปิดได้ {plan.duration}</span>
             </li>
           );
         })}
       </ul>
-      <p>บางแบบหรือของตกแต่งบางชิ้นต้องใช้แพ็กเกจแบบชำระเงิน ตรวจสอบ <Link href="/#pricing" className="underline">รายละเอียดแพ็กเกจ</Link> ยอดเงิน ชื่อผู้รับเงิน และเวลาที่ต้องชำระก่อนโอนผ่านพร้อมเพย์ แล้วส่งสลิปให้ระบบตรวจสอบ</p>
+      <p>บางแบบหรือของตกแต่งบางชิ้นต้องใช้ Lover หรือ Forever หากอยู่ในช่วงส่งฟรี ไม่ต้องโอนเงิน หากมีค่าใช้จ่าย ให้ตรวจสอบ <Link href="/#pricing" className="underline">รายละเอียดแพ็กเกจ</Link> ยอดเงิน ชื่อผู้รับเงิน และเวลาที่ต้องชำระก่อนโอนผ่านพร้อมเพย์ แล้วส่งสลิปให้ระบบตรวจสอบ</p>
       <p>ถ้าโอนแล้วแต่ยังไม่ปลดล็อก อย่าโอนซ้ำ เก็บสลิปและเลขรายการไว้ ตรวจข้อความแจ้งผลในเบราว์เซอร์เดิม และอย่าเผยแพร่สลิปในพื้นที่สาธารณะ ข้อกำหนดนี้ไม่ตัดสิทธิของผู้บริโภคตามกฎหมายที่ใช้บังคับ</p>
     </>,
   },

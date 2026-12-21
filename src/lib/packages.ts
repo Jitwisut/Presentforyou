@@ -12,7 +12,7 @@ export const minimumPackage = (type: string): PackageId =>
 export const PACKAGES = {
   starter: {
     name: "Starter", price: 0, duration: "1 ชั่วโมง",
-    perks: ["แต่งฟรีทุกชนิด ส่งแบบพื้นฐานได้ฟรียกเว้นลูกแก้วหิมะและต้นไม้ที่โตทุกวัน", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้"],
+    perks: ["ใช้ได้กับของขวัญพื้นฐาน 8 แบบ ลูกแก้วหิมะและต้นไม้ใช้ Lover หรือ Forever", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้"],
     bg: "bg-white",
   },
   lover: {

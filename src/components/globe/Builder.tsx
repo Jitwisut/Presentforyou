@@ -11,7 +11,7 @@ import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
 import { newGlobe, normalizeGlobe, skies, type GlobeDoc } from "@/lib/globe";
 import { paidPackage, unlockedWord } from "@/lib/packages";
-import { PACKAGES, minimumPackage } from "@/lib/packages";
+import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Globe from "./Globe";
 import Reveal from "./Reveal";
@@ -79,7 +79,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <h2 className="text-center font-display text-3xl font-bold">ลูกแก้วหิมะ 3D</h2>
         <p className="mb-5 mt-2 text-center text-sm">
-          {paid ? `${unlockedWord(paidPackage(gift))} · ${paidPackage(gift)!.name} · ผู้รับเปิดได้ ${paidPackage(gift)!.duration}` : `แต่งฟรี · ส่งได้ตั้งแต่แพ็ก Lover ${PACKAGES.lover.price} บาท · ผู้รับเปิดฟรี`}
+          {paid ? `${unlockedWord(paidPackage(gift))} · ${paidPackage(gift)!.name} · ผู้รับเปิดได้ ${paidPackage(gift)!.duration}` : `แต่งฟรี · ส่งด้วย Lover หรือ Forever · ผู้รับเปิดฟรี`}
         </p>
         <PaidOnlyNotice unlocked={paid} what="ลูกแก้วหิมะ" />
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>

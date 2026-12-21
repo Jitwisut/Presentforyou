@@ -10,6 +10,8 @@ const get = async (path, code = 200) => {
   assert.equal(response.status, code, path);
   return { headers: response.headers, body: await response.text() };
 };
+const pricing = await fetch(new URL("/api/site", base));
+const free = pricing.ok ? (await pricing.json()).free : null;
 const { body: robots } = await get("/robots.txt");
 const { body: sitemap } = await get("/sitemap.xml");
 const { body: llms } = await get("/llms.txt");
@@ -76,7 +78,9 @@ for (const url of routes) {
   }
   const app = graph.find(e => e["@type"] === "WebApplication");
   if (app) {
-    assert.deepEqual(app.offers.map(o => o.price), ["/snowglobe", "/grow"].includes(path) ? [39, 59] : [0, 39, 59]);
+    const regular = ["/snowglobe", "/grow"].includes(path) ? [39, 59] : [0, 39, 59];
+    const expected = free === null ? regular.filter(price => price === 0) : free ? regular.map(() => 0) : regular;
+    assert.deepEqual(app.offers.map(o => o.price), expected, path);
     assert.match((await get(path + "?edit=test")).headers.get("x-robots-tag") ?? "", /noindex/);
     editors++;
   }

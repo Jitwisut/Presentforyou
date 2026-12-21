@@ -1,4 +1,5 @@
 "use client";
+import { usePricing, refreshPricing } from "@/lib/siteFlags";
 import Modal from "@/components/Modal";
 
 import { useState } from "react";
@@ -23,17 +24,22 @@ async function request(body: FormData | { plan: ReturnType<typeof orderPlan>; gi
     signal: AbortSignal.timeout(30000), method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "ตรวจสอบรายการไม่สำเร็จ");
+  if (!response.ok) {
+    void refreshPricing();
+    throw new Error(result.error || "ตรวจสอบรายการไม่สำเร็จ");
+  }
   return result;
 }
 
-export default function GiftCheckout<P>({ plan, enabled, free = false, disabled, persist, setGift, run, busy }: {
-  plan: PaidPackage; enabled: boolean; free?: boolean; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
+export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run, busy }: {
+  plan: PaidPackage; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
   run: (label: string, action: () => Promise<void>) => Promise<void>; busy: string | null;
 }) {
   const [order, setOrder] = useState<(Order & { giftId: string }) | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
+  const mode = usePricing();
+  const enabled = mode === "paid";
   const product = PACKAGES[plan];
 
   const start = () => run("order", async () => {
@@ -68,6 +74,7 @@ export default function GiftCheckout<P>({ plan, enabled, free = false, disabled,
       setGift(current as GiftRow<P>);
       return;
     }
+    void refreshPricing();
     throw new Error(result.error || "รับแพ็กฟรีไม่สำเร็จ ลองใหม่อีกครั้ง");
   });
 
@@ -92,7 +99,9 @@ export default function GiftCheckout<P>({ plan, enabled, free = false, disabled,
     }
   });
 
-  if (free) {
+  if (!order && mode === "loading") return <p role="status">กำลังตรวจราคา…</p>;
+  if (!order && mode === "unknown") return <p role="alert">ตรวจราคาไม่ได้ กรุณาอย่าโอนเงิน <button className="min-h-11 underline" onClick={refreshPricing}>ตรวจอีกครั้ง</button></p>;
+  if (!order && mode === "free") {
     return (
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void unlockFree(); }}>
         {busy === "order" ? "กำลังปลดล็อก…" : `รับแพ็ก ${product.name} ฟรี`}
@@ -116,11 +125,13 @@ export default function GiftCheckout<P>({ plan, enabled, free = false, disabled,
             <p className="font-display text-3xl font-bold">{order.amount.toFixed(2)} บาท</p>
             <p className="text-sm">ลิงก์ใช้ได้ {product.duration} นับจากเวลาเปิดของขวัญ</p>
             <p className="text-sm font-bold">หากโอนแล้ว อย่าโอนซ้ำ เลือกสลิปอีกครั้งหรือตรวจสถานะด้านล่าง</p>
+            {enabled ? <>
             <p className="text-sm">ตรวจชื่อผู้รับก่อนโอน<br /><b>{order.name}</b></p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={order.qr} className="mx-auto w-52" alt="QR พร้อมเพย์สำหรับชำระเงิน" />
             <a className="inline-flex min-h-11 items-center text-sm underline" href={order.qr} download="promptpay.png">บันทึก QR ลงเครื่อง</a>
-            <p className="text-xs text-ink-soft">โอนและส่งสลิปก่อน {new Date(order.expires).toLocaleString("th-TH")}<br />รายการ {order.id}</p>
+            </> : <p role="alert">สถานะการชำระเปลี่ยนแล้ว อย่าโอนเงิน หากโอนแล้วให้ตรวจสถานะหรือติดต่อเรา</p>}
+            <p className="text-xs text-ink-soft">รายการหมดอายุ {new Date(order.expires).toLocaleString("th-TH")}<br />รายการ {order.id}</p>
             <div className="space-y-2 rounded-2xl bg-paper p-3 text-left text-sm">
               <label className="block font-bold">แนบสลิป JPG / PNG ไม่เกิน 4 MB
                 <input type="file" className="mt-2 block min-h-11 w-full text-xs file:min-h-11 file:mr-2 file:rounded-xl file:bg-mint file:p-2" accept="image/jpeg,image/png" disabled={!!busy} onChange={e => setFile(e.target.files?.[0] ?? null)} />

@@ -9,7 +9,9 @@ const fail = (error: string, status = 400) => reply({ error }, status);
 
 /** Free mode only: unlocks Lover or Forever on the sender's own draft without an order. The database re-checks the switch. */
 export async function POST(req: Request) {
-  if (!(await freeModeOn())) return fail("ตอนนี้ปิดโหมดส่งฟรีแล้ว กรุณาโหลดหน้าใหม่เพื่อดูราคาล่าสุด", 409);
+  const free = await freeModeOn();
+  if (free === null) return fail("ตรวจราคาไม่ได้ กรุณาลองใหม่", 503);
+  if (!free) return fail("ตอนนี้ปิดโหมดส่งฟรีแล้ว กรุณาโหลดหน้าใหม่เพื่อดูราคาล่าสุด", 409);
   const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
   if (!token) return fail("กรุณาเปิดร่างในเบราว์เซอร์เดิม", 401);
   const { data: { user } } = await serverSupabase().auth.getUser(token);

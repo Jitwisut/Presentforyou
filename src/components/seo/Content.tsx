@@ -1,3 +1,4 @@
+import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import { catalog, type Path } from "@/lib/seo/catalog";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
@@ -48,7 +49,7 @@ export function Plans() {
             return (
               <tr className="border-t border-ink/15" key={id}>
                 <th scope="row" className="p-2 sm:p-3">{plan.name}</th>
-                <td className="p-2 sm:p-3">{plan.price ? plan.price + " บาท" : "ฟรี"}</td>
+                <td className="p-2 sm:p-3"><PackagePrice price={plan.price} /></td>
                 <td className="p-2 sm:p-3">{plan.duration}</td>
                 <td className="p-2 sm:p-3">{id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : "ทุกชนิด"}</td>
               </tr>
@@ -67,7 +68,7 @@ export function GuideLinks() {
       <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
       <Link href="/about">เกี่ยวกับ presentmellow</Link>
       <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
-      <Link href="/privacy">ดูแลข้อมูลและลิงก์ส่วนตัว</Link>
+      <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
     </nav>
   );
 }

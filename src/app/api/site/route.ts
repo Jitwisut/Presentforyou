@@ -1,4 +1,4 @@
-import { freeModeOn } from "@/lib/payments";
+import { freeModeOn, livePaymentConfig } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
  * browsers never keep it, so an admin change shows up within about a minute.
  */
 export async function GET() {
-  return Response.json({ free: await freeModeOn() }, {
+  const free = await freeModeOn();
+  if (free === null) return Response.json({ error: "pricing_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ free, payments: !free && !!(await livePaymentConfig()) }, {
     headers: { "Cache-Control": "no-store", "CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" },
   });
 }

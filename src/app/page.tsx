@@ -1,3 +1,4 @@
+import PackagePrice from "@/components/PackagePrice";
 import { Faq, GuideLinks, Plans } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
@@ -18,9 +19,9 @@ export const metadata = metadataFor("/");
 
 const PRODUCTS = [
   { href: "/card", img: "card.svg", title: "การ์ดอวยพร 3D", desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D · ฟรี", Doodle: LetterDoodle, bg: "bg-pink", ready: true },
-  { href: "/grow", title: "ต้นไม้ที่โตทุกวัน", desc: `ปลูกต้นไม้ด้วยกันสองคน ต้องรดน้ำในวันเดียวกันถึงจะโต ครบ 7 วันออกดอกและเปิดข้อความ · แต่งฟรี ส่ง ${PACKAGES.lover.price} บาท`, Doodle: GrowIcon, bg: "bg-mint", ready: true },
+  { href: "/grow", title: "ต้นไม้ที่โตทุกวัน", desc: `ปลูกต้นไม้ด้วยกันสองคน ต้องรดน้ำในวันเดียวกันถึงจะโต ครบ 7 วันออกดอกและเปิดข้อความ · ส่งด้วย Lover หรือ Forever`, Doodle: GrowIcon, bg: "bg-mint", ready: true },
   { href: "/jar", title: "ขวดโหล \"เปิดเมื่อ…\"", desc: "เขียนจดหมายใส่ขวดโหล เปิดเมื่อเหนื่อย เปิดเมื่อคิดถึง ตั้งเวลาปลดล็อกทีละใบได้ · แต่งฟรี ส่งฟรี", Doodle: JarIcon, bg: "bg-lilac", ready: true },
-  { href: "/snowglobe", img: "snowglobe.svg", title: "ลูกแก้วหิมะ 3D", desc: `ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · แต่งฟรี ส่ง ${PACKAGES.lover.price} บาท`, Doodle: GlobeIcon, bg: "bg-sky", ready: true },
+  { href: "/snowglobe", img: "snowglobe.svg", title: "ลูกแก้วหิมะ 3D", desc: `ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · ส่งด้วย Lover หรือ Forever`, Doodle: GlobeIcon, bg: "bg-sky", ready: true },
   { href: "/christmas", title: "ต้นคริสต์มาสซ่อนคำอวยพร", desc: "แต่งต้นไม้แล้วซ่อนคำอวยพร 6 ชิ้น ให้คนรับเปิดไฟทั้งต้นด้วยตัวเอง", Doodle: Tree, bg: "bg-mint", ready: true },
   { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้และใบไม้รวม 14 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
   { href: "/cake", img: "cake.webp", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
@@ -39,7 +40,7 @@ const PERKS = [
 ];
 
 const FAQ = [
-  ["ส่งของขวัญออนไลน์ฟรีได้ไหม", `ได้ เช่น ช่อดอกไม้ เค้ก และการ์ดแบบ Starter เปิดดูได้ 1 ชั่วโมงนับจากเวลาเปิดที่ตั้งไว้ ส่วนลูกแก้วหิมะและต้นไม้ที่โตทุกวันเริ่มส่งได้ที่ ${PACKAGES.lover.price} บาท`],
+  ["ส่งของขวัญออนไลน์ฟรีได้ไหม", `ได้ เช่น ช่อดอกไม้ เค้ก และการ์ดแบบ Starter เปิดดูได้ 1 ชั่วโมงนับจากเวลาเปิดที่ตั้งไว้ ส่วนลูกแก้วหิมะและต้นไม้ที่โตทุกวันส่งด้วยแพ็ก Lover หรือ Forever`],
   ["ส่งของขวัญให้แฟนที่อยู่ไกลโดยไม่รู้ที่อยู่ได้ไหม", "ได้ ของขวัญเป็นดิจิทัล ใช้แค่ช่องทางแชตที่ติดต่อกันได้ ถ้าอยู่คนละเขตเวลา ลองนัดเวลาเปิดกันก่อน แล้วส่งลิงก์ให้ล่วงหน้าทาง LINE"],
   ["ต้องสมัครสมาชิกไหม", "ไม่ต้องสมัครสมาชิก เลือกแพ็กเกจตอนส่งของขวัญแต่ละชิ้น ผู้รับเปิดดูฟรี"],
   ["ลิงก์เปิดได้นานแค่ไหน", "Starter เปิดได้ 1 ชั่วโมง Lover 15 วัน และ Forever 30 วัน เริ่มนับเมื่อถึงเวลาเปิดที่กำหนด"],
@@ -164,13 +165,13 @@ export default function Home() {
         {/* pricing */}
         <section id="pricing" className="scroll-mt-20 py-12">
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ส่งของขวัญออนไลน์ราคาเท่าไร?</h2>
-          <p className="mb-4 text-sm">แต่งของขวัญได้ฟรี เลือกแพ็กเกจเมื่อพร้อมส่งและจ่ายครั้งเดียวต่อชิ้น ผู้รับเปิดดูฟรี ถ้าต้องการส่ง<Link className="inline-flex min-h-11 items-center underline" href="/snowglobe">ลูกแก้วหิมะ</Link>หรือ<Link className="inline-flex min-h-11 items-center underline" href="/grow">ต้นไม้ที่โตทุกวัน</Link> ให้เลือก Lover หรือ Forever</p>
+          <p className="mb-4 text-sm">แต่งของขวัญได้ฟรี เลือกแพ็กเกจเมื่อพร้อมส่ง ผู้รับเปิดดูฟรี ถ้าต้องการส่ง<Link className="inline-flex min-h-11 items-center underline" href="/snowglobe">ลูกแก้วหิมะ</Link>หรือ<Link className="inline-flex min-h-11 items-center underline" href="/grow">ต้นไม้ที่โตทุกวัน</Link> ให้เลือก Lover หรือ Forever</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {PACKAGE_IDS.map((id) => {
               const item = PACKAGES[id];
               return (
                 <div key={id} className={`sticker flex flex-col p-5 ${item.bg}`}>
-                  <h3 className="font-display text-xl font-bold">{item.name} · {item.price ? `${item.price} ฿` : "ฟรี"}</h3>
+                  <h3 className="font-display text-xl font-bold">{item.name} · <PackagePrice price={item.price} /></h3>
                   <p className="mt-1 text-sm font-bold">ลิงก์เปิดได้ {item.duration}</p>
                   <ul className="mt-2 space-y-1 text-sm">
                     {item.perks.map((t) => <li key={t}>• {t}</li>)}

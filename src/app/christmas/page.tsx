@@ -1,4 +1,3 @@
-import { PACKAGES } from "@/lib/packages";
 import ToolPage from "@/components/seo/ToolPage";
 import { metadataFor } from "@/lib/seo/site";
 import Link from "@/components/FeedbackLink";
@@ -17,7 +16,7 @@ export default async function ChristmasPage({
     <ToolPage tool="christmas">
       <div className="bg-sky p-2 text-center text-sm">
         <Link href="/snowglobe" className="font-bold underline">
-          ลองแต่งลูกแก้วหิมะ 3D · ส่ง {PACKAGES.lover.price} บาท
+          ลองแต่งลูกแก้วหิมะ 3D · ส่งด้วย Lover หรือ Forever
         </Link>
       </div>
       <ChristmasBuilder key={id ?? "new"} editId={id} />

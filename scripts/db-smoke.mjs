@@ -6,6 +6,7 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (!url || !key) throw new Error("set NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
+if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw Error("Local Supabase only");
 const client = () => createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 let failed = 0;
 const ok = (cond, label, extra = "") => {
@@ -39,7 +40,7 @@ ok(grp?.contributions?.length === 1, "get_group lists the friend");
 const { data: sent, error: e3 } = await owner.rpc("send_gift", { p_id: g.id, p_unlock_at: null });
 ok(!e3 && sent?.status === "sent" && sent.expires_at, "send_gift sets status + expiry", e3?.message);
 const hours = (new Date(sent.expires_at) - new Date(sent.unlock_at)) / 3.6e6;
-ok(Math.abs(hours - 24) < 0.01, "free link lasts 24 h", `${hours.toFixed(2)} h`);
+ok(Math.abs(hours - 1) < 0.01, "Starter link lasts 1 h", `${hours.toFixed(2)} h`);
 
 // ---------- recipient (no session)
 const rec = client();

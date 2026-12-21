@@ -1,31 +1,49 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-// One request per page load, shared by the banner and every package picker on the page.
-let request: Promise<boolean> | null = null;
-let known: boolean | null = null;
+type Mode = "loading" | "free" | "paid" | "paused" | "unknown";
+let mode: Mode = "loading";
+let pending: Promise<void> | undefined;
+const listeners = new Set<() => void>();
 
-function loadFreeMode() {
-  request ??= fetch("/api/site")
-    .then((r) => (r.ok ? r.json() : { free: false }))
-    .then((d: { free?: unknown }) => (known = d.free === true))
-    .catch(() => (known = false));
-  return request;
+export function refreshPricing() {
+  if (pending) return pending;
+  pending = fetch("/api/site", { cache: "no-store", signal: AbortSignal.timeout(10000) })
+    .then(async response => {
+      if (!response.ok) throw Error();
+      const { free, payments } = await response.json();
+      if (typeof free !== "boolean" || typeof payments !== "boolean") throw Error();
+      mode = free ? "free" : payments ? "paid" : "paused";
+    })
+    .catch(() => { mode = "unknown"; })
+    .finally(() => {
+      pending = undefined;
+      listeners.forEach(notify => notify());
+    });
+  return pending;
 }
 
-/** Free mode (Lover and Forever for 0 baht): null until known, false on any error. */
-export function useFreeModeState() {
-  const [free, setFree] = useState<boolean | null>(known);
-  useEffect(() => {
-    let alive = true;
-    loadFreeMode().then((v) => alive && setFree(v));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return free;
+let timer: number;
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  if (listeners.size === 1) {
+    void refreshPricing();
+    window.addEventListener("focus", refreshPricing);
+    window.addEventListener("online", refreshPricing);
+    timer = window.setInterval(() => {
+      if (!document.hidden) void refreshPricing();
+    }, 60000);
+  }
+  return () => {
+    listeners.delete(notify);
+    if (!listeners.size) {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshPricing);
+      window.removeEventListener("online", refreshPricing);
+    }
+  };
 }
 
-/** Whether the admin's free mode is on. False until known and on any error. */
-export const useFreeMode = () => useFreeModeState() ?? false;
+export const usePricing = () => useSyncExternalStore(subscribe, () => mode, (): Mode => "loading");
+export const useFreeMode = () => usePricing() === "free";

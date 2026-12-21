@@ -18,7 +18,7 @@ const get = async request => {
 const owner = (await get(sender.auth.signInAnonymously())).user.id;
 const transfer = randomBytes(32).toString("hex");
 try {
-  for (const [plan, price, days] of [["free",0,1],["sweet",39,7],["forever",79,15],["ultimate",129,30]]) {
+  for (const [plan, price, days] of [["free",0,1/24],["sweet",39,7],["forever",79,15],["ultimate",129,30],["pkg_lover",39,15],["pkg_forever",59,30]]) {
     const gift = await get(sender.from("gifts").insert({
       type:"ask",owner_id:owner,payload:{ v:1, ask_plan:"ultimate" },
     }).select().single());
@@ -49,7 +49,9 @@ try {
     const scheduled = plan === "forever" ? new Date(Date.now()+2*86400000).toISOString() : null;
     const sent = await send(scheduled);
     if (scheduled) assert.equal(Date.parse(sent.unlock_at), Date.parse(scheduled));
-    assert.equal(sent.ask_plan,plan);
+    const expected = plan === "pkg_lover" ? "free" : plan === "pkg_forever" ? "ultimate" : plan;
+    assert.equal(sent.ask_plan,expected);
+    if (plan.startsWith("pkg_")) assert.equal(sent.package,plan.slice(4));
     assert.equal(Date.parse(sent.expires_at)-Date.parse(sent.unlock_at),days*86400000);
     assert.equal((await send(new Date(Date.now()+86400000).toISOString())).expires_at,sent.expires_at);
     const opened = await get(recipient.rpc("open_gift",{p_slug:gift.slug}));
@@ -57,7 +59,7 @@ try {
       assert.equal(opened.locked,true);
       assert.equal(opened.payload,undefined);
     } else {
-      assert.equal(opened.ask_plan,plan);
+      assert.equal(opened.ask_plan,expected);
     }
     assert.equal(opened.transfer_hash,undefined);
     console.log("PASS",plan,days,"days");

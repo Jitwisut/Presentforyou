@@ -10,18 +10,18 @@ export async function livePaymentConfig() {
   return paymentConfig(await savedOverride());
 }
 
-/** Free mode (admin switch): Lover and Forever unlock for 0 baht. Off when the setting is missing or unreadable. */
+/** Free mode (admin switch): Lover and Forever unlock for 0 baht. A failed read must never be interpreted as permission to charge. */
 export async function freeModeOn() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) return false;
+  if (!key) return null;
   try {
     const db = createClient(process.env.SUPABASE_INTERNAL_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data, error } = await db.from("site_settings").select("value").eq("key", "free_mode").maybeSingle();
-    return !error && data?.value === true;
+    const { data, error } = await db.from("site_settings").select("value").eq("key", "free_mode").abortSignal(AbortSignal.timeout(4000)).maybeSingle();
+    return error || (data && typeof data.value !== "boolean") ? null : data?.value === true;
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -7,7 +7,7 @@ export function GET() {
   return new Response([
     "# presentmellow", "", "> " + catalog["/"].description, "",
     "ของขวัญเป็นดิจิทัล ผู้รับเปิดผ่านเว็บได้ฟรี ไม่มีการจัดส่งสินค้าทางไปรษณีย์", "",
-    "## ราคาต่อชิ้น", "",
+    "## ราคาปกติต่อชิ้น (ช่วงส่งฟรีทุกแพ็กมีราคา 0 บาท ตรวจสถานะที่หน้าเว็บ)", "",
     ...PACKAGE_IDS.map(id => {
       const p = PACKAGES[id];
       return `- ${p.name} ${p.price} บาท ลิงก์เปิดได้ ${p.duration}`;

@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+import { freeModeOn } from "@/lib/payments";
 import { brand, catalog, contact, plansFor, type Path, type Tool } from "@/lib/seo/catalog";
 import { href } from "@/lib/seo/site";
 import { PACKAGES } from "@/lib/packages";
@@ -11,7 +13,18 @@ export function crumbs(path: Path): Path[] {
   return ["/", path];
 }
 
-export function Graph({ path, faq, tool }: { path: Path; faq?: Questions; tool?: Tool }) {
+// Metadata can lag the promotion briefly. Checkout always checks the database directly.
+let promotion: { expires: number; value: Promise<boolean | null> } | undefined;
+async function promotionForOffers() {
+  await connection();
+  if (!promotion || promotion.expires <= Date.now()) {
+    promotion = { expires: Date.now() + 30000, value: freeModeOn() };
+  }
+  return promotion.value;
+}
+
+export async function Graph({ path, faq, tool }: { path: Path; faq?: Questions; tool?: Tool }) {
+  const free = tool ? await promotionForOffers() : null;
   const page = catalog[path];
   const url = href(path);
   const org = { "@id": href("/#organization") };
@@ -46,8 +59,8 @@ export function Graph({ path, faq, tool }: { path: Path; faq?: Questions; tool?:
       "@type": "WebApplication", "@id": software, name: page.name, url,
       description: page.description, applicationCategory: "DesignApplication",
       operatingSystem: "Web", inLanguage: "th-TH", provider: org,
-      offers: plansFor(tool).map(key => ({
-        "@type": "Offer", priceCurrency: "THB", price: PACKAGES[key].price,
+      offers: plansFor(tool).filter(key => key === "starter" || free !== null).map(key => ({
+        "@type": "Offer", priceCurrency: "THB", price: free ? 0 : PACKAGES[key].price,
         name: PACKAGES[key].name, description: "ลิงก์เปิดได้ " + PACKAGES[key].duration,
       })),
     }] : []),
