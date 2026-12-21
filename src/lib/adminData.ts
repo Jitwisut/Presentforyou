@@ -124,6 +124,24 @@ export const loadFreeMode = () => load<boolean>(async () => {
   return row?.value === true;
 });
 
+// ---------------------------------------------------------------- error log
+export interface ErrorRow { id: number; at: string; source: "browser" | "server"; message: string; path: string | null; digest: string | null; stack: string | null; ua: string | null }
+export interface ErrorLog { rows: ErrorRow[]; lastDay: number }
+export const loadErrors = (limit: number, offset = 0) => load<ErrorLog>(async () => {
+  const db = adminDb();
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const [rows, day] = await Promise.all([
+    db.from("app_errors").select("id,created_at,source,message,path,digest,stack,user_agent").order("created_at", { ascending: false }).range(offset, offset + limit - 1),
+    db.from("app_errors").select("id", { count: "exact", head: true }).gte("created_at", since),
+  ]);
+  const data = must(rows) as { id: number; created_at: string; source: "browser" | "server"; message: string; path: string | null; digest: string | null; stack: string | null; user_agent: string | null }[];
+  if (day.error) throw new Error(day.error.message);
+  return {
+    rows: data.map((r) => ({ id: r.id, at: r.created_at, source: r.source, message: r.message, path: r.path, digest: r.digest, stack: r.stack, ua: r.user_agent })),
+    lastDay: day.count ?? 0,
+  };
+});
+
 export interface AdminListRow { id: string; role: string; created: string; email: string }
 export const loadAdmins = () => load<AdminListRow[]>(async () => {
   const db = adminDb();

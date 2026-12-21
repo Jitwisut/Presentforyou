@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/reports", label: "รายงานเนื้อหา", icon: "⚑" },
   { href: "/admin/plans", label: "แพ็กเกจและราคา", icon: "≡" },
   { href: "/admin/payments", label: "บัญชีรับเงิน", icon: "◎" },
+  { href: "/admin/errors", label: "ข้อผิดพลาด", icon: "⚠" },
   { href: "/admin/settings", label: "ตั้งค่า", icon: "⚙" },
 ];
 

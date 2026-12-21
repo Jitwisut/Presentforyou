@@ -4,6 +4,7 @@ import { ConnectionStatus } from "@/components/Recovery";
 import "./globals.css";
 import LiffBridge from "@/components/line/LiffBridge";
 import FreeModeBanner from "@/components/FreeModeBanner";
+import ErrorReporter from "@/components/ErrorReporter";
 
 const display = Mali({ variable: "--font-display", subsets: ["thai"], weight: ["500", "600", "700"] });
 const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai"], weight: ["400", "500", "600", "700"] });
@@ -33,7 +34,7 @@ const fontVars = [display, body, itim, sriracha, chonburi, caveat, pacifico, mon
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th-TH" className={`${fontVars} h-full antialiased`}>
-      <body className="min-h-full flex flex-col"><ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /></body>
+      <body className="min-h-full flex flex-col"><ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /><ErrorReporter /></body>
     </html>
   );
 }
