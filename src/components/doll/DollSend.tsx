@@ -114,7 +114,6 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
       </section>
 
       {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
-      <div className="sticker-sm bg-butter p-3 text-sm"><b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้</div>
 
       {preview && (
         <Modal title="ตัวอย่างตุ๊กตา" close={() => setPreview(false)}><div className="fixed inset-0 z-50 overflow-y-auto bg-paper">
