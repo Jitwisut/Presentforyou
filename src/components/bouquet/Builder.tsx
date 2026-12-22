@@ -827,10 +827,6 @@ function SendStep(props: {
           <button className="btn btn-ghost" disabled={!!busy || !props.canSend} onClick={saveVideo}>{busy === "video" ? "กำลังอัด 4 วิ…" : "ดาวน์โหลดวิดีโอหมุน"}</button>
         </div>
       </Group>
-
-      <div className="sticker-sm bg-butter p-3 text-sm">
-        <b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้
-      </div>
     </>
   );
 }

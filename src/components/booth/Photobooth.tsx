@@ -681,7 +681,6 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
         </div>
       </Field>
       {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
-      <div className="sticker-sm bg-butter p-3 text-sm"><b>แพ็กเกจขยายอายุลิงก์สำหรับโหมดนี้</b> — เร็ว ๆ นี้</div>
     </>
   );
 }
