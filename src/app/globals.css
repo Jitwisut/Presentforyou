@@ -169,8 +169,14 @@ body {
 }
 .pop-in { animation: pop-in 0.45s cubic-bezier(.2,.9,.3,1.2) both; }
 
+@keyframes whisking {
+  0%, 100% { transform: translateX(-16px) rotate(4deg); }
+  50% { transform: translateX(16px) rotate(-4deg); }
+}
+.whisking { animation: whisking .42s ease-in-out infinite; transform-origin: 120px 0; }
+
 @media (prefers-reduced-motion: reduce) {
-  .wiggle, .float-up, .pop-in { animation: none; }
+  .wiggle, .float-up, .pop-in, .whisking { animation: none; }
 }
 
 @keyframes confetti-fall {

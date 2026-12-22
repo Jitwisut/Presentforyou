@@ -54,18 +54,22 @@ interface Props {
   onSelectTopper?: (id: string | null) => void;
   /** apply a change; push=false for live drags that shouldn't add an undo step */
   onCommit?: (fn: (d: CakeDoc) => CakeDoc, push: boolean) => void;
+  /** look down on the cake, to place things on the whole top */
+  above?: boolean;
 }
 
 /* ------------------------------------------------------------------ camera */
 
 const maxReach = (shape: CakeDoc["shape"]) => Math.max(...outlineCache(shape).map(([x, z]) => Math.hypot(x, z)));
 
-function FitCamera({ doc, box, cut }: { doc: CakeDoc; box: boolean; cut: boolean }) {
+function FitCamera({ doc, box, cut, above }: { doc: CakeDoc; box: boolean; cut: boolean; above: boolean }) {
   const { camera, size, controls } = useThree();
   const tiers = tierLayout(doc);
   const tall = doc.candles.kind !== "none" || !!doc.cookie.text.trim();
   const H = tiers.reduce((a, t) => a + t.h, 0) + (box ? 0.6 : tall ? 0.6 : 0.3);
   const R = tiers[0].r * maxReach(doc.shape) + (box ? 0.45 : 0.25) + (cut ? 0.35 : 0);
+  // from above only the top matters: let it fill the frame, so there is room for a finger
+  const top = tiers.reduce((a, t) => a + t.h, 0), near = tiers[0].r * maxReach(doc.shape) * 1.08;
   useEffect(() => {
     const aspect = size.width / Math.max(1, size.height);
     const tan = Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2));
@@ -73,17 +77,17 @@ function FitCamera({ doc, box, cut }: { doc: CakeDoc; box: boolean; cut: boolean
     const vFit = ((H * 0.85 + R) * 0.58) / tan;
     const hFit = (R * 1.28) / (tan * aspect);
     // the closed gift box is bigger than the cake and shares the frame with a title + button on top: back off more
-    const d = Math.min(14, (Math.max(vFit, hFit) + 0.25) * (box ? 1.24 : 1));
+    const d = above ? Math.max(near * 0.92, near / aspect) / tan : Math.min(14, (Math.max(vFit, hFit) + 0.25) * (box ? 1.24 : 1));
     // aim a little low so the cake sits above the overlaid controls
-    const target = new THREE.Vector3(0, H * (box ? 0.58 : 0.3) - 0.12, 0);
-    camera.position.copy(target.clone().add(new THREE.Vector3(0, 0.6, 1).normalize().multiplyScalar(d)));
+    const target = new THREE.Vector3(0, above ? top : H * (box ? 0.58 : 0.3) - 0.12, 0);
+    camera.position.copy(target.clone().add(new THREE.Vector3(0, above ? 1.7 : 0.6, 1).normalize().multiplyScalar(d)));
     camera.lookAt(target);
     const c = controls as unknown as OrbitImpl | null;
     if (c) {
       c.target.copy(target);
       c.update();
     }
-  }, [camera, size.width, size.height, H, R, controls, cut, box]);
+  }, [camera, size.width, size.height, H, R, top, near, controls, cut, box, above]);
   return null;
 }
 
@@ -506,8 +510,8 @@ export default function CakeScene(props: Props) {
       {!props.transparent && <color attach="background" args={[props.doc.background]} />}
       <StudioLights />
       <Cake props={props} spin={spin} low={low} />
-      <OrbitControls makeDefault enablePan={false} minDistance={2} maxDistance={14} minPolarAngle={0.2} maxPolarAngle={1.45} />
-      <FitCamera doc={props.doc} box={!!box} cut={props.cut === "served"} />
+      <OrbitControls makeDefault enablePan={false} enableRotate={!props.above} minDistance={2} maxDistance={14} minPolarAngle={0.2} maxPolarAngle={1.45} />
+      <FitCamera doc={props.doc} box={!!box} cut={props.cut === "served"} above={!!props.above} />
       {fx && <PostFX />}
     </Canvas>
   );
