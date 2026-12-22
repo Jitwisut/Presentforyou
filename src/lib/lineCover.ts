@@ -13,7 +13,7 @@ export const COVER_H = 650;
 /** Pastel backdrop per gift type (same palette as public/line/*.jpg). */
 const BACKDROP: Record<string, string> = {
   bouquet: "#ffd9e2", cake: "#fff2c6", crochet: "#ffe4d1", photobooth: "#dcebff", ask: "#e7deff",
-  card: "#ffd9e2", snowglobe: "#dcebff", christmas: "#ddf3e8", jar: "#fff2c6", grow: "#ddf3e8",
+  card: "#ffd9e2", snowglobe: "#dcebff", christmas: "#ddf3e8", jar: "#fff2c6", grow: "#ddf3e8", countdown: "#2b2a63",
 };
 
 const pending = new Map<string, Promise<boolean>>();

@@ -5,7 +5,7 @@ import { LIFF_ID, canPick, cardTarget, fetchCard, getLiff, inLineApp, liffUrl, p
 import { captureCover, coverReady } from "@/lib/lineCover";
 
 /** Builder routes are named after their gift type (used only to pick the cover's backdrop colour). */
-const TYPES = new Set(["bouquet", "cake", "crochet", "photobooth", "ask", "card", "snowglobe", "christmas", "jar", "grow"]);
+const TYPES = new Set(["bouquet", "cake", "crochet", "photobooth", "ask", "card", "snowglobe", "christmas", "jar", "grow", "countdown"]);
 const pageType = () => {
   const first = location.pathname.split("/")[1] ?? "";
   return TYPES.has(first) ? first : "gift";

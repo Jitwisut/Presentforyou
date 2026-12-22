@@ -16,6 +16,7 @@ const GIFT_COPY: Record<string, [title: string, line: string]> = {
   grow: ["มีต้นไม้ให้ช่วยกันดูแล 🌱", "รดน้ำด้วยกันทุกวัน ครบ 7 วันจะออกดอก"],
   snowglobe: ["มีลูกแก้วหิมะมาส่ง ❄️", "เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ"],
   christmas: ["มีต้นคริสต์มาสมาส่ง 🎄", "เปิดดูของขวัญใต้ต้นไม้"],
+  countdown: ["มานับถอยหลังด้วยกัน 🎆", "เข้าห้องรอก่อนเวลา แล้วดูพลุของทุกคนพร้อมกัน"],
 };
 const GIFT_DEFAULT: [string, string] = ["มีของขวัญมาให้ 🎁", "แตะเพื่อเปิดของขวัญ"];
 
@@ -24,11 +25,12 @@ const JOIN_COPY: Record<string, [title: string, line: string]> = {
   photobooth: ["มาถ่ายรูปลงแถบเดียวกันนะ 📸", "เลือกช่องว่างบนแถบรูป แล้วถ่ายรูปของคุณลงไป"],
   cake: ["มาปักเทียนบนเค้กด้วยกัน 🕯️", "ปักเทียนของคุณ 1 เล่ม พร้อมคำอวยพร"],
   crochet: ["มาถักตุ๊กตาจิ๋วไปนั่งข้าง ๆ กัน 🧶", "เลือกตุ๊กตาตัวเล็กของคุณพร้อมข้อความ"],
+  countdown: ["มานับถอยหลังด้วยกัน 🎆", "เขียนคำอวยพรสั้น ๆ แล้วดูมันกลายเป็นพลุตอนถึงเวลา"],
 };
 const JOIN_DEFAULT: [string, string] = ["มาช่วยกันใส่ดอกไม้ในช่อนี้ 💐", "เลือกดอกไม้ของคุณหนึ่งดอก พร้อมเขียนข้อความถึงเขา"];
 
 /** Gift types that have their own hero image in public/line/. */
-const HERO_TYPES = new Set(["bouquet", "cake", "crochet", "photobooth", "ask", "card", "jar", "grow", "snowglobe", "christmas"]);
+const HERO_TYPES = new Set(["bouquet", "cake", "crochet", "photobooth", "ask", "card", "jar", "grow", "snowglobe", "christmas", "countdown"]);
 export const heroPath = (type: string) => `/line/${HERO_TYPES.has(type) ? type : "gift"}.jpg`;
 
 export interface CardInput {
@@ -91,7 +93,7 @@ export function buildGiftCard(input: CardInput) {
   const [title, line] = join ? (JOIN_COPY[input.type] ?? JOIN_DEFAULT) : (GIFT_COPY[input.type] ?? GIFT_DEFAULT);
   const sender = clean(input.sender);
   const recipient = clean(input.recipient);
-  const when = !join && input.unlockAt ? bangkokTime(input.unlockAt) : "";
+  const when = input.unlockAt ? bangkokTime(input.unlockAt) : "";
 
   const people: object[] = [];
   if (join) {
@@ -130,7 +132,7 @@ export function buildGiftCard(input: CardInput) {
             text(title, { size: "xl", color: INK, weight: "bold" }),
             ...people,
             text(line, { size: "sm", color: INK_SOFT, margin: "md" }),
-            ...(when ? [text(`เปิดได้ ${when}`, { size: "sm", color: PINK_DEEP, weight: "bold" })] : []),
+            ...(when ? [text(`${input.type === "countdown" ? "เริ่ม" : "เปิดได้"} ${when}`, { size: "sm", color: PINK_DEEP, weight: "bold" })] : []),
           ],
         },
         footer: {
@@ -153,7 +155,7 @@ export const REPLY_KINDS: ReplyKind[] = ["opened", "yes", "blown", "letters"];
 
 const GIFT_NAME: Record<string, string> = {
   bouquet: "ช่อดอกไม้", cake: "เค้ก", crochet: "ตุ๊กตาถัก", photobooth: "แถบรูป", ask: "หนังสือเล่มเล็ก",
-  card: "การ์ดอวยพร", jar: "ขวดโหลจดหมาย", grow: "ต้นไม้", snowglobe: "ลูกแก้วหิมะ", christmas: "ต้นคริสต์มาส",
+  card: "การ์ดอวยพร", jar: "ขวดโหลจดหมาย", grow: "ต้นไม้", snowglobe: "ลูกแก้วหิมะ", christmas: "ต้นคริสต์มาส", countdown: "พลุ",
 };
 
 const REPLY_COPY: Record<ReplyKind, [title: string, line: (gift: string) => string]> = {

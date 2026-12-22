@@ -125,7 +125,7 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
   );
 }
 
-export function GiftShare({ link, text, lineText }: { link: string; text: string; lineText: string }) {
+export function GiftShare({ link, text, lineText, label = "ลิงก์สำหรับผู้รับ" }: { link: string; text: string; lineText: string; label?: string }) {
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -138,7 +138,7 @@ export function GiftShare({ link, text, lineText }: { link: string; text: string
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />}
-      <GiftLinkField link={link} label="ลิงก์สำหรับผู้รับ" share={{ text, lineText }} />
+      <GiftLinkField link={link} label={label} share={{ text, lineText }} />
     </>
   );
 }

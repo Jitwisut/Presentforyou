@@ -11,6 +11,7 @@ import BoothJoin, { type BoothGroup } from "./booth/BoothJoin";
 import CakeJoin from "./cake/CakeJoin";
 import DollJoin from "./doll/DollJoin";
 import CardJoin from "./card/CardJoin";
+import CountdownJoin, { type CountdownGroup } from "./countdown/Join";
 
 interface Group {
   type: string;
@@ -46,6 +47,7 @@ export default function GroupJoin({ token }: { token: string }) {
   }, [token, attempt]);
 
   if (group && group.type === "photobooth") return <BoothJoin token={token} initial={group as unknown as BoothGroup} />;
+  if (group && group.type === "countdown") return <CountdownJoin token={token} group={group as unknown as CountdownGroup} />;
   if (group && group.type === "card") return <CardJoin token={token} group={group} />;
   if (group && group.type === "crochet") return <DollJoin token={token} group={group as unknown as Parameters<typeof DollJoin>[0]["group"]} />;
   if (group && group.type === "cake") return <CakeJoin token={token} group={group as unknown as Parameters<typeof CakeJoin>[0]["group"]} />;

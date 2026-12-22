@@ -6,6 +6,7 @@ import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import GlobeIcon from "@/components/globe/Icon";
 import JarIcon from "@/components/jar/Icon";
 import GrowIcon from "@/components/grow/Icon";
+import CountdownIcon from "@/components/countdown/Icon";
 import Tree from "@/components/christmas/Tree";
 import Link from "@/components/FeedbackLink";
 import Image from "next/image";
@@ -18,6 +19,7 @@ import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, LogoF
 export const metadata = metadataFor("/");
 
 const PRODUCTS = [
+  { href: "/countdown", title: "นับถอยหลังด้วยกัน", desc: "เปิดห้องเคาต์ดาวน์ปีใหม่ 2027 ชวนเพื่อนเขียนคำอวยพร แล้วดูทุกข้อความกลายเป็นพลุพร้อมกัน · เริ่มฟรี", Doodle: CountdownIcon, bg: "bg-butter", ready: true },
   { href: "/card", img: "card.svg", title: "การ์ดอวยพร 3D", desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D · ฟรี", Doodle: LetterDoodle, bg: "bg-pink", ready: true },
   { href: "/grow", title: "ต้นไม้ที่โตทุกวัน", desc: `ปลูกต้นไม้ด้วยกันสองคน ต้องรดน้ำในวันเดียวกันถึงจะโต ครบ 7 วันออกดอกและเปิดข้อความ · ส่งด้วย Lover หรือ Forever`, Doodle: GrowIcon, bg: "bg-mint", ready: true },
   { href: "/jar", title: "ขวดโหล \"เปิดเมื่อ…\"", desc: "เขียนจดหมายใส่ขวดโหล เปิดเมื่อเหนื่อย เปิดเมื่อคิดถึง ตั้งเวลาปลดล็อกทีละใบได้ · แต่งฟรี ส่งฟรี", Doodle: JarIcon, bg: "bg-lilac", ready: true },
