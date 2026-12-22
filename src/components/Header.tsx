@@ -24,6 +24,7 @@ const PRODUCTS = [
 
 const LINKS = [
   { href: "/gifts", label: "ไอเดียของขวัญ" },
+  { href: "/wishes", label: "คำอวยพร" },
   { href: "/#pricing", label: "ราคา" },
   { href: "/#faq", label: "คำถามที่พบบ่อย" },
 ];

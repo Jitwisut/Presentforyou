@@ -1,34 +1,78 @@
-import { contact } from "@/lib/seo/catalog";
+import { contact, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { GuideLinks, Trail } from "@/components/seo/Content";
+import { Faq, GuideLinks, Plans, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/about");
-// TODO_SEO_DATA Add the verified operator name, public support channel and social links.
+
+const ABOUT_FAQ = [
+  ["presentmellow คือเว็บอะไร?", "presentmellow คือเว็บภาษาไทยสำหรับสร้างของขวัญดิจิทัลแบบ 3D ด้วยตัวเอง เช่น ช่อดอกไม้ เค้กวันเกิดเป่าเทียน การ์ดพับ หนังสือบอกรัก โฟโต้บูธ และตุ๊กตาถักอัดเสียง แล้วส่งเป็นลิงก์หรือ QR ผ่าน LINE ให้ผู้รับเปิดเล่นบนเว็บได้ฟรี โดยไม่มีการจัดส่งสิ่งของจริง"],
+  ["ผู้รับต้องโหลดแอปหรือสมัครสมาชิกก่อนเปิดของขวัญไหม?", "ไม่ต้องโหลดแอปและไม่ต้องสมัครสมาชิก ผู้รับแตะลิงก์ในแชต LINE หรือสแกน QR เพื่อเปิดดูและเล่นกับของขวัญบนเบราว์เซอร์มือถือหรือคอมพิวเตอร์ได้ทันที"],
+  ["presentmellow มีของขวัญฟรีไหม และราคาแพ็กเกจเป็นอย่างไร?", "แต่งและดูตัวอย่างได้ฟรีทุกชิ้น สำหรับของขวัญพื้นฐาน 9 แบบส่งฟรีได้ด้วยแพ็ก Starter (ลิงก์เปิดได้ 1 ชั่วโมง) ส่วนแพ็ก Lover (15 วัน) และ Forever (30 วัน) ใช้ขยายอายุลิงก์และปลดล็อกลูกแก้วหิมะ ต้นไม้ที่โตทุกวัน และของตกแต่งพิเศษ"],
+  ["ติดต่อทีมงาน presentmellow ได้ทางไหน?", "ติดต่อสอบถามปัญหาการใช้งานหรือเรื่องการชำระเงินได้ที่อีเมล presentmellow@gmail.com และติดตามอัปเดตของขวัญใหม่ได้ที่ Instagram @presentmellow"],
+] as const;
+
 export default function About() {
   return (
     <>
       <Header />
       <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-        <Graph path="/about" />
+        <Graph path="/about" faq={ABOUT_FAQ} />
         <Trail path="/about" />
-        <h1 className="font-display text-3xl font-bold">รู้จัก presentmellow</h1>
-        <p>presentmellow เป็นเว็บภาษาไทยสำหรับทำของขวัญดิจิทัลส่งให้แฟน เพื่อน ครอบครัว หรือเพื่อนร่วมงาน คุณตกแต่งของขวัญบนหน้าจอแล้วส่งลิงก์หรือ QR ให้คนรับเปิดผ่านเว็บ ไม่มีการจัดส่งสินค้าจริง</p>
-        <h2 className="font-display text-2xl font-bold">ทำของขวัญคนเดียวหรือเป็นกลุ่มได้ไหม?</h2>
-        <p>คุณทำเองได้ตั้งแต่ต้นจนจบ หรือชวนหลายคนช่วยกัน เช่น ให้เพื่อนในห้องเซ็นการ์ดใบเดียว ให้คนในครอบครัวปักเทียนบนเค้ก หรือให้เพื่อนร่วมทีมเลือกดอกไม้คนละดอกมารวมเป็นช่อ</p>
-        <Link href="/gifts" className="btn btn-primary">เลือกของขวัญตามโอกาส</Link>
-        <h2 className="font-display text-2xl font-bold">หาคำตอบเรื่องการส่งได้ที่ไหน?</h2>
-        <p>ดู <Link href="/#faq" className="underline">คำถามเรื่องเวลาเปิดและการแก้ไข</Link> หรือกลับไปที่ <Link className="underline" href="/my">ของขวัญของฉัน</Link> จากเบราว์เซอร์เดิมเพื่อตรวจสถานะของขวัญ</p>
+        <h1 className="font-display text-3xl font-bold">รู้จัก presentmellow เว็บทำของขวัญออนไลน์ 3D</h1>
+        <p data-speakable className="leading-7">
+          <strong>presentmellow</strong> เป็นแพลตฟอร์มภาษาไทยสำหรับทำของขวัญดิจิทัล 3D ให้แฟน เพื่อน ครอบครัว และเพื่อนร่วมงาน
+          คุณออกแบบของขวัญเองบนหน้าจอ ใส่รูป ข้อความ หรือเสียงพูด แล้วส่งเป็นลิงก์หรือ QR Code ผ่าน LINE ให้คนรับเปิดเล่นบนเว็บได้ฟรีโดยไม่ต้องใช้ที่อยู่และไม่มีการจัดส่งสินค้าจริง
+        </p>
+
+        <section className="sticker-sm bg-white p-5 space-y-3">
+          <h2 className="font-display text-2xl font-bold">ของขวัญทั้ง 11 แบบที่ทำได้บน presentmellow</h2>
+          <p className="text-sm text-ink-soft">เลือกทำคนเดียวหรือชวนเพื่อนหลายคนช่วยกันทำในลิงก์เดียวได้ (เช่น การ์ดกลุ่ม ช่อดอกไม้กลุ่ม ปักเทียนเค้กร่วมกัน และโฟโต้บูธออนไลน์)</p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {tools.map(tool => (
+              <li key={tool}>
+                <Link href={`/${tool}`} className="underline font-medium">{catalog[`/${tool}`].name}</Link>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link href="/gifts" className="btn btn-primary">เลือกของขวัญตามโอกาส</Link>
+            <Link href="/wishes" className="btn btn-ghost">ดูรวมคำอวยพรพร้อมคัดลอก</Link>
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="font-display text-2xl font-bold">แพ็กเกจและอายุลิงก์ของ presentmellow</h2>
+          <p className="leading-7">ผู้สร้างเลือกแพ็กเกจแบบจ่ายครั้งเดียวต่อชิ้น (ไม่มีรายเดือน) โดยเริ่มส่งฟรีได้ด้วย Starter และผู้รับเปิดดูฟรีเสมอ</p>
+          <Plans />
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-2xl font-bold">หาคำตอบและจัดการของขวัญที่ส่งแล้ว</h2>
+          <p className="leading-7">ดู <Link href="/#faq" className="underline">คำถามเรื่องเวลาเปิดและการแก้ไข</Link> อ่าน <Link href="/terms" className="underline">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy" className="underline">นโยบายความเป็นส่วนตัว</Link> หรือไปที่ <Link className="underline" href="/my">ของขวัญของฉัน</Link> จากเบราว์เซอร์เดิมเพื่อตรวจสถานะของขวัญ</p>
+        </section>
+
         {(contact.email || contact.profiles.length > 0) && (
-          <section id="contact" className="space-y-2">
-            <h2 className="font-display text-xl font-bold">ติดต่อ presentmellow</h2>
-            <p>หากชำระเงินแล้ว แจ้งเลขรายการและวันเวลาโอน ไม่ต้องส่งลิงก์ส่วนตัว รหัสผ่าน หรือสลิปในอีเมลแรก</p>
-            {contact.email && <a className="block underline" href={`mailto:${contact.email}`}>{contact.email}</a>}
-            {contact.profiles.map(url => <a className="block underline" key={url} href={url}>{url}</a>)}
+          <section id="contact" className="sticker-sm bg-butter/60 p-5 space-y-2">
+            <h2 className="font-display text-xl font-bold">ช่องทางติดต่อและโซเชียลทางการของ presentmellow</h2>
+            <p className="text-sm leading-6">หากชำระเงินแล้วหรือพบปัญหาการใช้งาน แจ้งเลขรายการและวันเวลาโอนทางอีเมลด้านล่าง (ไม่ต้องส่งลิงก์ส่วนตัว รหัสผ่าน หรือสลิปในอีเมลแรก)</p>
+            {contact.email && (
+              <p>อีเมลฝ่ายช่วยเหลือ: <a className="underline font-semibold" href={`mailto:${contact.email}`}>{contact.email}</a></p>
+            )}
+            {contact.profiles.map(url => (
+              <p key={url}>
+                Instagram ทางการ:{" "}
+                <a className="underline font-semibold" href={url} target="_blank" rel="noopener noreferrer">
+                  @presentmellow ({url})
+                </a>
+              </p>
+            ))}
           </section>
         )}
+
+        <Faq items={ABOUT_FAQ} />
         <GuideLinks />
       </main>
     </>

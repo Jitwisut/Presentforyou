@@ -1,17 +1,24 @@
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
-import { catalog, type Path } from "@/lib/seo/catalog";
-import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
+import { catalog, type Path, tools } from "@/lib/seo/catalog";
+import { toolGuides } from "@/lib/seo/tools";
+import { minimumPackage, PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import { crumbs, type Questions } from "./Graph";
 
 export function Trail({ path }: { path: Path }) {
   return (
     <nav aria-label="เส้นทางหน้าเว็บ">
-      <ol className="flex flex-wrap gap-2 text-sm text-ink-soft">
+      <ol className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
         {crumbs(path).map(p => (
-          <li key={p}>{p === path ? <span aria-current="page">{catalog[p].name}</span> : (
-            <><Link href={p} className="underline">{catalog[p].name}</Link> <span aria-hidden> /</span></>
-          )}</li>
+          <li key={p}>
+            {p === path ? (
+              <span aria-current="page">{catalog[p].name}</span>
+            ) : (
+              <>
+                <Link href={p} className="underline">{catalog[p].name}</Link> <span aria-hidden> /</span>
+              </>
+            )}
+          </li>
         ))}
       </ol>
     </nav>
@@ -28,7 +35,7 @@ export function Faq({ items }: { items: Questions }) {
             <span aria-hidden className="mr-2 inline-block transition group-open:rotate-45">+</span>
             {q}
           </summary>
-          <p className="mt-2 text-ink-soft">{a}</p>
+          <p className="mt-2 leading-7 text-ink-soft">{a}</p>
         </details>
       ))}
     </section>
@@ -61,14 +68,66 @@ export function Plans() {
   );
 }
 
+export function GiftComparisonTable() {
+  return (
+    <div className="sticker-sm overflow-x-auto bg-white" role="region" aria-label="ตารางเปรียบเทียบของขวัญ เลื่อนซ้ายขวาได้" tabIndex={0}>
+      <table className="w-full min-w-[52rem] text-left text-sm sm:text-base">
+        <caption className="p-3 text-left font-bold">เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบบน presentmellow</caption>
+        <thead className="bg-butter">
+          <tr>
+            <th scope="col" className="p-2 sm:p-3">ของขวัญ</th>
+            <th scope="col" className="p-2 sm:p-3">เหมาะกับโอกาส</th>
+            <th scope="col" className="p-2 sm:p-3">ลูกเล่นเด่น</th>
+            <th scope="col" className="p-2 sm:p-3">แพ็กเกจเริ่มต้น</th>
+            <th scope="col" className="p-2 sm:p-3">ทำหลายคน</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tools.map(tool => {
+            const path = `/${tool}` as const;
+            const guide = toolGuides[tool];
+            const minPkg = minimumPackage(tool);
+            return (
+              <tr key={tool} className="border-t border-ink/15 align-top">
+                <th scope="row" className="p-2 sm:p-3 whitespace-nowrap">
+                  <Link href={path} className="underline">{catalog[path].name}</Link>
+                </th>
+                <td className="p-2 sm:p-3">{guide.bestFor}</td>
+                <td className="p-2 sm:p-3">{guide.highlight}</td>
+                <td className="p-2 sm:p-3 whitespace-nowrap">
+                  {minPkg === "starter" ? "Starter (ฟรี)" : "Lover ขึ้นไป"}
+                </td>
+                <td className="p-2 sm:p-3 whitespace-nowrap">{guide.groupSupport ? "ชวนเพื่อนได้" : "ทำ 1–2 คน"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function GuideLinks() {
   return (
-    <nav aria-label="ข้อมูลเพิ่มเติม" className="flex flex-wrap justify-center gap-x-5 gap-y-3 py-4 text-sm underline">
-      <Link href="/gifts">เลือกของขวัญตามโอกาส</Link>
-      <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
-      <Link href="/about">เกี่ยวกับ presentmellow</Link>
-      <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
-      <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
-    </nav>
+    <div className="space-y-2 border-t border-ink/15 pt-5 text-sm">
+      <nav aria-label="ของขวัญออนไลน์ทั้งหมด" className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-ink-soft">
+        {tools.map(tool => {
+          const path = `/${tool}` as const;
+          return (
+            <Link key={tool} href={path} prefetch={false} className="underline hover:text-ink">
+              {catalog[path].name}
+            </Link>
+          );
+        })}
+      </nav>
+      <nav aria-label="ข้อมูลเพิ่มเติม" className="flex flex-wrap justify-center gap-x-5 gap-y-1 py-2 underline">
+        <Link href="/gifts">เลือกของขวัญตามโอกาส</Link>
+        <Link href="/wishes">รวมคำอวยพร</Link>
+        <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
+        <Link href="/about">เกี่ยวกับ presentmellow</Link>
+        <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
+        <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
+      </nav>
+    </div>
   );
 }

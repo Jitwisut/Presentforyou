@@ -30,40 +30,86 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
     <>
       <Header />
       <main className="mx-auto w-full max-w-4xl px-4 py-7">
-        <Graph path={path} faq={idea.faq} />
+        <Graph
+          path={path}
+          faq={idea.faq}
+          steps={idea.steps}
+          stepsName={idea.stepsTitle}
+        />
         <Trail path={path} />
         <article className="mt-5 space-y-8">
           <header className={`sticker grid items-center gap-5 p-5 sm:grid-cols-[1fr_13rem] sm:p-8 ${idea.color}`}>
             <div>
               <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl">{idea.heading}</h1>
-              <p className="mt-4 leading-7">{idea.intro}</p>
+              <p data-speakable className="mt-4 leading-7">{idea.intro}</p>
             </div>
-            <Image src={idea.image} width={224} height={224} alt={idea.alt}
-              className="mx-auto size-36 object-contain sm:size-52" unoptimized fetchPriority="high" loading="eager" />
+            <Image
+              src={idea.image}
+              width={224}
+              height={224}
+              alt={idea.alt}
+              className="mx-auto size-36 object-contain sm:size-52"
+              unoptimized
+              fetchPriority="high"
+              loading="eager"
+            />
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {idea.choice.map((tool, i) => (
                 <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={`/${tool}`}>
-                  {slug === "group-card" ? (tool === "card" ? "ชวนเพื่อนเซ็นการ์ด" : "ชวนเพื่อนถ่ายรูปร่วมกัน")
-                    : slug === "long-distance" ? (tool === "crochet" ? "ทำตุ๊กตาบีบฟังเสียง" : "ทำช่อดอกไม้พร้อมการ์ดเสียง")
-                    : slug === "christmas" ? `${catalog[`/${tool}`].name} · ${minimumPackage(tool) === "starter" ? "ส่งฟรี" : "ส่งด้วย Lover หรือ Forever"}`
-                    : tool === "bouquet" ? "ส่งดอกไม้ออนไลน์" : `เริ่มทำ${catalog[`/${tool}`].name}`}
+                  {slug === "group-card"
+                    ? (tool === "card" ? "ชวนเพื่อนเซ็นการ์ด" : "ชวนเพื่อนถ่ายรูปร่วมกัน")
+                    : slug === "long-distance"
+                      ? (tool === "crochet" ? "ทำตุ๊กตาบีบฟังเสียง" : "ปลูกต้นไม้รดน้ำด้วยกัน")
+                      : slug === "christmas"
+                        ? `${catalog[`/${tool}`].name} · ${minimumPackage(tool) === "starter" ? "ส่งฟรี" : "ส่งด้วย Lover หรือ Forever"}`
+                        : tool === "bouquet"
+                          ? "ส่งดอกไม้ออนไลน์"
+                          : `เริ่มทำ${catalog[`/${tool}`].name}`}
                 </Link>
               ))}
             </div>
           </header>
+
           <section>
-            <h2 className="font-display text-2xl font-bold">เตรียมของขวัญชิ้นนี้อย่างไร?</h2>
-            <ol className="mt-4 list-decimal space-y-3 pl-6 marker:font-bold">
+            <h2 className="font-display text-2xl font-bold">{idea.stepsTitle}</h2>
+            <ol className="mt-4 list-decimal space-y-3 pl-6 leading-7 marker:font-bold">
               {idea.steps.map(step => <li key={step}>{step}</li>)}
             </ol>
           </section>
-          <section className="sticker-sm bg-white p-5">
-            <h2 className="font-display text-xl font-bold">ตัวอย่างข้อความที่ฝากไปกับของขวัญ</h2>
-            <CopyNote text={idea.note} />
+
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-2xl font-bold">ตัวอย่างข้อความที่ฝากไปกับของขวัญ</h2>
+              <Link href={`/wishes/${idea.relatedWish}`} className="text-sm font-semibold underline">
+                ดู{catalog[`/wishes/${idea.relatedWish}`].name}เพิ่มอีก 12 แบบ →
+              </Link>
+            </div>
+            <div className="grid gap-4">
+              {idea.notes.map(note => (
+                <div key={note} className="sticker-sm bg-white p-5">
+                  <CopyNote text={note} />
+                </div>
+              ))}
+            </div>
           </section>
+
           <Faq items={idea.faq} />
+
+          <section className="sticker-sm bg-butter/40 p-5 space-y-3">
+            <h2 className="font-display text-xl font-bold">ไอเดียของขวัญสำหรับโอกาสใกล้เคียง</h2>
+            <div className="flex flex-wrap gap-3">
+              {idea.relatedOccasions.map(other => (
+                <Link key={other} prefetch={false} href={`/gifts/${other}`} className="btn btn-ghost text-sm">
+                  {catalog[`/gifts/${other}`].name}
+                </Link>
+              ))}
+              <Link prefetch={false} href="/gifts" className="btn btn-ghost text-sm">ดูไอเดียทั้งหมด</Link>
+            </div>
+          </section>
         </article>
-        <GuideLinks />
+        <div className="mt-8">
+          <GuideLinks />
+        </div>
       </main>
     </>
   );

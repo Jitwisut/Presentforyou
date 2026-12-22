@@ -15,7 +15,11 @@ const origin = "http://127.0.0.1:3218";
       p.setDefaultNavigationTimeout(60000);
       let mode = "bouquet", replies = 0;
       const errors = [];
-      p.on("pageerror", error => errors.push(error.message));
+      // WebKit reports a same-origin request cancelled by navigation as a page error. It is not a crash.
+      p.on("pageerror", error => {
+        if (process.env.UX_BROWSER === "webkit" && /^\/127\.0\.0\.1:3218\/\S+ due to access control checks\.$/.test(error.message)) return;
+        errors.push(error.message);
+      });
       await p.route("**/*", async route => {
         const u = route.request().url();
         if (u === origin + "/api/site") return route.fulfill({ json: {free:false, payments:false} });

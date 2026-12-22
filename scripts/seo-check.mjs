@@ -15,20 +15,28 @@ const free = pricing.ok ? (await pricing.json()).free : null;
 const { body: robots } = await get("/robots.txt");
 const { body: sitemap } = await get("/sitemap.xml");
 const { body: llms } = await get("/llms.txt");
+const { body: llmsFull } = await get("/llms-full.txt");
 for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "ClaudeBot", "Applebot"]) {
   assert.ok(robots.includes("User-Agent: " + agent), agent);
 }
+assert.ok(llms.includes(origin + "/llms-full.txt"), "llms.txt should reference llms-full.txt");
+assert.ok(llms.includes("https://www.instagram.com/presentmellow/"), "llms.txt should include Instagram profile");
+assert.ok(llmsFull.includes("https://www.instagram.com/presentmellow/"), "llms-full.txt should include Instagram profile");
+assert.ok(llmsFull.includes("/grow") && llmsFull.includes("/countdown") && llmsFull.includes("/wishes/new-year"), "llms-full.txt should cover grow and wishes");
+
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 23);
+assert.equal(routes.length, 34);
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
 assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, routes.length);
+
 const titles = new Set(), descriptions = new Set();
 const links = new Map();
 const shareImages = new Set();
-let questions = 0, editors = 0;
+let questions = 0, editors = 0, howtos = 0, lists = 0;
+
 for (const url of routes) {
   const path = new URL(url, base).pathname;
   assert.equal(url, origin + path);
@@ -41,10 +49,14 @@ for (const url of routes) {
   for (const tag of ["h1", "main", "title"]) {
     assert.equal(html.match(new RegExp("<" + tag + "\\b", "g"))?.length, 1, path + " " + tag);
   }
+  const h1Tag = html.match(/<h1\b[^>]*>/)?.[0] ?? "";
+  assert.doesNotMatch(h1Tag, /sr-only/, path + " h1 should be visible");
+
   const title = html.match(/<title>(.*?)<\/title>/)?.[1] ?? "";
   const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
-  assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), path + " title");
-  assert.ok(description.length >= 140 && description.length <= 155 && !descriptions.has(description), path + " description");
+  assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), path + " title (" + title.length + ")");
+  assert.ok(description.length >= 140 && description.length <= 155 && !descriptions.has(description), path + " description (" + description.length + ")");
+
   const keyword = { "/": "ส่งของขวัญออนไลน์", "/bouquet": "ส่งดอกไม้ออนไลน์" }[path];
   if (keyword) {
     assert.ok(title.startsWith(keyword) && description.includes(keyword), path);
@@ -53,44 +65,75 @@ for (const url of routes) {
   assert.ok(html.split("</head>")[0].includes('name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U"'), path);
   titles.add(title);
   descriptions.add(description);
-  assert.ok(html.includes('name="twitter:card"') && html.includes('property="og:title"'), path);
+
+  assert.ok(html.includes('name="twitter:card" content="summary_large_image"'), path + " twitter:card");
+  assert.ok(html.includes('property="og:title"'), path);
   assert.ok(html.includes('rel="canonical" href="' + url + '"'), path + " canonical");
   assert.ok(html.includes('hrefLang="th-TH" href="' + url + '"'), path);
+  assert.ok(html.includes('hrefLang="x-default" href="' + url + '"'), path);
   assert.ok(html.includes('property="og:url" content="' + url + '"'), path);
-  assert.ok(html.includes('property="og:image" content="' + origin + '/'), path);
+  assert.ok(html.includes('property="og:image" content="' + origin + '/line/'), path + " og:image");
   assert.equal(html.match(/rel="canonical"/g)?.length, 1, path);
   const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
   assert.ok(html.includes('name="twitter:image" content="' + image + '"'), path);
   shareImages.add(image);
+
   links.set(url, [...html.matchAll(/<a\s[^>]*?href="(\/[^"]*)"/g)].map(m => new URL(m[1], origin).href.split("#")[0]));
   const scripts = [...body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1, path);
   const graph = JSON.parse(scripts[0][1])["@graph"];
   assert.equal(new Set(graph.map(e => e["@id"])).size, graph.length);
+
+  const org = graph.find(e => e["@type"] === "Organization");
+  assert.ok(org?.sameAs?.includes("https://www.instagram.com/presentmellow/"), path + " Organization sameAs");
+
   const page = graph.find(e => e["@id"] === url + "#page");
   assert.equal(page.name, title);
   assert.equal(page.description, description);
   assert.equal(page.mainEntity?.length ?? 0, (html.match(/<summary\b/g) ?? []).length - (path === "/" ? 1 : 0));
+
   const printed = html.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
   for (const question of page.mainEntity ?? []) {
-    assert.ok(printed.includes(question.name) && printed.includes(question.acceptedAnswer.text), path);
+    assert.ok(printed.includes(question.name) && printed.includes(question.acceptedAnswer.text), path + " FAQ mismatch");
     questions++;
   }
+
   const app = graph.find(e => e["@type"] === "WebApplication");
   if (app) {
     const regular = ["/snowglobe", "/grow"].includes(path) ? [39, 59] : [0, 39, 59];
     const expected = free === null ? regular.filter(price => price === 0) : free ? regular.map(() => 0) : regular;
     assert.deepEqual(app.offers.map(o => o.price), expected, path);
+    assert.ok(Array.isArray(app.featureList) && app.featureList.length >= 4, path + " featureList");
+    assert.ok((page.mainEntity?.length ?? 0) >= 4, path + " tool should have >=4 FAQs");
     assert.match((await get(path + "?edit=test")).headers.get("x-robots-tag") ?? "", /noindex/);
     editors++;
   }
+
+  const howto = graph.find(e => e["@type"] === "HowTo");
+  if (howto) {
+    assert.ok(howto.step?.length >= 3, path + " HowTo steps");
+    howtos++;
+  }
+
+  const itemList = graph.find(e => e["@type"] === "ItemList");
+  if (itemList) {
+    assert.ok(itemList.itemListElement?.length >= 6, path + " ItemList");
+    lists++;
+  }
 }
+
 assert.equal(editors, 11);
+assert.equal(howtos, 22); // home + 11 tools + 10 occasion guides
+assert.equal(lists, 3);   // /, /gifts, /wishes
+assert.ok(shareImages.size >= 10, "Should use distinct per-product OG images");
+
 const terms = origin + "/terms";
 assert.ok(links.get(origin + "/").includes(terms));
 assert.ok(links.get(origin + "/privacy").includes(terms));
 assert.ok(links.get(terms).includes(origin + "/privacy"));
 assert.equal((await get("/terms/", 308)).headers.get("location"), "/terms");
+assert.equal((await get("/wishes/", 308)).headers.get("location"), "/wishes");
+
 const reachable = new Set([origin + "/"]);
 for (const url of reachable) {
   for (const target of links.get(url) ?? []) {
@@ -101,6 +144,7 @@ for (const url of reachable) {
   }
 }
 assert.deepEqual(reachable, new Set(routes));
+
 for (const image of shareImages) {
   const { headers } = await get(new URL(image).pathname);
   assert.match(headers.get("content-type") ?? "", /^image\//);
@@ -108,4 +152,6 @@ for (const image of shareImages) {
 for (const path of ["/my", "/admin/login"]) assert.match((await get(path)).body, /name="robots" content="noindex/);
 assert.equal((await get("/bouquet/", 308)).headers.get("location"), "/bouquet");
 await get("/gifts/not-a-guide", 404);
-console.log({ pages: routes.length, editors, questions, sitemap: urls.length });
+await get("/wishes/not-a-wish", 404);
+
+console.log({ pages: routes.length, editors, howtos, lists, questions, ogImages: shareImages.size, sitemap: urls.length });
