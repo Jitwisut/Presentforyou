@@ -1,74 +1,94 @@
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import { catalog, plansFor, type Tool } from "@/lib/seo/catalog";
+import { toolGuides } from "@/lib/seo/tools";
 import { PACKAGES } from "@/lib/packages";
 import { Faq, GuideLinks, Trail } from "./Content";
 import { Graph } from "./Graph";
 
-const instructions = {
-  bouquet: ["เลือกทรงและขนาดช่อ แล้วลองสลับสี ลายกระดาษ และริบบิ้น", "เพิ่มดอกไม้ทีละก้าน แตะดอกที่ต้องการแล้วลากไปยังตำแหน่งใหม่", "อยากส่งดอกไม้ให้เพื่อนที่อยู่ต่างจังหวัด ต้องใส่ที่อยู่ไหม", "ไม่ต้องใส่ที่อยู่ ผู้รับเปิดช่อดอกไม้ดิจิทัลผ่านลิงก์ หมุนดูดอกไม้และอ่านการ์ดบนหน้าจอ ไม่มีการส่งดอกไม้สด"],
-  cake: ["เลือกทรง จำนวนชั้น และสีครีมให้เข้ากับสีโปรดของเจ้าของวันเกิด", "แต่งหน้าเค้ก เขียนชื่อ แล้วปักเทียนให้คนรับได้เป่า", "เป่าเทียนผ่านโทรศัพท์อย่างไร", "เปิดลิงก์เค้กบนโทรศัพท์ เมื่อถึงขั้นเป่าเทียน ให้เบราว์เซอร์ใช้ไมโครโฟนแล้วเป่าใกล้ไมค์ของเครื่อง หากใช้ไมค์ไม่ได้ให้แตะปุ่ม “แตะค้างเพื่อเป่า” แทน"],
-  card: ["เลือกแบบหน้าปก เขียนชื่อคนรับ แล้วเปิดไปยังหน้าด้านใน", "ใส่รูปและคำอวยพร กดดูแบบ 3D แล้วลองเปิดอ่านทั้งสองหน้า", "ทำการ์ดใบเดียวให้เพื่อนหลายคนเขียนได้ไหม", "ได้ เปิดโหมดชวนเพื่อนเซ็นการ์ด แล้วตั้งเวลาเปิดไว้ล่วงหน้า ส่งลิงก์ชวนเซ็นให้เพื่อนก่อนถึงเวลาเปิด เก็บลิงก์สำหรับผู้รับไว้ส่งแยกต่างหาก"],
-  photobooth: ["เลือกตู้และจำนวนช่องให้พอดีกับจำนวนคนหรือจำนวนรูป", "ถ่ายหรือใส่ภาพ แล้วเลือกสีกรอบ ฟิลเตอร์และสติกเกอร์", "เพื่อนอยู่คนละที่ ถ่ายแถบรูปด้วยกันได้ไหม", "ได้ สร้างลิงก์ชวนเพื่อนให้แต่ละคนเลือกช่องของตัวเอง จะถ่ายต่างเวลากันหรือเปิดห้องนับถอยหลังพร้อมกันก็ได้ จากนั้นดึงรูปมาแต่งแถบเดียวกัน"],
-  crochet: ["เลือกสัตว์ที่อยากถัก ตั้งชื่อ และปรับสีไหมพรม", "แต่งตัวให้ตุ๊กตาแล้วอัดเสียงสั้น ๆ ที่อยากให้คนรับได้ยิน", "ตุ๊กตาพูดเสียงของเราได้อย่างไร", "บันทึกเสียงไว้กับตุ๊กตาก่อนส่ง เมื่อคนรับเปิดลิงก์และบีบตุ๊กตาบนหน้าจอจะได้ยินเสียงที่คุณฝากไว้ ลองฟังเสียงก่อนส่งทุกครั้ง"],
-  ask: ["เลือกสีและลายปก ตั้งชื่อเรื่องด้วยคำที่คนรับจำได้", "วางรูปและข้อความตามลำดับเรื่อง แล้วเขียนคำถามในหน้าสุดท้าย", "หนังสือป๊อปอัพใช้บอกความรู้สึกอย่างไร", "เริ่มจากความทรงจำที่มีร่วมกัน เลือกรูปหนึ่งรูปต่อเหตุการณ์ เขียนความรู้สึกที่ยังไม่เคยบอก แล้วปิดท้ายด้วยคำถามที่คนรับตอบได้จากหน้าหนังสือ"],
-  countdown: ["ตั้งชื่อห้องและเวลาที่จะนับถอยหลัง แล้วเขียนคำอวยพรพร้อมเลือกพลุของคุณ", "ส่งลิงก์ชวนเพื่อนทาง LINE ให้แต่ละคนเขียนคำอวยพรและเลือกพลุของตัวเอง ได้ถึง 40 คน", "เปิดห้องทีหลังยังดูพลุทันไหม", "ทัน เปิดลิงก์หลังถึงเวลาแล้วยังดูพลุและอ่านคำอวยพรของทุกคนย้อนหลังได้จนกว่าลิงก์จะหมดอายุ แพ็ก Starter ดูได้ 1 ชั่วโมงหลังถึงเวลา Lover 15 วัน และ Forever 30 วัน ก่อนถึงเวลาทุกคนจะเห็นแค่ชื่อคนที่มาแล้ว ยังไม่เห็นข้อความ"],
-  grow: ["เลือกชนิดต้นไม้และสีกระถาง แล้วเลื่อนดูการเติบโตทั้ง 5 ขั้น", "เขียนข้อความที่จะซ่อนไว้จนต้นไม้ออกดอก แล้วดูตัวอย่างก่อนส่ง", "ต้นไม้โตเมื่อไหร่", "ต้นไม้โตเฉพาะวันที่ทั้งผู้ส่งและผู้รับมารดน้ำ ครบ 7 วันจะออกดอกและเปิดข้อความที่ซ่อนไว้ ผู้ส่งแพ็ก Lover มีเวลา 15 วัน แพ็ก Forever 30 วัน ข้อความจะไม่ถูกส่งไปที่เครื่องผู้รับจนกว่าจะออกดอก"],
-  jar: ["ตั้งชื่อจดหมายแต่ละใบว่า \"เปิดเมื่อ…\" แล้วเลือกสีดาวที่จะลอยอยู่ในขวด", "เขียนข้อความ แนบรูปหรือเสียง และเลือกว่าจะเปิดได้เลยหรือล็อกไว้จนถึงเวลาที่กำหนด", "ตั้งเวลาล็อกจดหมายได้นานแค่ไหน", "ล็อกได้ไม่เกินอายุของลิงก์ ผู้ส่งแบบ Starter ล็อกได้ถึง 1 ชั่วโมง Lover 15 วัน และ Forever 30 วัน ข้อความและไฟล์ในจดหมายที่ยังล็อกอยู่จะไม่ถูกส่งไปที่เครื่องผู้รับจนกว่าจะถึงเวลา"],
-  snowglobe: ["เลือกฉาก ใส่รูป และลองหมุนลูกแก้วให้เห็นรายละเอียด", "เขียนข้อความที่อยากให้ปรากฏตอนหิมะโปรย แล้วดูตัวอย่าง", "ทำลูกแก้วหิมะฟรีได้ไหม", `แต่งและดูตัวอย่างฟรี หากต้องการสร้างลิงก์ส่งให้คนรับ ให้เลือก Lover หรือ Forever ตามราคาที่แสดงก่อนส่ง ผู้รับเปิดดูได้ฟรี`],
-  christmas: ["เลือกต้นไม้ สีและบรรยากาศของไฟ", "เขียนคำอวยพร 6 ข้อแล้วเลือกตำแหน่งของตกแต่งบนต้นไม้", "คนรับจะหาอะไรบนต้นคริสต์มาส", "ของตกแต่งแต่ละชิ้นซ่อนข้อความไว้หนึ่งข้อ ลองแบ่งเป็นคำขอบคุณสามเรื่องกับคำอวยพรอีกสามข้อ ให้คนรับค่อย ๆ เปิดจนครบทั้งต้น"],
-} satisfies Record<Tool, [string, string, string, string]>;
-
 export default function ToolPage({ tool, children }: { tool: Tool; children: React.ReactNode }) {
   const path = `/${tool}` as const;
-  const { name, description } = catalog[path];
-  const [first, second, question, answer] = instructions[tool];
-  const bouquet = tool === "bouquet";
-  const faq = [
-    [question, answer],
-    ...(bouquet ? [
-      ["ส่งดอกไม้ออนไลน์ฟรีผ่าน LINE ทำอย่างไร", "จัดช่อเสร็จแล้วเลือก Starter กำหนดเวลาเปิด คัดลอกลิงก์สำหรับผู้รับไปวางในแชต LINE ช่อจะเปิดดูได้ 1 ชั่วโมงนับจากเวลาที่ตั้งไว้"],
-      ["ชวนเพื่อนจัดช่อเดียวกันได้ไหม", "ได้ ส่งลิงก์ชวนให้เพื่อนเลือกดอกไม้และฝากข้อความก่อน เมื่อจัดเสร็จแล้วให้ส่งลิงก์สำหรับผู้รับแยกอีกครั้ง เพื่อให้เจ้าของช่อเปิดดูดอกไม้จากทุกคน"],
-    ] as const : []),
-  ] as const;
+  const { name } = catalog[path];
+  const guide = toolGuides[tool];
   return (
     <main className="min-w-0">
-      <Graph path={path} tool={tool} faq={faq} />
-      {!bouquet && <h1 className="sr-only">{name} ออนไลน์จาก presentmellow</h1>}
+      <Graph
+        path={path}
+        tool={tool}
+        faq={guide.faq}
+        steps={guide.steps}
+        stepsName={guide.stepsTitle}
+        featureList={guide.features}
+      />
       {children}
-      <article className="mx-auto max-w-3xl space-y-4 px-4 py-10">
+      <article className="mx-auto max-w-3xl space-y-6 px-4 py-10">
         <Trail path={path} />
-        {bouquet ? (
-          <h1 className="font-display text-2xl font-bold">ส่งดอกไม้ออนไลน์ จัดช่อ 3D พร้อมการ์ดให้คนพิเศษ</h1>
-        ) : (
-          <h2 className="font-display text-2xl font-bold">ทำ{name}แล้วส่งให้คนพิเศษอย่างไร?</h2>
-        )}
-        <p>{description} ผู้รับเปิดผ่านเว็บได้ฟรี คุณเลือกเวลาที่จะให้เปิดได้ก่อนสร้างลิงก์</p>
-        {bouquet && <h2 className="font-display text-xl font-bold">วิธีจัดช่อดอกไม้ออนไลน์แล้วส่งผ่าน LINE</h2>}
-        <ol className="list-decimal space-y-2 pl-6">
-          <li>{first}</li>
-          <li>{second}</li>
-          <li>ตรวจตัวอย่าง เลือกแพ็กเกจและเวลาเปิด แล้วคัดลอกลิงก์สำหรับผู้รับไปส่งทางแชต</li>
-        </ol>
-        <h2 className="font-display text-xl font-bold">ส่ง{name}ราคาเท่าไร?</h2>
-        <p>คิดราคาต่อชิ้น อายุลิงก์เริ่มนับจากเวลาเปิดที่กำหนด</p>
-        <ul className="list-disc pl-6">
-          {plansFor(tool).map(id => {
-            const p = PACKAGES[id];
-            return <li key={id}>{p.name} <PackagePrice price={p.price} /> · ลิงก์เปิดได้ {p.duration}</li>;
-          })}
-        </ul>
-        {tool === "cake" && <Link className="block underline" href="/cake/showcase">ดูตัวอย่างการแต่งเค้กในตู้โชว์</Link>}
-        {bouquet && (
-          <section className="sticker-sm space-y-3 bg-white p-5">
-            <h2 className="font-display text-xl font-bold">จัดช่อแบบไหนดี เขียนการ์ดว่าอะไรดี?</h2>
-            <p><strong>วันเกิดเพื่อน</strong> วางทานตะวันไว้กลางช่อ แซมดอกเล็กสีขาว แล้วเขียนว่า “ขอให้ปีนี้ได้ทำสิ่งที่เล่าให้เราฟังวันนั้นนะ รอฉลองด้วยกันอยู่”</p>
-            <p><strong>วันครบรอบ</strong> ลองใช้กุหลาบสีชมพูกับกระดาษสีครีม แนบรูปจากเดตแรก แล้วอัดเสียงเล่าว่าจำอะไรได้บ้างในวันนั้น</p>
-            <p><strong>ให้กำลังใจคนไกล</strong> เลือกทิวลิปสีโปรดของเขา ฝากข้อความว่า “วันนี้เหนื่อยมากแล้ว พักก่อนนะ เดี๋ยวคืนนี้โทรหา”</p>
-            <Link className="inline-block underline" href="/gifts/long-distance">ดูไอเดียส่งของขวัญให้แฟนที่อยู่ไกล</Link>
-          </section>
-        )}
-        <Faq items={faq} />
+        <header className="space-y-3">
+          <h1 className="font-display text-2xl font-bold leading-snug sm:text-3xl">{guide.h1}</h1>
+          <p data-speakable className="leading-7 text-ink-soft">{guide.summary}</p>
+        </header>
+
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-bold">{guide.stepsTitle}</h2>
+          <ol className="list-decimal space-y-2 pl-6 leading-7">
+            {guide.steps.map(step => <li key={step}>{step}</li>)}
+          </ol>
+        </section>
+
+        <section className="sticker-sm bg-white p-5 space-y-3">
+          <h2 className="font-display text-xl font-bold">จุดเด่นของ{name}บน presentmellow</h2>
+          <ul className="list-disc space-y-2 pl-6 leading-7">
+            {guide.features.map(feature => <li key={feature}>{feature}</li>)}
+          </ul>
+          <p className="text-sm text-ink-soft">เหมาะสำหรับ: {guide.bestFor}</p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-bold">ส่ง{name}ราคาเท่าไร?</h2>
+          <p className="leading-7">แต่งและดูตัวอย่างฟรี คิดราคาต่อชิ้นเมื่อพร้อมส่ง อายุลิงก์เริ่มนับจากเวลาเปิดที่กำหนด ผู้รับเปิดดูฟรีเสมอ</p>
+          <ul className="list-disc space-y-1.5 pl-6">
+            {plansFor(tool).map(id => {
+              const p = PACKAGES[id];
+              return <li key={id}><strong>{p.name}</strong> <PackagePrice price={p.price} /> · ลิงก์เปิดได้ {p.duration}</li>;
+            })}
+          </ul>
+          {tool === "cake" && (
+            <p><Link className="underline font-semibold" href="/cake/showcase">ดูตัวอย่างการแต่งเค้กวันเกิด 3D ในตู้โชว์เค้ก →</Link></p>
+          )}
+        </section>
+
+        <section className="sticker-sm space-y-3 bg-white p-5">
+          <h2 className="font-display text-xl font-bold">{guide.ideasTitle}</h2>
+          {guide.ideas.map(idea => (
+            <p key={idea.label} className="leading-7">
+              <strong>{idea.label}:</strong> {idea.text}
+            </p>
+          ))}
+          <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-sm font-semibold">
+            {guide.relatedOccasions.map(slug => (
+              <Link key={slug} className="underline" href={`/gifts/${slug}`}>
+                ดูไอเดีย{catalog[`/gifts/${slug}`].name} →
+              </Link>
+            ))}
+            <Link className="underline" href={`/wishes/${guide.relatedWish}`}>
+              ดู{catalog[`/wishes/${guide.relatedWish}`].name}พร้อมคัดลอก →
+            </Link>
+          </div>
+        </section>
+
+        <Faq items={guide.faq} />
+
+        <section className="sticker-sm bg-butter/40 p-5 space-y-3">
+          <h2 className="font-display text-xl font-bold">ของขวัญออนไลน์ 3D แบบอื่นที่แนะนำ</h2>
+          <div className="flex flex-wrap gap-3">
+            {guide.relatedTools.map(other => (
+              <Link key={other} prefetch={false} href={`/${other}`} className="btn btn-ghost text-sm">
+                ทำ{catalog[`/${other}`].name}
+              </Link>
+            ))}
+          </div>
+        </section>
+
         <GuideLinks />
       </article>
     </main>

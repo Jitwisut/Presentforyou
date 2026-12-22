@@ -4,6 +4,7 @@ import { brand, catalog, type Path } from "./catalog";
 
 // The apex redirects permanently to www. Use the final origin even without deployment settings.
 const production = "https://www.presentmellow.com";
+
 // Never derive canonical URLs from the request Host or a preview deployment.
 function origin(value?: string) {
   if (!value) return production;
@@ -13,17 +14,21 @@ function origin(value?: string) {
   }
   return url.origin === "https://presentmellow.com" ? production : url.origin;
 }
+
 export const site = origin(process.env.SITE_URL?.trim());
 export const href = (path: string) => site + path;
 export const privatePage = { index: false, follow: false } as const;
+
 export function metadataFor(path: Path): Metadata {
-  const { title, description } = catalog[path];
+  const { name, title, description, image } = catalog[path];
   const url = href(path);
-  const images = [{ url: href("/logo.png"), width: 720, height: 595, alt: brand }];
+  const alt = path === "/" ? `${brand} — ของขวัญออนไลน์ 3D ส่งลิงก์ผ่าน LINE` : `${name} — ${brand}`;
+  const images = [{ url: href(image), width: 1000, height: 650, alt }];
   return {
-    title, description,
-    alternates: { canonical: url, languages: { "th-TH": url } },
+    title,
+    description,
+    alternates: { canonical: url, languages: { "th-TH": url, "x-default": url } },
     openGraph: { title, description, type: "website", siteName: brand, locale: "th_TH", url, images },
-    twitter: { card: "summary", title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }

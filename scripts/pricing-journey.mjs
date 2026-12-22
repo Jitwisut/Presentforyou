@@ -7,7 +7,11 @@ for (const engine of [chromium, webkit]) {
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const crashes = [];
-    page.on("pageerror", error => crashes.push(error.message));
+    // WebKit reports a same-origin request cancelled by navigation as a page error. It is not a crash.
+    page.on("pageerror", error => {
+      if (engine === webkit && /^\/127\.0\.0\.1:3218\/\S+ due to access control checks\.$/.test(error.message)) return;
+      crashes.push(error.message);
+    });
     page.setDefaultTimeout(15000);
     let flags = { free: true, payments: false };
     await page.route("**/*", route => {

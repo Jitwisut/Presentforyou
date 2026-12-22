@@ -1,7 +1,7 @@
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
-import { Trail } from "@/components/seo/Content";
+import { GuideLinks, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import { catalog, contact } from "@/lib/seo/catalog";
@@ -108,6 +108,9 @@ export default function TermsPage() {
             </div>
           </div>
         </article>
+        <div className="mt-8">
+          <GuideLinks />
+        </div>
       </main>
     </>
   );
