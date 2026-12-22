@@ -53,18 +53,18 @@ begin
   delete from gifts where id=g.id;
   assert exists(select from clip_cleanup where path='test/b.mp4');
 end $$;
--- Exercise all 30 gift/package combinations using synthetic order references.
+-- Exercise all 33 gift/package combinations using synthetic order references.
 do $$
 declare
   kind text; pkg text; buyer uuid; g gifts; o ask_orders; amount integer;
   transfer text; previous text;
 begin
-  foreach kind in array array['bouquet','cake','card','photobooth','crochet','ask','jar','grow','christmas','snowglobe'] loop
+  foreach kind in array array['bouquet','cake','card','photobooth','crochet','ask','jar','grow','christmas','snowglobe','countdown'] loop
     foreach pkg in array array['starter','lover','forever'] loop
       buyer := gen_random_uuid();
       perform set_config('test.uid',buyer::text,true);
       insert into auth.users(id) values(buyer);
-      insert into gifts(owner_id,type) values(buyer,kind) returning * into g;
+      insert into gifts(owner_id,type,group_mode) values(buyer,kind,kind='countdown') returning * into g;
       if pkg <> 'starter' then
         amount := case when pkg='lover' then 39 else 59 end;
         o := ask_checkout(buyer,g.id,'pkg_'||pkg,amount);

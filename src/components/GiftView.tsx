@@ -32,6 +32,7 @@ const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
 const GlobeReveal = dynamic(() => import("./globe/Reveal"), { ssr: false });
 const ChristmasReveal = dynamic(() => import("./christmas/ChristmasReveal"), { ssr: false });
 const CardReveal = dynamic(() => import("./card/CardReveal"), { ssr: false });
+const CountdownRoom = dynamic(() => import("./countdown/Room"), { ssr: false });
 const AskReveal = dynamic(() => import("./ask/AskReveal"), { ssr: false });
 
 /** The song that goes with an opened gift: a card carries its own (built-in or uploaded), the rest use media.music. */
@@ -81,6 +82,8 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   );
   if (!peek) return <Shell><Notice title="ไม่พบของขวัญนี้" body="ลิงก์อาจพิมพ์ผิด หรือผู้ส่งลบไปแล้ว" /></Shell>;
   if (expired) return <Shell><Notice title="ลิงก์นี้หมดอายุแล้ว" body={`ลองบอก${peek.sender_name ? ` ${peek.sender_name} ` : "ผู้ส่ง"}ให้ส่งมาใหม่นะ`} /></Shell>;
+  // a countdown is a room to wait in, not an envelope to open
+  if (peek.type === "countdown") return <CountdownRoom slug={slug} />;
 
   const open = async () => {
     // Activate the same audio element during the tap, before the RPC consumes

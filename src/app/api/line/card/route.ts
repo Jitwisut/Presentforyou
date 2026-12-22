@@ -55,7 +55,7 @@ export async function GET(req: Request) {
   if (token && TOKEN.test(token)) {
     const { data, error } = await serverSupabase().rpc("get_group", { p_token: token });
     if (error) return reply({ error: "unavailable" }, 503);
-    const group = data as { type?: string; sender_name?: string | null; recipient_name?: string | null; closed?: boolean } | null;
+    const group = data as { type?: string; sender_name?: string | null; recipient_name?: string | null; closed?: boolean; countdown?: { unlock_at: string } | null } | null;
     if (!group?.type) return reply({ error: "not_found" }, 404);
     if (group.closed) return reply({ error: "expired" }, 410);
     const card = buildGiftCard({
@@ -66,6 +66,7 @@ export async function GET(req: Request) {
       openUrl: open(`/join/${token}`),
       heroUrl: origin + heroPath(group.type),
       fxBase: origin,
+      unlockAt: group.countdown?.unlock_at,
     });
     return reply({ ...card, hero: heroPath(group.type) });
   }

@@ -20,7 +20,7 @@ for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "P
 }
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 22);
+assert.equal(routes.length, 23);
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
@@ -85,7 +85,7 @@ for (const url of routes) {
     editors++;
   }
 }
-assert.equal(editors, 10);
+assert.equal(editors, 11);
 const terms = origin + "/terms";
 assert.ok(links.get(origin + "/").includes(terms));
 assert.ok(links.get(origin + "/privacy").includes(terms));

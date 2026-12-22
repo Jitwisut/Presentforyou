@@ -6,10 +6,10 @@ import type { GiftType } from "./gifts";
 
 export const GIFT_TYPE_TH: Record<GiftType, string> = {
   bouquet: "ช่อดอกไม้ 3D", cake: "เค้กวันเกิด", crochet: "ตุ๊กตาถัก", photobooth: "โฟโต้บูธ",
-  ask: "บอกรัก", christmas: "ต้นคริสต์มาส", snowglobe: "ลูกแก้วหิมะ 3D", card: "การ์ดอวยพร", jar: "ขวดโหลเปิดเมื่อ…", grow: "ต้นไม้ที่โตทุกวัน",
+  ask: "บอกรัก", christmas: "ต้นคริสต์มาส", snowglobe: "ลูกแก้วหิมะ 3D", card: "การ์ดอวยพร", jar: "ขวดโหลเปิดเมื่อ…", grow: "ต้นไม้ที่โตทุกวัน", countdown: "นับถอยหลัง",
 };
 export const GIFT_TYPE_BG: Record<GiftType, string> = {
-  bouquet: "bg-pink", cake: "bg-butter", crochet: "bg-peach", photobooth: "bg-sky", ask: "bg-lilac", christmas: "bg-mint", snowglobe: "bg-sky", card: "bg-pink", jar: "bg-lilac", grow: "bg-mint",
+  bouquet: "bg-pink", cake: "bg-butter", crochet: "bg-peach", photobooth: "bg-sky", ask: "bg-lilac", christmas: "bg-mint", snowglobe: "bg-sky", card: "bg-pink", jar: "bg-lilac", grow: "bg-mint", countdown: "bg-butter",
 };
 
 export const baht = (n: number) => `฿${n.toLocaleString("th-TH")}`;

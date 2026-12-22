@@ -8,7 +8,9 @@ import { paidPackage, unlockedWord } from "@/lib/packages";
 import Header from "@/components/Header";
 import { currentUserId, supabase } from "@/lib/supabase";
 import { useAccount } from "@/lib/account";
-import { giftStatus, giftUrl, type GiftRow } from "@/lib/gifts";
+import { colors as fireworkColors } from "@/lib/countdown";
+import { choice } from "@/lib/ornaments";
+import { giftStatus, giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
@@ -24,8 +26,28 @@ interface Row extends GiftRow {
   answers: AnswerRow | AnswerRow[] | null;
 }
 
-const TYPE_TH: Record<string, string> = { grow: "ต้นไม้ที่โตทุกวัน", jar: "ขวดโหลเปิดเมื่อ…", card: "การ์ดอวยพร", snowglobe: "ลูกแก้วหิมะ 3D", christmas: "ต้นคริสต์มาส", photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
-const EDIT_PATH: Record<string, string> = { grow: "grow", jar: "jar", card: "card", snowglobe: "snowglobe", christmas: "christmas", photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
+const TYPE_TH: Record<string, string> = { countdown: "นับถอยหลัง", grow: "ต้นไม้ที่โตทุกวัน", jar: "ขวดโหลเปิดเมื่อ…", card: "การ์ดอวยพร", snowglobe: "ลูกแก้วหิมะ 3D", christmas: "ต้นคริสต์มาส", photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
+const EDIT_PATH: Record<string, string> = { countdown: "countdown", grow: "grow", jar: "jar", card: "card", snowglobe: "snowglobe", christmas: "christmas", photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
+
+/** The host waits like everybody else: names now, the wishes after the time. */
+function CountdownWishes({ gift }: { gift: Row }) {
+  const [now] = useState(() => Date.now());
+  const open = !!gift.unlock_at && Date.parse(gift.unlock_at) <= now;
+  return (
+    <details className="mt-3 text-sm">
+      <summary className="cursor-pointer font-bold">พลุจากเพื่อน ({gift.contributions.length})</summary>
+      {!open && <p className="mt-2 text-ink-soft">อ่านคำอวยพรได้หลังถึงเวลา</p>}
+      <ul className="mt-2 space-y-1">
+        {gift.contributions.map((c, i) => (
+          <li key={i}>
+            <span className="mr-1 inline-block h-3 w-3 rounded-full border border-ink" style={{ background: fireworkColors[choice(c.flower?.color, fireworkColors.length)].main }} />
+            <b>{c.name}</b>{open && c.message ? ` · ${c.message}` : ""}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 export default function MyGifts() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -125,7 +147,7 @@ export default function MyGifts() {
                       {newCount > 0 && <span className="ml-2 rounded-full bg-pink-deep px-2 text-xs text-ink">ใหม่ {newCount}</span>}
                     </h2>
                     <p className="text-xs text-ink-soft">
-                      {g.type === "grow" ? (g.tier !== "free" ? `${unlockedWord(paidPackage(g))} · ${paidPackage(g)?.duration ?? ""} · รดน้ำที่ลิงก์ของขวัญ` : "รอเลือกแพ็กเกจ") : g.type === "jar" ? `จดหมาย ${(g.payload as unknown as { letters?: unknown[] }).letters?.length ?? 0} ใบในขวด` : g.type === "card" ? (g.contributions.length ? `เพื่อนเซ็นแล้ว ${g.contributions.length} คน` : "การ์ด 3 หน้า") : g.type === "snowglobe" ? (g.tier !== "free" ? `${unlockedWord(paidPackage(g))} · ${paidPackage(g)?.duration ?? ""}` : "รอเลือกแพ็กเกจ") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
+                      {g.type === "countdown" ? `${(g.payload as unknown as { title?: string }).title ?? ""} · พลุ ${g.contributions.length + 1} ดอก` : g.type === "grow" ? (g.tier !== "free" ? `${unlockedWord(paidPackage(g))} · ${paidPackage(g)?.duration ?? ""} · รดน้ำที่ลิงก์ของขวัญ` : "รอเลือกแพ็กเกจ") : g.type === "jar" ? `จดหมาย ${(g.payload as unknown as { letters?: unknown[] }).letters?.length ?? 0} ใบในขวด` : g.type === "card" ? (g.contributions.length ? `เพื่อนเซ็นแล้ว ${g.contributions.length} คน` : "การ์ด 3 หน้า") : g.type === "snowglobe" ? (g.tier !== "free" ? `${unlockedWord(paidPackage(g))} · ${paidPackage(g)?.duration ?? ""}` : "รอเลือกแพ็กเกจ") : g.type === "christmas" ? "คำอวยพร 6 ชิ้น" : g.type === "ask"
                         ? `${normalizeAsk(g.payload as unknown as AskDoc).pages.length} หน้า · “${normalizeAsk(g.payload as unknown as AskDoc).question.text || "คำถาม"}”`
                         : g.type === "photobooth"
                         ? `${(g.payload as unknown as { slots?: { photo: string | null }[] }).slots?.filter((s) => s.photo).length ?? 0} รูป${g.contributions.length ? ` + เพื่อน ${g.contributions.length} รูป` : ""}`
@@ -174,7 +196,8 @@ export default function MyGifts() {
                 )}
 
                 </details>}
-                {g.contributions.length > 0 && (
+                {g.type === "countdown" && g.contributions.length > 0 && <CountdownWishes gift={g} />}
+                {g.type !== "countdown" && g.contributions.length > 0 && (
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer font-bold">{g.type === "photobooth" ? "รูปจากเพื่อน" : g.type === "cake" ? "เทียนจากเพื่อน" : g.type === "crochet" ? "ตุ๊กตาจิ๋วจากเพื่อน" : "ดอกไม้จากเพื่อน"} ({g.contributions.length})</summary>
                     <ul className="mt-2 space-y-1">
@@ -189,8 +212,8 @@ export default function MyGifts() {
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {g.status === "sent" && <div className="w-full"><GiftLinkField label="ลิงก์สำหรับผู้รับ" link={giftUrl(g.slug)} /></div>}
-                  {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>ดูแบบผู้รับ</Link>}
+                  {g.status === "sent" && <div className="w-full">{g.type === "countdown" ? <GiftLinkField label="ลิงก์ชวนเพื่อน" link={joinUrl(g.group_token)} /> : <GiftLinkField label="ลิงก์สำหรับผู้รับ" link={giftUrl(g.slug)} />}</div>}
+                  {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>{g.type === "countdown" ? "เข้าห้อง" : "ดูแบบผู้รับ"}</Link>}
                   {!g.opened_at && <Link className="chip text-sm" href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
                   <button className="chip btn-danger text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
                     {removing === g.id ? "กำลังลบ…" : "ลบของขวัญ"}
