@@ -41,13 +41,14 @@ const DRIFT: Partial<Record<SceneKey, Drift>> = {
 const TOP = 2.3, SPAN = 4.4;
 const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s3 = new THREE.Vector3();
 
-/** `size` and `y` fit the drifting shapes around things larger or lower than a bouquet; `behind` keeps them out of the front. */
-export default function Air({ scene: key, background, moving, size = 1, y = 0, behind }: { scene: SceneKey; background: string; moving: boolean; size?: number; y?: number; behind?: boolean }) {
+/** `size` and `y` fit the drifting shapes around things larger or lower than a bouquet; `behind` keeps them out of the front;
+ * `clear` leaves the sky to the page around the canvas. */
+export default function Air({ scene: key, background, moving, size = 1, y = 0, behind, clear }: { scene: SceneKey; background: string; moving: boolean; size?: number; y?: number; behind?: boolean; clear?: boolean }) {
   const { scene, invalidate, camera } = useThree();
   /* eslint-disable react-hooks/immutability -- scene is a three.js object */
   useLayoutEffect(() => {
     const stops = skyStops(sceneOf({ scene: key }), background);
-    if (!stops.length) return;
+    if (clear || !stops.length) return;
     const c = document.createElement("canvas");
     c.width = 4;
     c.height = 256;
@@ -64,7 +65,7 @@ export default function Air({ scene: key, background, moving, size = 1, y = 0, b
       sky.dispose();
       invalidate();
     };
-  }, [scene, key, background, invalidate]);
+  }, [scene, key, background, invalidate, clear]);
   /* eslint-enable react-hooks/immutability */
 
   const drift = DRIFT[key];

@@ -1,8 +1,9 @@
 "use client";
 // Editing canvas for one card face: drag to move, the round handle scales + rotates, or draw by hand.
 import { useEffect, useRef } from "react";
-import { FACE_ASPECT, POINT_LIMIT, STROKE_LIMIT, type Face, type Layer } from "@/lib/card";
-import { preloadFace, preloadImages, renderFace, type LayerBox } from "@/lib/cardRender";
+import { FACE_ASPECT, POINT_LIMIT, STROKE_LIMIT, type CardDoc, type Face, type FaceKey, type Layer } from "@/lib/card";
+import { trimFace } from "@/lib/cardCut";
+import { drawExtras, preloadFace, preloadImages, renderFace, type LayerBox } from "@/lib/cardRender";
 
 const EW = 600;
 const EH = EW * FACE_ASPECT;
@@ -13,7 +14,9 @@ type Gesture =
   | { kind: "scale"; d0: number; a0: number; size0: number; turn0: number }
   | { kind: "draw" };
 
-export default function FaceEditor({ face, onChange, checkpoint, selected, select, drawing, pen }: {
+export default function FaceEditor({ doc, side, face, onChange, checkpoint, selected, select, drawing, pen }: {
+  doc: CardDoc;
+  side: FaceKey;
   face: Face;
   onChange: (face: Face) => void;
   checkpoint: () => void;
@@ -30,6 +33,27 @@ export default function FaceEditor({ face, onChange, checkpoint, selected, selec
     latest.current = face;
   }, [face]);
 
+  const over = useRef<HTMLCanvasElement>(null), { cut, tie, pop } = doc, { c1 } = doc.faces.cover, extra = side === "cover" ? !!tie : !!pop;
+  // the tie and the pop-up lie on their own sheet above the page: moving a sticker does not paint them again
+  useEffect(() => {
+    if (!extra) return;
+    let live = true;
+    void (async () => {
+      const c = document.createElement("canvas"), ctx = c.getContext("2d")!;
+      c.width = EW;
+      c.height = EH;
+      await drawExtras(ctx, { tie, pop, faces: { cover: { c1 } } }, side, EW);
+      trimFace(ctx, EW, cut, side === "left");
+      const shown = live && over.current?.getContext("2d");
+      if (!shown) return;
+      shown.clearRect(0, 0, EW, EH);
+      shown.drawImage(c, 0, 0);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [extra, side, cut, tie, pop, c1]);
+
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -37,7 +61,9 @@ export default function FaceEditor({ face, onChange, checkpoint, selected, selec
       const c = canvas.current;
       if (!live || !c) return;
       const ctx = c.getContext("2d")!;
+      ctx.clearRect(0, 0, EW, EH);
       boxes.current = renderFace(ctx, EW, face, drawing ? -1 : selected);
+      trimFace(ctx, EW, cut, side === "left");
       const b = boxes.current[selected];
       if (!drawing && b) {
         const r = (b.turn * Math.PI) / 180, hx = b.w / 2 + 6, hy = b.h / 2 + 6;
@@ -54,7 +80,7 @@ export default function FaceEditor({ face, onChange, checkpoint, selected, selec
     return () => {
       live = false;
     };
-  }, [face, selected, drawing]);
+  }, [face, selected, drawing, cut, side]);
 
   const point = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -128,16 +154,20 @@ export default function FaceEditor({ face, onChange, checkpoint, selected, selec
   };
 
   return (
+    <div className="relative">
     <canvas
       ref={canvas}
       width={EW}
       height={EH}
       aria-label={drawing ? "พื้นที่วาดลายมือบนการ์ด" : "หน้าการ์ด ลากเพื่อย้าย ลากจุดม่วงเพื่อย่อขยายและหมุน"}
-      className={`block w-full touch-none rounded-2xl border-2 border-ink shadow-[4px_5px_0_var(--ink)] ${drawing ? "cursor-crosshair" : "cursor-move"}`}
+      className={`block w-full touch-none ${cut ? "drop-shadow-[0_3px_5px_rgba(59,47,74,.4)]" : "rounded-2xl border-2 border-ink shadow-[4px_5px_0_var(--ink)]"} ${drawing ? "cursor-crosshair" : "cursor-move"}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={() => (gesture.current = null)}
       onPointerCancel={() => (gesture.current = null)}
     />
+    {/* see-through, so what lies under it can still be found and moved */}
+    {extra && <canvas ref={over} width={EW} height={EH} aria-hidden className={`pointer-events-none absolute inset-0 size-full opacity-70 ${cut ? "" : "rounded-2xl p-0.5"}`} />}
+    </div>
   );
 }

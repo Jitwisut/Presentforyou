@@ -70,17 +70,25 @@ export function frontBoard(cover: CoverId, tie?: TieId) {
   const c = COVER_BY_ID[cover], clay = new Clay(), y = COVER_T, z = 1.215, w = COVER_W;
   clay.add(slab(COVER_W, COVER_D, COVER_T, 0.07, 0.008), c.color, [0, 0, -0.01], { finish: SATIN });
   clay.add(slab(COVER_W - 0.012, COVER_D - 0.012, 0.004, 0.066, 0), c.color, [0, -0.0008, -0.004], { finish: LIT });
+  if (tie) addTie(clay, tie, {
+    w, y, z, board: COVER_T, holes: darker(c.color, 0.9),
+    ribbon: c.id === "strawberry" || c.id === "cherry" || c.id === "coral" ? "#FFF3EE" : "#F27C97",
+    wax: c.id === "wine" || c.id === "berry" || c.id === "cherry" ? "#E9B65A" : "#B8344A",
+  });
+  return clay.build();
+}
+
+/** Ribbon, wax, lace… around a flat board `w` wide and `board` thick whose top is at `y`; `z` = how far down it is tied. Cards use it too. */
+export function addTie(clay: Clay, tie: TieId, { w, y, z, board, ribbon, wax, holes }: { w: number; y: number; z: number; board: number; ribbon: string; wax: string; holes: string }) {
   const band = (color: string, wide: number, thick: number, finish: number) => {
     clay.add(block(w + 0.016, thick, wide, 0.002), color, [0, y + thick / 2, z], { finish });
-    for (const s of [-1, 1]) clay.add(block(0.008, COVER_T + thick, wide, 0.002), color, [s * (w / 2 + 0.004), (y + thick) / 2, z], { finish });
+    for (const s of [-1, 1]) clay.add(block(0.008, board + thick, wide, 0.002), color, [s * (w / 2 + 0.004), y + (thick - board) / 2, z], { finish });
   };
   if (tie === "bow") {
-    const color = c.id === "strawberry" || c.id === "cherry" || c.id === "coral" ? "#FFF3EE" : "#F27C97";
-    band(color, 0.075, 0.008, SATIN);
-    clay.add(bowGeometry("bow"), color, [0.46, y + 0.03, z], { turn: [-Math.PI / 2, 0, 0.1], scale: 0.62, finish: SATIN });
+    band(ribbon, 0.075, 0.008, SATIN);
+    clay.add(bowGeometry("bow"), ribbon, [0.46, y + 0.03, z], { turn: [-Math.PI / 2, 0, 0.1], scale: 0.62, finish: SATIN });
   } else if (tie === "seal") {
-    const wax = c.id === "wine" || c.id === "berry" || c.id === "cherry" ? "#E9B65A" : "#B8344A";
-    for (const o of [-0.016, 0.016]) clay.add(wire(`twine${o}`, [[-w / 2 - 0.006, 0, z + o], [-w / 2 - 0.006, y + 0.006, z + o], [-0.3, y + 0.008, z + o * 1.6], [0, y + 0.01, z], [0.3, y + 0.008, z - o * 1.6], [w / 2 + 0.006, y + 0.006, z - o], [w / 2 + 0.006, 0, z - o]], 0.008, 40), "#C9A574", [0, 0, 0]);
+    for (const o of [-0.016, 0.016]) clay.add(wire(`twine${o}${w}`, [[-w / 2 - 0.006, y - board, z + o], [-w / 2 - 0.006, y + 0.006, z + o], [-0.3, y + 0.008, z + o * 1.6], [0, y + 0.01, z], [0.3, y + 0.008, z - o * 1.6], [w / 2 + 0.006, y + 0.006, z - o], [w / 2 + 0.006, y - board, z - o]], 0.008, 40), "#C9A574", [0, 0, 0]);
     clay.add(cushion("wax", Array.from({ length: 30 }, (_, i) => { const a = (i / 30) * Math.PI * 2, r = 0.115 + Math.sin(a * 5) * 0.006 + Math.sin(a * 3 + 1) * 0.005; return [Math.cos(a) * r, Math.sin(a) * r]; }), 0.026), wax, [0, y + 0.012, z], { turn: [-Math.PI / 2, 0, 0], finish: GLOSS });
     clay.add(hoop(0.09, 40), darker(wax, 0.82), [0, y + 0.034, z], { turn: [Math.PI / 2, 0, 0], scale: 0.078, finish: GLOSS });
     clay.add(cushion("waxheart", heartPoints(0.044, 26), 0.014), darker(wax, 1.12), [0, y + 0.034, z], { turn: [-Math.PI / 2, 0, 0], finish: GLOSS });
@@ -88,7 +96,7 @@ export function frontBoard(cover: CoverId, tie?: TieId) {
     const n = 26, step = w / n;
     band("#FFFFFF", 0.07, 0.006, MATTE);
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) clay.add(tube(1, 1, 14), "#FFFFFF", [-w / 2 + (i + 0.5) * step, y + 0.003, z + s * 0.038], { scale: [step * 0.52, 0.006, step * 0.52] });
-    for (let i = 0; i < n; i++) clay.add(tube(1, 1, 10), darker(c.color, 0.9), [-w / 2 + (i + 0.5) * step, y + 0.0062, z], { scale: [0.012, 0.002, 0.02] });
+    for (let i = 0; i < n; i++) clay.add(tube(1, 1, 10), holes, [-w / 2 + (i + 0.5) * step, y + 0.0062, z], { scale: [0.012, 0.002, 0.02] });
   } else if (tie === "belt") {
     band("#A06A42", 0.1, 0.012, SATIN);
     for (const s of [-1, 1]) for (let i = 0; i < 30; i++) clay.add(block(0.026, 0.002, 0.005, 0.0005), "#F3D3A2", [-w / 2 + (i + 0.5) * (w / 30), y + 0.0125, z + s * 0.038]);
@@ -99,5 +107,4 @@ export function frontBoard(cover: CoverId, tie?: TieId) {
     for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5, sag = 0.045 * (1 - 4 * t * t); clay.add(ball(12), i % 6 === 3 ? "#FFE1EA" : "#FFFBF4", [t * w, y + 0.018, z - 0.02 + sag], { scale: 0.0205, finish: GLOSS }); }
     clay.add(cushion("locket", heartPoints(0.06, 28), 0.024), "#F0C15A", [0, y + 0.02, z + 0.075], { turn: [-Math.PI / 2, 0, 0], finish: METAL });
   }
-  return clay.build();
 }

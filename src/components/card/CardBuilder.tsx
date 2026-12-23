@@ -1,5 +1,6 @@
 "use client";
 import MoveControls from "../MoveControls";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import PlanSection, { usePackage } from "../PlanSection";
@@ -9,17 +10,27 @@ import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl, joinUrl } from "@/lib/gifts";
 import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
-import { fontFamily } from "@/lib/stripRender";
 import {
-  BG_PRESETS, CARD_FONTS, EMOJIS, FACE_KEYS, FACE_TH, LAYER_LIMIT, OCCASIONS, PATTERNS, PEN_COLORS, PHOTO_LIMIT,
-  SHAPES, SHAPE_TH, STICKER_COLORS, applyTemplate, newCard, normalizeCard, templatesOf,
+  CARD_FONTS, FACE_KEYS, FACE_TH, LAYER_LIMIT, OCCASIONS, PEN_COLORS, PHOTO_LIMIT, STICKER_COLORS, applyTemplate, newCard, normalizeCard,
   type CardDoc, type Face, type FaceKey, type Layer,
 } from "@/lib/card";
 import FaceEditor, { SIZE_RANGE } from "./FaceEditor";
 import CardReveal from "./CardReveal";
+import { preload } from "./LazyCard";
 
-const TABS = ["เทมเพลต", "ข้อความ", "สติกเกอร์", "รูป", "วาด", "พื้นหลัง", "เพลง/เสียง", "ส่ง"] as const;
+// The pickers draw true samples of everything, so their code waits until the page itself has been painted.
+const waiting = () => <p className="grid min-h-40 place-items-center text-sm text-ink-soft">กำลังเปิดกล่องอุปกรณ์…</p>;
+const Templates = dynamic(() => import("./Covers"), { ssr: false, loading: waiting });
+const Stickers = dynamic(() => import("./CardLook").then((m) => m.Stickers), { ssr: false, loading: waiting });
+const PageLook = dynamic(() => import("./CardLook").then((m) => m.PageLook), { ssr: false, loading: waiting });
+const WholeCard = dynamic(() => import("./CardLook").then((m) => m.WholeCard), { ssr: false, loading: waiting });
+const Inks = dynamic(() => import("./CardLook").then((m) => m.Inks), { ssr: false });
+const PhotoLook = dynamic(() => import("./CardLook").then((m) => m.PhotoLook), { ssr: false });
+
+const TABS = ["เทมเพลต", "ข้อความ", "สติกเกอร์", "รูป", "วาด", "พื้นหลัง", "ทั้งใบ", "เพลง/เสียง", "ส่ง"] as const;
 type Tab = (typeof TABS)[number];
+/** The design a new card opens with. */
+const FIRST = 14;
 const MAX_SONG = 5_000_000;
 
 const readAsDataUrl = (blob: Blob) =>
@@ -42,7 +53,7 @@ function Swatches({ colors, value, onPick, label }: { colors: string[]; value?: 
 }
 
 export default function CardBuilder({ editId }: { editId: string | null }) {
-  const [doc, setDoc] = useState<CardDoc>(() => newCard(0));
+  const [doc, setDoc] = useState<CardDoc>(() => newCard(FIRST));
   const [hist, setHist] = useState<CardDoc[]>([]);
   const [faceKey, setFaceKey] = useState<FaceKey>("cover");
   const [selected, select] = useState(-1);
@@ -153,10 +164,10 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                 <button key={k} type="button" className="chip min-h-11 text-sm" aria-pressed={faceKey === k} onClick={() => { setFaceKey(k); select(-1); }}>{FACE_TH[k]}</button>
               ))}
             </div>
-            <FaceEditor face={face} onChange={setFace} checkpoint={checkpoint} selected={selected} select={select} drawing={drawing} pen={pen} />
+            <FaceEditor doc={doc} side={faceKey} face={face} onChange={setFace} checkpoint={checkpoint} selected={selected} select={select} drawing={drawing} pen={pen} />
             <div className="flex gap-2">
               <button className="btn btn-ghost flex-1" disabled={!hist.length} onClick={undo}>↶ ย้อนกลับ</button>
-              <button className="btn btn-ghost flex-1" onClick={() => setPreview(true)}>ดูแบบ 3D</button>
+              <button className="btn btn-ghost flex-1" onPointerDown={preload} onPointerEnter={preload} onFocus={preload} onClick={() => setPreview(true)}>ดูแบบ 3D</button>
             </div>
           </div>
 
@@ -164,7 +175,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
             <fieldset className="min-w-0 space-y-4" disabled={locked}>
               <div className="flex flex-wrap gap-1" role="group" aria-label="เครื่องมือแต่งการ์ด">
                 {TABS.map((t) => (
-                  <button key={t} className="chip min-h-11 text-sm" aria-pressed={tab === t} onClick={() => { setTab(t); if (t === "วาด") select(-1); }}>{t}</button>
+                  <button key={t} className="chip min-h-11 text-sm" aria-pressed={tab === t} onClick={() => { setTab(t); if (["วาด", "พื้นหลัง", "ทั้งใบ"].includes(t)) select(-1); }}>{t}</button>
                 ))}
               </div>
 
@@ -193,7 +204,9 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                       </label>
                     </>
                   )}
-                  {layer.t === "sticker" && layer.kind && !layer.kind.startsWith("e:") && (
+                  {layer.t === "text" && <Inks layer={layer} onPick={(ink) => { checkpoint(); editLayer({ ink }); }} />}
+                  {layer.t === "photo" && <PhotoLook layer={layer} tint={face.tint} edit={(patch) => { checkpoint(); editLayer(patch); }} />}
+                  {layer.t === "sticker" && layer.kind && !/^[ep]:/.test(layer.kind) && (
                     <Swatches label="สีสติกเกอร์" colors={STICKER_COLORS} value={layer.color} onPick={(color) => editLayer({ color })} />
                   )}
                   <MoveControls move={(x, y) => {
@@ -223,15 +236,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                     ))}
                   </div>
                   <p className="text-xs text-ink-soft">เลือกเทมเพลตแล้วปกจะเปลี่ยนตามทันที ข้อความและรูปที่คุณใส่ด้านในจะถูกเก็บไว้</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {templatesOf(occasion).map(({ t, i }) => (
-                      <button key={i} className="sticker-sm p-3 text-left" aria-pressed={doc.template === i} style={{ background: `linear-gradient(135deg,${t.cover[0]},${t.cover[1]})`, color: t.titleColor }}
-                        onClick={() => { checkpoint(); setDoc(applyTemplate(doc, i)); select(-1); setFaceKey("cover"); }}>
-                        <b className="block text-sm" style={{ fontFamily: fontFamily(t.font).family }}>{t.title.replace("\n", " ")}</b>
-                        <span className="text-xs">{t.name}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <Templates occasion={occasion} value={doc.template} onPick={(i) => { checkpoint(); setDoc(applyTemplate(doc, i)); select(-1); setFaceKey("cover"); }} />
                 </div>
               )}
 
@@ -239,20 +244,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                 <button className="btn btn-ghost w-full" onClick={() => add({ t: "text", text: "พิมพ์ข้อความที่นี่", font: "mali", color: "#3B2F4A", x: 50, y: 55, size: 7, w: 80, turn: 0 })}>+ เพิ่มกล่องข้อความ</button>
               )}
 
-              {tab === "สติกเกอร์" && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap gap-2">
-                    {SHAPES.map((s) => (
-                      <button key={s} className="chip min-h-11 text-sm" onClick={() => add({ t: "sticker", kind: s, color: STICKER_COLORS[0], x: 50, y: 50, size: 20, turn: 0 })}>{SHAPE_TH[s]}</button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {EMOJIS.map((e) => (
-                      <button key={e} className="size-11 rounded-xl border-2 border-ink bg-paper text-2xl" aria-label={`สติกเกอร์ ${e}`} onClick={() => add({ t: "sticker", kind: "e:" + e, color: "#FFFFFF", x: 50, y: 50, size: 18, turn: 0 })}>{e}</button>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {tab === "สติกเกอร์" && <Stickers add={(kind, color, size) => add({ t: "sticker", kind, color, x: 50, y: 50, size, turn: 0 })} />}
 
               {tab === "รูป" && (
                 <div className="space-y-2">
@@ -281,19 +273,15 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
 
               {tab === "พื้นหลัง" && (
                 <div className="space-y-3">
-                  <p className="text-sm font-bold">สีพื้นหลัง · {FACE_TH[faceKey]}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {BG_PRESETS.map(([a, b]) => (
-                      <button key={a + b} aria-label={`พื้นหลัง ${a}`} aria-pressed={face.c1 === a} className="size-10 rounded-xl border-2 border-ink" style={{ background: `linear-gradient(135deg,${a},${b})` }} onClick={() => { checkpoint(); setFace({ ...face, c1: a, c2: b }); }} />
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {PATTERNS.map((p, i) => (
-                      <button key={p} className="chip text-sm" aria-pressed={face.pattern === i} onClick={() => { checkpoint(); setFace({ ...face, pattern: i }); }}>{p}</button>
-                    ))}
-                  </div>
+                  <p className="text-sm font-bold">พื้นหลัง · {FACE_TH[faceKey]}</p>
+                  <PageLook face={face} set={(next) => { checkpoint(); setFace(next); }} everywhere={() => {
+                    checkpoint();
+                    setDoc((d) => ({ ...d, faces: Object.fromEntries(FACE_KEYS.map((k) => [k, { ...face, layers: d.faces[k].layers, ink: d.faces[k].ink }])) as CardDoc["faces"] }));
+                  }} />
                 </div>
               )}
+
+              {tab === "ทั้งใบ" && <WholeCard doc={doc} set={(patch) => { checkpoint(); setDoc((d) => ({ ...d, ...patch })); }} />}
 
               {tab === "เพลง/เสียง" && (
                 <div className="space-y-4">
@@ -362,7 +350,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                   </div>
                 )}
                 {gift.expires_at && <p className="text-sm">เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH")}</p>}
-                <button disabled={locked} className="underline" onClick={() => startNew(() => { setDoc(newCard(0)); setHist([]); setGroup(null); setWhen("now"); setStep(0); select(-1); })}>ทำการ์ดใบใหม่</button>
+                <button disabled={locked} className="underline" onClick={() => startNew(() => { setDoc(newCard(FIRST)); setHist([]); setGroup(null); setWhen("now"); setStep(0); select(-1); })}>ทำการ์ดใบใหม่</button>
               </>
             )}
           </section>

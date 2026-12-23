@@ -17,6 +17,7 @@ import Air from "../three/Air";
 import { clayMaterial } from "../three/clay";
 import { heartPoints, petal, starPoints } from "../three/shapes";
 import { canvasGl, noRaycast, useSceneQuality } from "../three/look";
+import { softShadow } from "../three/softShadow";
 import { COVER_D, COVER_T, COVER_W, LEAF_T, PAGE_D, PAGE_W, backBoard, frontBoard, leafGeometry, printGeometry } from "./coverModel";
 import SimpleBook from "./SimpleBook";
 import {
@@ -74,12 +75,14 @@ function footTexture() {
   c.height = 128;
   const x = c.getContext("2d")!;
   // the fold runs across at a third of the height; the camera is on the lower side
-  x.filter = "blur(9px)";
-  x.fillStyle = "rgba(66,36,70,0.42)";
+  // the shadow of an ellipse outside the picture: Safari only learned `filter` recently
+  x.shadowColor = "rgba(66,36,70,0.42)";
+  x.shadowBlur = 18;
+  x.shadowOffsetX = 512;
   x.beginPath();
-  x.ellipse(128, 48, 108, 24, 0, 0, Math.PI * 2);
+  x.ellipse(128 - 512, 48, 108, 24, 0, 0, Math.PI * 2);
   x.fill();
-  x.filter = "none";
+  x.shadowColor = "transparent";
   const tab = x.createLinearGradient(0, 42, 0, 74);
   tab.addColorStop(0, "#E6DAE0");
   tab.addColorStop(0.35, "#FFFDF9");
@@ -560,15 +563,7 @@ function Drift({ items, moving, open }: { items: PropId[]; moving: boolean; open
 
 /** The soft shadow the closed book leaves on the table, painted once instead of rendered from below every frame. */
 function TableShadow() {
-  const map = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const x = c.getContext("2d")!;
-    for (const [blur, inset, alpha] of [[21, 66, 0.32], [8, 62, 0.2]]) { x.filter = `blur(${blur}px)`; x.fillStyle = `rgba(66,36,70,${alpha})`; x.beginPath(); x.roundRect(inset, inset, 256 - inset * 2, 256 - inset * 2, 12); x.fill(); }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  }, []);
+  const map = useMemo(() => softShadow([[21, 66, 0.32], [8, 62, 0.2]]), []);
   useEffect(() => () => map.dispose(), [map]);
   return (
     <mesh geometry={footPlane} position={[0, -0.002, PAGE_D / 2 + 0.03]} scale={[3.2, 1, 3.2]} raycast={noRaycast}>
