@@ -10,6 +10,7 @@ import type { BookHandle } from "./BookScene";
 import type { AskDoc } from "@/lib/ask";
 import { giftUrl, type GiftRow } from "@/lib/gifts";
 import { composeStory, shareOrDownload } from "@/lib/media";
+import { storySky } from "@/lib/skies";
 import { GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 
 const AskReveal = dynamic(() => import("./AskReveal"), { ssr: false });
@@ -41,7 +42,7 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("หนังสือยังไม่พร้อม");
-    await shareOrDownload(await composeStory(png, doc.background, doc.cover.title || "presentmellow"), "presentmellow-book.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.cover.title || "presentmellow", storySky(doc)), "presentmellow-book.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordOpen();

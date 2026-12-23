@@ -8,19 +8,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
 import Watermark from "../Watermark";
 import type { BookHandle } from "./BookScene";
-import { drawTicket, loadFont } from "./paper";
+import { Scene as BookScene } from "./LazyAsk";
+import { drawTicket, loadFont } from "./print";
 import { DATE_OPTIONS, hasDatePreference, isPaidPlan, type AskPlan } from "@/lib/askPlans";
 import type { AskDoc } from "@/lib/ask";
 import { ensureUser, supabase } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
+import { sceneOf, storySky } from "@/lib/skies";
 import { drawMark, loadMark } from "@/lib/watermark";
 
 const AskExtras = dynamic(() => import("./AskExtras"), { ssr: false });
-const SimpleBook = dynamic(() => import("./BookScene").then(module => module.SimpleBook), { ssr: false });
-const BookScene = dynamic(() => import("./BookScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังพับกระดาษ…</div>,
-});
+const SimpleBook = dynamic(() => import("./SimpleBook"), { ssr: false });
 
 export interface AskRevealProps {
   doc: AskDoc;
@@ -419,7 +417,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
       if (kind === "image") {
         const png = await scene.current?.snapshot();
         if (!png) throw new Error("capture");
-        await shareOrDownload(await composeStory(png, doc.background, doc.done.title || doc.cover.title), "my-book.png");
+        await shareOrDownload(await composeStory(png, doc.background, doc.done.title || doc.cover.title, storySky(doc)), "my-book.png");
       } else {
         const v = await scene.current?.recordOpen();
         if (!v) throw new Error("capture");
@@ -497,7 +495,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
           {spread < 0 && (
             <>
-              <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">{senderName ? `${senderName} ทำหนังสือเล่มนี้ให้คุณ` : "มีหนังสือเล่มเล็ก ๆ มาถึงคุณ"}</h1>
+              <h1 className={`font-display text-2xl font-bold ${sceneOf(doc).dark ? "text-white drop-shadow-[0_2px_4px_rgba(0,0,0,.5)]" : "drop-shadow-[0_2px_0_white]"}`}>{senderName ? `${senderName} ทำหนังสือเล่มนี้ให้คุณ` : "มีหนังสือเล่มเล็ก ๆ มาถึงคุณ"}</h1>
               <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={() => setSpread(0)}>เปิดหนังสือ</button>
             </>
           )}
