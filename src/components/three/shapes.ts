@@ -1,6 +1,7 @@
 // The building blocks every flower is made of: flat petals, wrapped petals, stalks and small shapes.
 // Vertex colours are a shading multiplier on top of the colour the sender picked.
 import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const Y = new THREE.Vector3(0, 1, 0);
 export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -431,4 +432,11 @@ export function starPoints(size: number, spikes = 5, inner = 0.48): [number, num
     const a = Math.PI / 2 + (i / (spikes * 2)) * Math.PI * 2, r = i % 2 ? size * inner : size;
     return [Math.cos(a) * r, Math.sin(a) * r] as [number, number];
   });
+}
+
+/** A flat outline with soft edges, standing in the XY plane. */
+export function plate(points: [number, number][] | THREE.Shape, depth: number, bevel = 0.008, soft = 0.7, segments = 3) {
+  const s = Array.isArray(points) ? new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))) : points;
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: segments, curveSegments: 12, steps: 1 });
+  return toCreasedNormals(g.translate(0, 0, -depth / 2), soft);
 }

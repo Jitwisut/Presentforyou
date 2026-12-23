@@ -7,14 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
 import Watermark from "../Watermark";
 import type { DollSceneHandle } from "./DollScene";
+import { Scene as DollScene } from "./LazyScene";
+import { sceneOf, storySky } from "@/lib/skies";
 import type { FriendDoll } from "./friends";
 import { ANIMAL_BY_ID, type DollDoc } from "@/lib/doll";
 import { composeStory, shareOrDownload } from "@/lib/media";
 
-const DollScene = dynamic(() => import("./DollScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังม้วนไหมพรม…</div>,
-});
 const Selfie = dynamic(() => import("../Selfie"), { ssr: false });
 
 type Stage = "card" | "yarn" | "knit" | "dress" | "done";
@@ -171,7 +169,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
       if (kind === "image") {
         const png = await scene.current?.snapshot();
         if (!png) throw new Error("capture");
-        await shareOrDownload(await composeStory(png, doc.background, doc.floating || (senderName ? `ตุ๊กตาถักจาก ${senderName}` : "")), "my-doll.png");
+        await shareOrDownload(await composeStory(png, doc.background, doc.floating || (senderName ? `ตุ๊กตาถักจาก ${senderName}` : ""), storySky(doc)), "my-doll.png");
       } else {
         const v = await scene.current?.recordSpin(4);
         if (!v) throw new Error("capture");
@@ -200,6 +198,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
   }
 
   const done = stage === "done";
+  const heading = sceneOf(doc).dark ? "text-white drop-shadow-[0_2px_4px_rgba(32,38,79,.6)]" : "drop-shadow-[0_2px_0_white]";
   const notes = friends.filter((f) => f.message?.trim() || f.name);
 
   return (
@@ -224,18 +223,18 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
           {stage === "yarn" && (
             <>
-              <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">{senderName ? `${senderName} ถักอะไรมาให้นะ?` : "มีไหมพรมม้วนหนึ่งมาถึงคุณ"}</h1>
+              <h1 className={`font-display text-2xl font-bold ${heading}`}>{senderName ? `${senderName} ถักอะไรมาให้นะ?` : "มีไหมพรมม้วนหนึ่งมาถึงคุณ"}</h1>
               <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={startKnit}>เริ่มถัก</button>
             </>
           )}
-          {stage === "knit" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">กำลังถัก… {pct}%</h1>}
-          {stage === "dress" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">แต่งตัวนิดนึง…</h1>}
+          {stage === "knit" && <h1 className={`font-display text-2xl font-bold ${heading}`}>กำลังถัก… {pct}%</h1>}
+          {stage === "dress" && <h1 className={`font-display text-2xl font-bold ${heading}`}>แต่งตัวนิดนึง…</h1>}
           {done && (
             <>
               {doc.floating ? (
-                <p className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.floating}</p>
+                <p className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.floating}</p>
               ) : (
-                <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.name || animal.th}{doc.partner ? " กับ " + (doc.partnerName || ANIMAL_BY_ID[doc.partner].th) : "ถักของคุณ"}</h1>
+                <h1 className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.name || animal.th}{doc.partner ? " กับ " + (doc.partnerName || ANIMAL_BY_ID[doc.partner].th) : "ถักของคุณ"}</h1>
               )}
               <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">{squeezes ? `บีบไปแล้ว ${squeezes} ครั้ง` : `แตะเพื่อบีบ${doc.media.voice ? " มันจะพูดกับคุณ" : ""}`}</p>
             </>

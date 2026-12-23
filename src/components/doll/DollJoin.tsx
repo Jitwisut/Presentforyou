@@ -3,17 +3,13 @@ import { colorName } from "@/lib/colorName";
 import Image from "next/image";
 
 import Link from "@/components/FeedbackLink";
-import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLineName } from "@/lib/useLineName";
 import { FREE_ANIMALS, ANIMAL_BY_ID, HEADS, MINI_HATS, YARN, miniDoc, normalizeFriend, type AnimalId, type DollFriend, type HeadKind } from "@/lib/doll";
 import { BearDoodle, LogoMark } from "../Doodles";
+import { Scene as DollScene } from "./LazyScene";
 
-const DollScene = dynamic(() => import("./DollScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังม้วนไหมพรม…</div>,
-});
 
 interface Group {
   recipient_name: string | null;
