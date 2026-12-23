@@ -8,13 +8,21 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import BoothPreview, { BoothSketch } from "./BoothPreview";
+import { preload as preloadBooth } from "./LazyBooth";
+import Samples from "./Samples";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
+import SceneField from "../SceneField";
+import Tabs from "../Tabs";
+import { Parts } from "../christmas/Decor";
 import StripEditor, { type Tool } from "./StripEditor";
 import {
-  BOOTHS, BOOTH_BY_ID, EDGES, FILTERS, FONTS, INK_COLORS, LAYOUTS, LAYOUT_BY_ID, PAPER_COLORS, PATTERNS, STAMP_SHAPES, STAMP_WORDS,
-  applyBooth, applyLayout, itemId, mergeShots, newStrip, type StripDoc,
+  BOOTHS, BOOTH_BY_ID, BOOTH_GROUPS, EDGES, FILTERS, FONTS, FRAMES, LIGHTS, TRIMS, INK_COLORS, LAYOUTS, LAYOUT_BY_ID, PAPER_COLORS, PATTERNS, STAMP_SHAPES, STAMP_WORDS,
+  applyBooth, applyLayout, itemId, mergeShots, newStrip, type BoothId, type StripDoc,
 } from "@/lib/strip";
-import { STICKERS, STICKER_PACKS, stickerDataUrl } from "@/lib/stickers";
+import { STICKERS, STICKER_PACKS, stickerDataUrl, type StickerPack } from "@/lib/stickers";
+import { doodle } from "@/lib/doodles";
+import { outline } from "@/lib/stripArt";
+import { skyCss } from "@/lib/skies";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
 import { giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { useBoothRoom } from "@/lib/boothRoom";
@@ -30,6 +38,14 @@ const Camera = dynamic(() => import("./Camera"), { ssr: false });
 
 const DRAFT_KEY = "pfy:booth-draft";
 const STEPS = ["เลือกตู้", "แต่ง", "ข้อความ", "ส่ง"] as const;
+const MAX_STICKERS = 40;
+const PAGE = "#FFF9F4";
+const BOOTH_PAGES = { ...Object.fromEntries(Object.entries(BOOTH_GROUPS).map(([key, g]) => [key, g.th])), scene: "ฉากหลัง" } as Record<string, string>;
+const groupOf = (id: BoothId) => Object.keys(BOOTH_GROUPS).find((key) => BOOTH_GROUPS[key].ids.includes(id)) ?? "sweet";
+const shortName = (id: BoothId) => id === "arcade" ? "กระต่าย" : id === "garden" ? "สวน" : BOOTH_BY_ID[id].th.slice(3);
+const COUNTS = [...new Set(LAYOUTS.map((l) => l.slots.length))].sort((a, b) => a - b);
+const PAPER_TABS = { color: "สี", pattern: "ลาย", edge: "ขอบ", frame: "กรอบรูป", trim: "ประดับ" };
+const FILM_TABS = { film: "ฟิล์ม", light: "แสง" };
 type Tab = "layout" | "photo" | "film" | "sticker" | "stamp" | "paper" | "text";
 const TABS: [Tab, string][] = [
   ["layout", "แบบ"], ["photo", "รูป"], ["film", "ฟิล์ม"], ["sticker", "สติกเกอร์"],
@@ -55,6 +71,11 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   const [item, setItem] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>({ kind: "select" });
   const [camera, setCamera] = useState(false);
+  const [boothPage, setBoothPage] = useState<string | null>(null);
+  const [pack, setPack] = useState<StickerPack>("cute");
+  const [paperTab, setPaperTab] = useState<keyof typeof PAPER_TABS>("color");
+  const [filmTab, setFilmTab] = useState<keyof typeof FILM_TABS>("film");
+  useEffect(preloadBooth, []);
 
   /* ---------- history */
   const setLive = useCallback((d: StripDoc) => {
@@ -221,8 +242,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
       <div className="flex min-h-dvh flex-col">
         <Header compact />
         <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_420px]">
-          <section className="relative h-[40dvh] min-h-[240px] lg:sticky lg:top-0 lg:h-[calc(100dvh-48px)] lg:min-h-[580px]" style={{ background: `radial-gradient(circle at 50% 40%, ${selectedBooth.curtain}55, #FFF9F4 70%)` }}>
-            <BoothPreview booth={doc.booth} />
+          <section className="relative h-[40dvh] min-h-[240px] lg:sticky lg:top-0 lg:h-[calc(100dvh-48px)] lg:min-h-[580px]" style={{ background: skyCss(doc.scene, PAGE) ?? `radial-gradient(circle at 50% 40%, ${selectedBooth.curtain}55, ${PAGE} 70%)` }}>
+            <BoothPreview booth={doc.booth} scene={doc.scene} background={PAGE} />
           </section>
           <aside className="min-w-0 space-y-3 border-t-2 border-ink p-3 lg:space-y-4 lg:border-l-2 lg:border-t-0 lg:p-4">
             {stepNav}
@@ -233,25 +254,30 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               </div>
               <p className="mt-1 text-sm text-ink-soft" aria-live="polite">{selectedBooth.th} · {L.th} · {L.slots.length} รูป</p>
             </div>
-            <ul className="grid grid-cols-5 gap-1.5 lg:grid-cols-2 lg:gap-2.5">
-              {BOOTHS.map((b) => (
-                <li key={b.id}>
-                  <button
-                    aria-pressed={doc.booth === b.id}
-                    aria-label={b.th}
-                    className={`sticker-sm flex h-full w-full flex-col items-center justify-center gap-1 py-1.5 lg:flex-row lg:justify-start lg:gap-2 lg:px-2 lg:text-left ${doc.booth === b.id ? "bg-pink" : "bg-white hover:bg-butter"}`}
-                    onClick={() => changeBooth(b.id)}
-                  >
-                    <BoothSketch booth={b.id} small />
-                    <span>
-                      <b className="hidden text-sm lg:block">{b.th}</b>
-                      <span className="hidden text-xs text-ink-soft lg:block">{b.tagline}</span>
-                      <b className="block text-xs lg:hidden">{b.id === "arcade" ? "กระต่าย" : b.id === "garden" ? "สวน" : b.th.slice(3)}</b>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Tabs label="หมวดตู้" items={BOOTH_PAGES} value={boothPage ?? groupOf(doc.booth)} onChange={setBoothPage} />
+            {boothPage === "scene" ? (
+              <SceneField scene={doc.scene} background={PAGE} onPick={(scene) => update((d) => ({ ...d, scene: scene === "studio" ? undefined : scene }))} />
+            ) : (
+              <ul className="grid grid-cols-4 gap-1.5 lg:grid-cols-2 lg:gap-2.5">
+                {BOOTH_GROUPS[boothPage ?? groupOf(doc.booth)].ids.map((id) => BOOTH_BY_ID[id]).map((b) => (
+                  <li key={b.id}>
+                    <button
+                      aria-pressed={doc.booth === b.id}
+                      aria-label={b.th}
+                      className={`sticker-sm flex h-full w-full flex-col items-center justify-center gap-1 py-1.5 lg:flex-row lg:justify-start lg:gap-2 lg:px-2 lg:text-left ${doc.booth === b.id ? "bg-pink" : "bg-white hover:bg-butter"}`}
+                      onClick={() => changeBooth(b.id)}
+                    >
+                      <BoothSketch booth={b.id} small />
+                      <span>
+                        <b className="hidden text-sm lg:block">{b.th}</b>
+                        <span className="hidden text-xs text-ink-soft lg:block">{b.tagline}</span>
+                        <b className="block text-xs lg:hidden">{shortName(b.id)}</b>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <button className="btn btn-primary w-full py-3 text-lg" onClick={() => goStep(1)}>เข้า{selectedBooth.th} →</button>
           </aside>
         </div>
@@ -342,7 +368,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               <label>ชิ้นตกแต่ง
                 <select className="field" value={item ?? ""} onChange={e => setItem(e.target.value || null)}>
                   <option value="">เลือกชิ้นเพื่อปรับตำแหน่ง</option>
-                  {doc.items.map((piece, i) => <option key={piece.id} value={piece.id}>{i + 1} · {piece.key}</option>)}
+                  {doc.items.map((piece, i) => <option key={piece.id} value={piece.id}>{i + 1} · {piece.kind === "sticker" ? STICKERS[piece.key]?.th : piece.key.startsWith("s:") ? "ตรายาง" : piece.key}</option>)}
                 </select>
               </label>
               {part && <>
@@ -356,7 +382,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               <>
                 <Title t="เลือกแบบ" d="เลือกรูปแบบตามจำนวนภาพที่อยากใส่" />
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="กรองตามจำนวนรูป">
-                  {[0, 1, 2, 3, 4, 5, 6].map(count => (
+                  {[0, ...COUNTS].map(count => (
                     <button key={count} className="chip text-sm" aria-pressed={layoutCount === count}
                       aria-label={count ? `${count} รูป` : "ทั้งหมด"} onClick={() => setLayoutCount(count)}>
                       {count || "ทั้งหมด"}
@@ -375,11 +401,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
                   ))}
                 </div>
                 <Title t="ตู้" d="เปลี่ยนธีมทั้งชุด รูปยังอยู่" />
-                <div className="flex flex-wrap gap-2">
-                  {BOOTHS.map((b) => (
-                    <button key={b.id} className="chip text-sm" aria-pressed={doc.booth === b.id} onClick={() => changeBooth(b.id)}>{b.th}</button>
-                  ))}
-                </div>
+                <Parts label="ตู้" items={Object.fromEntries(BOOTHS.map((b) => [b.id, shortName(b.id)])) as Record<BoothId, string>} value={doc.booth} change={changeBooth} />
               </>
             )}
 
@@ -446,44 +468,36 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
 
             {step === 1 && tab === "film" && (
               <>
-                <Title t="ฟิล์ม" d="ใช้กับทุกรูป และเห็นผลบนกล้องทันที เปลี่ยนทีหลังได้" />
-                <div className="grid grid-cols-4 gap-2">
-                  {FILTERS.map((f) => (
-                    <button key={f.id} className={`sticker-sm p-2 text-xs font-bold ${doc.filter === f.id ? "bg-ink text-white" : "bg-white"}`} onClick={() => update((d) => ({ ...d, filter: f.id }))}>
-                      <span className="mx-auto mb-1 block h-8 w-8 rounded-full border-2 border-ink" style={{ background: FILTER_SWATCH[f.id] }} />
-                      {f.th}
-                    </button>
-                  ))}
-                </div>
+                <Title t="ฟิล์มและแสง" d="ใช้กับทุกรูป ฟิล์มเห็นผลบนกล้องทันที เปลี่ยนทีหลังได้" />
+                <Tabs label="ฟิล์มและแสง" items={FILM_TABS} value={filmTab} onChange={setFilmTab} />
+                {filmTab === "film"
+                  ? <Samples label="ฟิล์ม" kind="film" items={FILTERS} value={doc.filter} onPick={(filter) => update((d) => ({ ...d, filter }))} />
+                  : <Samples label="แสง" kind="light" none items={LIGHTS} value={doc.light} onPick={(light) => update((d) => ({ ...d, light }))} />}
               </>
             )}
 
             {step === 1 && tab === "sticker" && (
               <>
-                <Title t="สติกเกอร์" d={`แตะเพื่อติด (${doc.items.filter((i) => i.kind === "sticker").length}/20) · แตะสติกเกอร์บนกระดาษเพื่อย้าย หมุน ย่อขยาย`} />
-                {STICKER_PACKS.map((pack) => (
-                  <div key={pack.id}>
-                    <p className="mb-1 text-xs font-bold text-ink-soft">{pack.th}</p>
-                    <div className="grid grid-cols-6 gap-2">
-                      {Object.entries(STICKERS).filter(([, s]) => s.pack === pack.id).map(([key, s]) => (
-                        <button
-                          key={key}
-                          aria-label={s.th}
-                          className="rounded-xl bg-white p-1 transition hover:scale-110"
-                          disabled={doc.items.filter((i) => i.kind === "sticker").length >= 20}
-                          onClick={() => {
-                            const id = itemId();
-                            update((d) => ({ ...d, items: [...d.items, { id, kind: "sticker", key, x: 0.3 + Math.random() * 0.4, y: 0.2 + Math.random() * 0.6, rot: (Math.random() - 0.5) * 0.5, scale: 1.1 }] }));
-                            setItem(id);
-                          }}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={stickerDataUrl(key)} alt="" className="h-full w-full" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                <Title t="สติกเกอร์" d={`แตะเพื่อติด (${doc.items.filter((i) => i.kind === "sticker").length}/${MAX_STICKERS}) · แตะสติกเกอร์บนกระดาษเพื่อย้าย หมุน ย่อขยาย`} />
+                <Parts label="ชุดสติกเกอร์" items={Object.fromEntries(STICKER_PACKS.map((p) => [p.id, p.th])) as Record<StickerPack, string>} value={pack} change={setPack} />
+                <div className="grid grid-cols-5 gap-2">
+                  {Object.entries(STICKERS).filter(([, s]) => s.pack === pack).map(([key, s]) => (
+                    <button
+                      key={key}
+                      aria-label={s.th}
+                      className="rounded-xl bg-white p-1 transition hover:scale-110"
+                      disabled={doc.items.filter((i) => i.kind === "sticker").length >= MAX_STICKERS}
+                      onClick={() => {
+                        const id = itemId();
+                        update((d) => ({ ...d, items: [...d.items, { id, kind: "sticker", key, x: 0.3 + Math.random() * 0.4, y: 0.2 + Math.random() * 0.6, rot: (Math.random() - 0.5) * 0.5, scale: 1.1 }] }));
+                        setItem(id);
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={stickerDataUrl(key)} alt="" className="h-full w-full" />
+                    </button>
+                  ))}
+                </div>
               </>
             )}
 
@@ -493,25 +507,30 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
 
             {step === 1 && tab === "paper" && (
               <>
-                <Title t="กระดาษ" />
-                <Field label="สีกระดาษ"><Swatches colors={PAPER_COLORS} value={doc.paper.color} onChange={(color) => update((d) => ({ ...d, paper: { ...d.paper, color } }))} /></Field>
-                <Field label="ลาย">
-                  <div className="flex flex-wrap gap-2">
-                    {PATTERNS.map((p) => (
-                      <button key={p.id} className="chip text-sm" aria-pressed={doc.paper.pattern === p.id} onClick={() => update((d) => ({ ...d, paper: { ...d.paper, pattern: p.id } }))}>{p.th}</button>
-                    ))}
-                  </div>
-                </Field>
-                {doc.paper.pattern !== "none" && (
-                  <Field label="สีลาย"><Swatches colors={["#FFFFFF", ...INK_COLORS.slice(0, 7)]} value={doc.paper.patternColor} onChange={(patternColor) => update((d) => ({ ...d, paper: { ...d.paper, patternColor } }))} /></Field>
-                )}
-                <Field label="ขอบกระดาษ">
-                  <div className="flex flex-wrap gap-2">
-                    {EDGES.map((e) => (
-                      <button key={e.id} className="chip text-sm" aria-pressed={doc.paper.edge === e.id} onClick={() => update((d) => ({ ...d, paper: { ...d.paper, edge: e.id } }))}>{e.th}</button>
-                    ))}
-                  </div>
-                </Field>
+                <Title t="กระดาษและกรอบ" />
+                <Tabs label="กระดาษและกรอบ" items={PAPER_TABS} value={paperTab} onChange={setPaperTab} />
+                {paperTab === "color" && <>
+                  <Field label="สีกระดาษ"><Swatches colors={PAPER_COLORS} value={doc.paper.color} onChange={(color) => update((d) => ({ ...d, paper: { ...d.paper, color } }))} /></Field>
+                  <Field label="ไล่สีลงด้านล่าง">
+                    <button className="chip mb-2 text-sm" aria-pressed={!doc.paper.fade} onClick={() => update((d) => ({ ...d, paper: { ...d.paper, fade: undefined } }))}>ไม่ไล่สี</button>
+                    <Swatches colors={PAPER_COLORS} value={doc.paper.fade ?? ""} onChange={(fade) => update((d) => ({ ...d, paper: { ...d.paper, fade } }))} />
+                  </Field>
+                </>}
+                {paperTab === "pattern" && <>
+                  {doc.paper.pattern !== "none" && (
+                    <Field label="สีลาย"><Swatches colors={["#FFFFFF", ...INK_COLORS.filter((c) => c !== "#FFFFFF")]} value={doc.paper.patternColor} onChange={(patternColor) => update((d) => ({ ...d, paper: { ...d.paper, patternColor } }))} /></Field>
+                  )}
+                  <Samples label="ลาย" kind="pattern" items={PATTERNS} value={doc.paper.pattern} paper={doc.paper} onPick={(pattern) => update((d) => ({ ...d, paper: { ...d.paper, pattern } }))} />
+                </>}
+                {paperTab === "edge" && <Samples label="ขอบกระดาษ" kind="edge" items={EDGES} value={doc.paper.edge} paper={doc.paper} onPick={(edge) => update((d) => ({ ...d, paper: { ...d.paper, edge } }))} />}
+                {paperTab === "frame" && <>
+                  {doc.frame && !["white", "gold", "pearls", "rainbow"].includes(doc.frame.id) && (
+                    <Field label="สีกรอบ"><Swatches colors={INK_COLORS} value={doc.frame.color} onChange={(color) => update((d) => ({ ...d, frame: d.frame && { ...d.frame, color } }))} /></Field>
+                  )}
+                  <Samples label="กรอบรูป" kind="frame" none items={FRAMES} value={doc.frame?.id} paper={doc.paper} color={doc.frame?.color ?? doc.caption.color}
+                    onPick={(id) => update((d) => ({ ...d, frame: id && { id, color: d.frame?.color ?? d.caption.color } }))} />
+                </>}
+                {paperTab === "trim" && <Samples label="ของประดับขอบ" kind="trim" none items={TRIMS} value={doc.trim} paper={doc.paper} onPick={(trim) => update((d) => ({ ...d, trim }))} />}
               </>
             )}
 
@@ -583,9 +602,9 @@ function StampPanel({ tool, setTool }: { tool: Tool; setTool: (t: Tool) => void 
   return (
     <>
       <Title t="ตรายาง" d="เลือกตรา แล้วแตะบนกระดาษเพื่อประทับ (แตะซ้ำได้หลายที่)" />
-      <div className="flex flex-wrap gap-2">
-        {STAMP_SHAPES.map((k) => (
-          <button key={k} className="chip" aria-pressed={active === k} onClick={() => pick(k)}>{SHAPE_ICON[k]}</button>
+      <div className="grid grid-cols-6 gap-1.5">
+        {STAMP_SHAPES.map((k, i) => (
+          <button key={k} aria-label={`ตรายางแบบที่ ${i + 1}`} className="chip grid place-items-center !px-0" aria-pressed={active === k} onClick={() => pick(k)}><StampIcon id={k.slice(2)} /></button>
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -759,12 +778,17 @@ function CoShoot({ gift, persist, pullFriends, hostName, activeSlot, filter, asp
 }
 
 /* =========================================================== bits */
-const FILTER_SWATCH: Record<string, string> = {
-  none: "linear-gradient(135deg,#FFD9E2,#DCEBFF)", mono: "linear-gradient(135deg,#222,#ddd)", warm: "linear-gradient(135deg,#FFB86B,#FFE0B0)",
-  faded: "linear-gradient(135deg,#C9C2D6,#F1EDE6)", rosy: "linear-gradient(135deg,#5C2C60,#FFD6E2)", cool: "linear-gradient(135deg,#6FA8F5,#DDF3E8)",
-  vintage: "linear-gradient(135deg,#7A5A3A,#E9D3A8)", dreamy: "linear-gradient(135deg,#E7DEFF,#FFF2F8)",
-};
-const SHAPE_ICON: Record<string, string> = { "s:heart": "♥", "s:star": "★", "s:flower": "✿", "s:sparkle": "✦", "s:smile": "☺", "s:paw": "●" };
+/** The stamp's own outline; its holes show the button behind it. */
+function StampIcon({ id }: { id: string }) {
+  const shape = doodle(id);
+  if (!shape) return <span className="text-2xl leading-none">☺</span>;
+  return (
+    <svg aria-hidden="true" viewBox="-54 -54 108 108" className="size-7">
+      {shape.cut && <mask id={`stamp-${id}`}><rect x="-60" y="-60" width="120" height="120" fill="#fff" /><path d={shape.cut} fill="#000" /></mask>}
+      <path d={shape.d} fill="currentColor" mask={shape.cut ? `url(#stamp-${id})` : undefined} />
+    </svg>
+  );
+}
 
 function swapSlots(d: StripDoc, a: number, b: number): StripDoc {
   const slots = d.slots.slice();
@@ -780,10 +804,9 @@ function LayoutThumb({ id }: { id: StripDoc["layout"] }) {
       className="max-w-full rounded border border-ink/40 bg-paper">
       {L.slots.map(({ x, y, w, h, shape, rot }, i) => (
         <g key={i} transform={`translate(${x} ${y}) rotate(${rot ?? 0} ${w / 2} ${h / 2})`} fill="#F48FB1" opacity={0.8}>
-          {shape === "oval" ? <ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} />
-            : shape === "arch" ? <path d={`M0 ${h}V${w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${h}Z`} />
-            : shape === "heart" ? <path transform={`scale(${w} ${h})`} d="M.5 1C-0.15 .62 .02 -.05 .5 .22C.98 -.05 1.15 .62 .5 1" />
-            : <rect width={w} height={h} rx={shape === "round" ? Math.min(w, h) * 0.12 : 0} />}
+          {!shape || shape === "rect" || shape === "round"
+            ? <rect width={w} height={h} rx={shape === "round" ? Math.min(w, h) * 0.12 : 0} />
+            : <polygon points={outline(shape, w, h).map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" ")} />}
         </g>
       ))}
     </svg>

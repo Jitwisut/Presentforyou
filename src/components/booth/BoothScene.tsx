@@ -1,75 +1,45 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls, RoundedBox } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { BOOTH_BY_ID, type BoothId } from "@/lib/strip";
-import { Glow, Mat, StudioLights, useSceneQuality } from "../three/look";
-import { BoothRoof, InstantCamera } from "./BoothDetails";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+import type { SceneKey } from "@/lib/skies";
+import { BOOTH_BY_ID, type BoothDef, type BoothId } from "@/lib/strip";
+import Air, { MOODS } from "../three/Air";
+import { Clay, SATIN, clayMaterial, once } from "../three/clay";
+import { useSceneQuality } from "../three/look";
+import { BD, BH, HUB, SLOT, TOP, boothShape, type BoothShape } from "./boothModel";
 import { PRINT_MS, type BoothPreviewProps } from "./BoothPreview";
 
-const BW = 1.7, BH = 2.5, BD = 1.2;
-const SLOT = new THREE.Vector3(0.52, -0.2, BD / 2 + 0.02);
-
-const darken = (hex: string, k: number) => "#" + new THREE.Color(hex).multiplyScalar(k).getHexString();
-
-/** Body pattern per booth, painted on a small canvas. */
-function bodyTexture(booth: BoothId) {
-  const b = BOOTH_BY_ID[booth];
-  const c = document.createElement("canvas");
-  c.width = c.height = 512;
-  const x = c.getContext("2d")!;
-  x.scale(2, 2);
-  x.fillStyle = b.body;
-  x.fillRect(0, 0, 256, 256);
-  x.fillStyle = "rgba(255,255,255,0.55)";
-  x.strokeStyle = "rgba(255,255,255,0.5)";
-  if (booth === "candy") for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(i * 64 + (j % 2) * 32 + 16, j * 64 + 32, 9, 0, 7); x.fill(); }
-  if (booth === "retro") { x.fillStyle = "rgba(91,58,41,0.35)"; for (let y = 0; y < 256; y += 64) x.fillRect(0, y, 256, 22); }
-  if (booth === "garden") { x.fillStyle = "rgba(255,255,255,0.5)"; for (let i = 0; i < 10; i++) { x.beginPath(); x.ellipse((i * 97) % 256, (i * 53) % 256, 14, 7, i, 0, 7); x.fill(); } }
-  if (booth === "cloud") for (let i = 0; i < 5; i++) { const cx = (i * 71) % 256, cy = (i * 113) % 256; [0, 18, 36].forEach((d) => { x.beginPath(); x.arc(cx + d, cy, 14 + (d === 18 ? 6 : 0), 0, 7); x.fill(); }); }
-  if (booth === "arcade") { x.strokeStyle = "rgba(255,111,181,0.35)"; x.lineWidth = 2; for (let i = 0; i <= 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2, 3);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-
-function Curtain({ color }: { color: string }) {
-  const pivot = useRef<THREE.Group>(null);
-  // The pleats are fixed. Only sway the fabric around the rod, not every vertex.
-  const geo = useMemo(() => {
-    const plane = new THREE.PlaneGeometry(0.95, 1.75, 64, 7);
-    const pos = plane.attributes.position;
-    const colors = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i);
-      const fall = 0.5 - y / 1.75;
-      const wave = Math.sin(x * 34 + fall * Math.sin(x * 11));
-      pos.setXYZ(i, x, y + 0.02 * fall ** 4 * wave, wave * (0.018 + 0.019 * fall));
-      colors.fill(0.85 + 0.15 * wave - 0.15 * (1 - fall) ** 6, i * 3, i * 3 + 3);
-    }
-    plane.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    plane.computeVertexNormals();
-    return plane;
-  }, []);
-  useEffect(() => () => geo.dispose(), [geo]);
+/** The pleats are fixed; only the whole cloth sways around the rod. */
+const cloth = () => once("curtain", () => {
+  const plane = new THREE.PlaneGeometry(0.95, 1.75, 72, 10);
+  const pos = plane.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    const fall = 0.5 - y / 1.75;
+    const wave = Math.sin(x * 34 + fall * Math.sin(x * 11));
+    pos.setXYZ(i, x, y - 0.875 + 0.02 * fall ** 4 * wave, wave * (0.02 + 0.022 * fall));
+    colors.fill(0.86 + 0.14 * wave - 0.18 * (1 - fall) ** 6, i * 3, i * 3 + 3);
+  }
+  plane.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  plane.computeVertexNormals();
+  return plane;
+});
+function Curtain({ color, material, still }: { color: string; material: THREE.Material; still: boolean }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const geometry = useMemo(() => new Clay().add(cloth(), color, [0, 0, 0], { finish: SATIN }).build(), [color]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ clock }) => {
-    if (pivot.current) pivot.current.rotation.x = Math.sin(clock.elapsedTime * 1.4) * 0.006;
+    if (mesh.current) mesh.current.rotation.x = still ? 0 : Math.sin(clock.elapsedTime * 1.4) * 0.008;
   });
-  return (
-    <group ref={pivot} position={[-0.3, 0.975, BD / 2 + 0.05]}>
-      <mesh geometry={geo} position={[0, -0.875, 0]}>
-        <Mat color={color} vertexColors finish="satin" side={THREE.DoubleSide} />
-      </mesh>
-    </group>
-  );
+  return <mesh ref={mesh} geometry={geometry} material={material} position={[-0.3, 0.975, BD / 2 + 0.076]} />;
 }
 
-function Strip({ canvas, start }: { canvas: HTMLCanvasElement; start: number }) {
+function Strip({ canvas, start, still }: { canvas: HTMLCanvasElement; start: number; still: boolean }) {
   const paper = useRef<THREE.Mesh>(null);
   const texture = useMemo(() => {
     const t = new THREE.CanvasTexture(canvas);
@@ -82,14 +52,14 @@ function Strip({ canvas, start }: { canvas: HTMLCanvasElement; start: number }) 
   const aspect = canvas.width / canvas.height;
   const width = Math.min(0.42, 1.08 * aspect);
   const height = width / aspect;
-  const clip = useMemo(() => [new THREE.Plane(new THREE.Vector3(0, -1, 0), SLOT.y)], []);
+  const clip = useMemo(() => [new THREE.Plane(new THREE.Vector3(0, -1, 0), SLOT[1])], []);
   useFrame(() => {
     if (!paper.current) return;
-    const progress = Math.min(1, (performance.now() - start) / PRINT_MS);
+    const progress = still ? 1 : Math.min(1, (performance.now() - start) / PRINT_MS);
     paper.current.position.y = (0.5 - progress) * height;
   });
   return (
-    <group position={[SLOT.x, SLOT.y, SLOT.z + 0.059]} rotation={[-0.12, 0, 0]}>
+    <group position={[SLOT[0], SLOT[1], SLOT[2] + 0.062]} rotation={[-0.12, 0, 0]}>
       <mesh ref={paper}>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial map={texture} alphaTest={0.5} clippingPlanes={clip} side={THREE.DoubleSide} toneMapped={false} />
@@ -98,111 +68,126 @@ function Strip({ canvas, start }: { canvas: HTMLCanvasElement; start: number }) 
   );
 }
 
-function Booth({ booth, printStarted, stripCanvas }: BoothPreviewProps) {
-  const b = BOOTH_BY_ID[booth];
-  const body = useMemo(() => booth === "instant" ? null : bodyTexture(booth), [booth]);
-  useEffect(() => () => body?.dispose(), [body]);
-  const group = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (group.current && printStarted == null) group.current.rotation.y = Math.sin(clock.elapsedTime * 0.5) * 0.18;
-  });
+/** The name over the door: only the letters, the board belongs to the model. */
+function Sign({ b, at }: { b: BoothDef; at: NonNullable<BoothShape["sign"]> }) {
+  const invalidate = useThree((s) => s.invalidate);
+  const texture = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 256;
+    const x = c.getContext("2d")!;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    const font = `700 64px ${getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif"}`;
+    const write = () => {
+      x.setTransform(2, 0, 0, 2, 0, 0);
+      x.clearRect(0, 0, 512, 128);
+      x.font = font;
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.lineJoin = "round";
+      x.shadowColor = "rgba(59,47,74,0.28)";
+      x.shadowBlur = 8;
+      x.shadowOffsetY = 4;
+      x.strokeStyle = "#FFFFFF";
+      x.lineWidth = 11;
+      x.strokeText("photo ♥ booth", 256, 68);
+      x.shadowColor = "transparent";
+      x.fillStyle = b.accent;
+      x.fillText("photo ♥ booth", 256, 68);
+    };
+    write();
+    if (!document.fonts.check(font, "photo ♥ booth")) void document.fonts.load(font, "photo ♥ booth").then(() => {
+      write();
+      t.needsUpdate = true;
+      invalidate();
+    }).catch(() => {});
+    return t;
+  }, [b, invalidate]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const width = at.w * 0.94;
+  return (
+    <mesh position={[0, at.y, at.z + 0.103]}>
+      <planeGeometry args={[width, Math.min(0.37, width / 4)]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
 
+/** Every other bulb is brighter, taking turns. */
+function Bulbs({ pair, still }: { pair: NonNullable<BoothShape["bulbs"]>; still: boolean }) {
+  const paint = useMemo(() => [clayMaterial(), clayMaterial()], []);
+  useEffect(() => () => paint.forEach((m) => m.dispose()), [paint]);
+  const lamps = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    lamps.current?.children.forEach((lamp, i) => {
+      const glow = still ? 1.05 : 0.9 + 0.22 * Math.sin(clock.elapsedTime * 3 + i * Math.PI);
+      ((lamp as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.tint.value.setRGB(glow, glow, glow);
+    });
+  });
+  return <group ref={lamps}>{pair.map((g, i) => <mesh key={i} geometry={g} material={paint[i]} />)}</group>;
+}
+
+function Booth({ booth, printStarted, stripCanvas, scene = "studio", still }: BoothPreviewProps & { still: boolean }) {
+  const b = BOOTH_BY_ID[booth], shape = boothShape(b);
+  const material = useMemo(() => {
+    const mood = MOODS[scene];
+    const m = clayMaterial(mood ? { sky: mood.sky, ground: mood.ground, rim: mood.rim } : { ground: "#c3b3cf", rim: "#dfe8ff" });
+    // the front faces the camera, away from the lamp above: a little more light keeps white paint white
+    m.uniforms.tint.value.setScalar(1.15);
+    return m;
+  }, [scene]);
+  useEffect(() => () => material.dispose(), [material]);
+  const group = useRef<THREE.Group>(null), wheel = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (still) return;
+    if (group.current && printStarted == null) group.current.rotation.y = Math.sin(clock.elapsedTime * 0.5) * 0.18;
+    if (wheel.current) wheel.current.rotation.z = clock.elapsedTime * 0.25;
+  });
   return (
     <group ref={group}>
-      {booth === "instant" ? <InstantCamera b={b} /> : (
-        <>
-          {/* cabinet */}
-          <RoundedBox args={[BW, BH, BD]} radius={0.12} smoothness={6}>
-            <Mat color="#ffffff" map={body} finish="gloss" />
-          </RoundedBox>
-          {/* doorway (the dim inside of the booth) + curtain */}
-          <RoundedBox args={[1.04, 1.87, 0.02]} radius={0.01} smoothness={2} position={[-0.3, 0.1, BD / 2 - 0.004]}>
-            <Mat color={darken(b.curtain, 0.32)} />
-          </RoundedBox>
-          <Curtain color={b.curtain} />
-          <mesh position={[-0.3, 1.02, BD / 2 + 0.08]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.025, 0.025, 1.1, 20]} />
-            <Mat color={b.trim} finish="metal" />
-          </mesh>
-          {[-0.86, 0.26].map((x) => (
-            <mesh key={x} position={[x, 1.02, BD / 2 + 0.08]}>
-              <sphereGeometry args={[0.04, 20, 14]} />
-              <Mat color={b.trim} finish="metal" />
-            </mesh>
-          ))}
-          <BoothRoof b={b} />
-        </>
-      )}
-      {/* side panel: screen, buttons, slot */}
-      <RoundedBox args={[0.5, 1.6, 0.06]} radius={0.029} smoothness={3} position={[0.52, 0.05, BD / 2 + 0.03]}>
-        <Mat color={b.trim} finish="gloss" />
-      </RoundedBox>
-      <RoundedBox args={[0.38, 0.32, 0.03]} radius={0.014} smoothness={3} position={[0.52, 0.55, BD / 2 + 0.065]}>
-        <Mat color={darken(b.trim, 0.85)} finish="gloss" />
-      </RoundedBox>
-      <RoundedBox args={[0.33, 0.27, 0.03]} radius={0.014} smoothness={3} position={[0.52, 0.55, BD / 2 + 0.072]}>
-        <Glow color={b.accent} glow={1.08} />
-      </RoundedBox>
-      {[0.42, 0.52, 0.62].map((x, i) => (
-        <group key={x} position={[x, 0.2, BD / 2 + 0.06]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.048, 0.05, 0.02, 28]} />
-            <Mat color={darken(b.trim, 0.85)} finish="gloss" />
-          </mesh>
-          <mesh position={[0, 0, 0.018]} scale={[1, 1, 0.6]}>
-            <sphereGeometry args={[0.038, 24, 16]} />
-            <Mat color={["#F48FB1", "#FFC93C", "#7FC8A9"][i]} finish="glaze" />
-          </mesh>
-        </group>
-      ))}
-      <RoundedBox args={[0.5, 0.08, 0.05]} radius={0.02} smoothness={3} position={[SLOT.x, SLOT.y, SLOT.z + 0.03]}>
-        <Mat color={darken(b.trim, 0.8)} finish="gloss" />
-      </RoundedBox>
-      <mesh position={[SLOT.x, SLOT.y, SLOT.z + 0.056]}>
-        <planeGeometry args={[0.44, 0.022]} />
-        <Mat color="#2A2032" />
-      </mesh>
-      {stripCanvas && printStarted != null && <Strip canvas={stripCanvas} start={printStarted} />}
-      {/* feet */}
-      {[-1, 1].map((sx) =>
-        [-1, 1].map((sz) => (
-          <mesh key={`${sx}${sz}`} position={[sx * (BW / 2 - 0.15), -BH / 2 - 0.06, sz * (BD / 2 - 0.15)]}>
-            <cylinderGeometry args={[0.07, 0.09, 0.12, 24]} />
-            <Mat color={darken(b.trim, 0.75)} finish="gloss" />
-          </mesh>
-        )),
-      )}
+      <mesh geometry={shape.body} material={material} />
+      {booth !== "instant" && <Curtain color={b.curtain} material={material} still={still} />}
+      {shape.wheel && <mesh ref={wheel} geometry={shape.wheel} material={material} position={HUB} />}
+      {shape.bulbs && <Bulbs pair={shape.bulbs} still={still} />}
+      {shape.sign && <Sign b={b} at={shape.sign} />}
+      {stripCanvas && printStarted != null && <Strip canvas={stripCanvas} start={printStarted} still={still} />}
     </group>
   );
 }
 
-// Frame the feet and the highest point, including the ears and spires.
-const top: Record<BoothId, number> = {
-  candy: 1.72, retro: 1.72, garden: 2.04, cloud: 2.02, arcade: 2.2,
-  instant: 1.06, cafe: 1.82, cat: 1.98, rocket: 2.07, castle: 2.21,
-};
-
-function FitCamera({ booth }: { booth: BoothId }) {
-  const { camera, size } = useThree();
-  useEffect(() => {
-    const aspect = size.width / Math.max(1, size.height);
-    const center = (top[booth] - 1.37) / 2;
-    const z = Math.max((top[booth] + 1.37) * 1.96, (booth === "instant" ? 5.3 : 4.8) / Math.max(0.1, aspect));
-    camera.position.set(0.17 * z, center + 0.075 * z, z);
-    camera.lookAt(0, center, 0);
-  }, [camera, size.width, size.height, booth]);
+const LOW = 1.37; // the floor
+const middle = (booth: BoothId) => (TOP[booth] - LOW) / 2;
+function FitCamera({ booth, pad = [0, 0] }: { booth: BoothId; pad?: [number, number] }) {
+  const { camera, size, invalidate } = useThree();
+  const [above, below] = pad;
+  /* eslint-disable react-hooks/immutability -- camera is a three.js object */
+  useLayoutEffect(() => {
+    const lens = camera as THREE.PerspectiveCamera, high = Math.max(1, size.height - above - below), aspect = size.width / high;
+    const z = Math.max((TOP[booth] + LOW) * 1.9, 5 / Math.max(0.1, aspect));
+    lens.aspect = aspect;
+    // the sky may run past the booth: the view is wider than the frame the booth is fitted to
+    if (above || below) lens.setViewOffset(size.width, high, 0, -above, size.width, size.height);
+    else lens.clearViewOffset();
+    lens.updateProjectionMatrix();
+    camera.position.set(0.17 * z, middle(booth) + 0.075 * z, z);
+    camera.lookAt(0, middle(booth), 0);
+    invalidate();
+  }, [camera, size.width, size.height, booth, above, below, invalidate]);
+  /* eslint-enable react-hooks/immutability */
   return null;
 }
 
 // A single soft footprint avoids rendering the full model and four blur passes per frame.
-function Footprint() {
+function Footprint({ dark }: { dark: boolean }) {
   const texture = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const ctx = c.getContext("2d")!;
     const shade = ctx.createRadialGradient(64, 64, 12, 64, 64, 64);
-    shade.addColorStop(0, "rgba(59,47,74,0.36)");
-    shade.addColorStop(0.55, "rgba(59,47,74,0.18)");
+    shade.addColorStop(0, "rgba(59,47,74,0.4)");
+    shade.addColorStop(0.55, "rgba(59,47,74,0.2)");
     shade.addColorStop(1, "rgba(59,47,74,0)");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, 128, 128);
@@ -212,55 +197,49 @@ function Footprint() {
   }, []);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <mesh position={[0, -BH / 2 - 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[2.8, 2.2]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    <mesh position={[0, -BH / 2 - 0.121, 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[3.5, 2.7]} />
+      <meshBasicMaterial map={texture} transparent opacity={dark ? 1 : 0.9} depthWrite={false} />
     </mesh>
   );
 }
 
-function Studio({ onUnavailable }: { onUnavailable: () => void }) {
-  const gl = useThree(s => s.gl);
+function Watch({ onUnavailable }: { onUnavailable: () => void }) {
+  const gl = useThree((s) => s.gl);
   useLayoutEffect(() => {
     const canvas = gl.domElement;
     canvas.addEventListener("webglcontextlost", onUnavailable);
     if (gl.getContext().isContextLost()) onUnavailable();
     return () => canvas.removeEventListener("webglcontextlost", onUnavailable);
   }, [gl, onUnavailable]);
-  // The studio environment uses a half-float render target.
-  if (gl.extensions.has("EXT_color_buffer_float") || gl.extensions.has("EXT_color_buffer_half_float")) {
-    return <StudioLights />;
-  }
-  return (
-    <>
-      <hemisphereLight args={["#fff9f4", "#ffe6ef", 1.5]} />
-      <directionalLight position={[3, 4, 6]} intensity={2.5} />
-      <directionalLight position={[-4, 2, 2]} intensity={1} />
-    </>
-  );
+  return null;
 }
 
 export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProps & { onUnavailable: () => void }) {
   const { ref, dpr } = useSceneQuality();
+  const still = !!useReducedMotion();
+  const scene: SceneKey = props.scene ?? "studio";
   return (
     <Canvas
       ref={ref}
       dpr={dpr}
       flat
-      camera={{ position: [0.5, 0.45, 6.2], fov: 38 }}
+      frameloop={still ? "demand" : "always"}
+      camera={{ position: [0.5, 0.45, 6.2], fov: 38, manual: true }}
       gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true;
         gl.debug.onShaderError = onUnavailable;
       }}
     >
-      <Studio onUnavailable={onUnavailable} />
-      <FitCamera booth={props.booth} />
+      <Watch onUnavailable={onUnavailable} />
+      <FitCamera booth={props.booth} pad={props.pad} />
+      {scene !== "studio" && <Air scene={scene} background={props.background ?? "#FFF9F4"} moving={!still} size={1.25} y={middle(props.booth)} behind />}
       <group onClick={props.onTap}>
-        <Booth {...props} />
+        <Booth {...props} still={still} />
       </group>
-      <Footprint />
-      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={1.1} maxPolarAngle={1.75} minAzimuthAngle={-0.7} maxAzimuthAngle={0.7} target={[0, (top[props.booth] - 1.37) / 2, 0]} />
+      <Footprint dark={scene === "night"} />
+      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={1.1} maxPolarAngle={1.75} minAzimuthAngle={-0.7} maxAzimuthAngle={0.7} target={[0, middle(props.booth), 0]} />
     </Canvas>
   );
 }

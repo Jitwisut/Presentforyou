@@ -1,10 +1,12 @@
 "use client";
 // One renderer for the photobooth strip: editor preview, PNG/story/wallpaper/video exports and the 3D booth texture.
 import {
-  FONTS, LAYOUT_BY_ID, STAMP_SHAPES,
-  type EdgeId, type FilterId, type FontId, type PatternId, type ShapeId, type SlotDef, type StripDoc, type StripItem,
+  FONTS, LAYOUT_BY_ID, PATTERNS, STAMP_SHAPES,
+  type EdgeId, type FilterId, type FontId, type LightId, type PatternId, type ShapeId, type SlotDef, type StripDoc, type StripItem,
 } from "./strip";
 import { STICKERS, stickerDataUrl } from "./stickers";
+import { doodle, type DoodleId } from "./doodles";
+import { developed, mountOver, mountUnder, outline, paintFrame, paintLight, paintTile, paintTrim, stampDoodle, trace, traceEdge } from "./stripArt";
 import { drawMark, loadMark } from "./watermark";
 
 /* ------------------------------------------------------------------ assets */
@@ -47,7 +49,7 @@ export async function preloadDoc(doc: StripDoc) {
 /* ------------------------------------------------------------------ film filters (pixel ops: same result on every browser) */
 const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
 export function applyFilter(data: ImageData, id: FilterId, seed = 1) {
-  if (id === "none") return;
+  if (id === "none" || developed(data, id)) return;
   const d = data.data;
   let s = seed * 9301 + 49297;
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
@@ -91,14 +93,15 @@ export function shapePath(ctx: CanvasRenderingContext2D | Path2D, shape: ShapeId
       p.bezierCurveTo(w * 0.98, h * -0.05, w * 1.15, h * 0.62, w / 2, h);
       p.closePath();
       break;
-    default: p.rect(0, 0, w, h);
+    case "rect": p.rect(0, 0, w, h); break;
+    default: trace(p, outline(shape, w, h));
   }
 }
 
 /* ------------------------------------------------------------------ photo in slot (cached per settings) */
 const slotCache = new Map<string, HTMLCanvasElement>();
-function slotCanvas(img: HTMLImageElement, src: string, w: number, h: number, zoom: number, panX: number, panY: number, filter: FilterId) {
-  const key = [src, w, h, zoom.toFixed(2), panX.toFixed(2), panY.toFixed(2), filter].join("|");
+function slotCanvas(img: HTMLImageElement, src: string, w: number, h: number, zoom: number, panX: number, panY: number, filter: FilterId, light?: LightId) {
+  const key = [src, w, h, zoom.toFixed(2), panX.toFixed(2), panY.toFixed(2), filter, light].join("|");
   const hit = slotCache.get(key);
   if (hit) return hit;
   const c = document.createElement("canvas");
@@ -115,6 +118,7 @@ function slotCanvas(img: HTMLImageElement, src: string, w: number, h: number, zo
     applyFilter(data, filter, src.length);
     x.putImageData(data, 0, 0);
   }
+  if (light) paintLight(x, light, w, h, src.length + Math.round(w));
   if (slotCache.size > 80) slotCache.delete(slotCache.keys().next().value!);
   slotCache.set(key, c);
   return c;
@@ -125,6 +129,7 @@ function edgePath(ctx: CanvasRenderingContext2D, edge: EdgeId, W: number, H: num
   ctx.beginPath();
   if (edge === "rounded") return ctx.roundRect(0, 0, W, H, 36);
   if (edge === "plain") return ctx.rect(0, 0, W, H);
+  if (traceEdge(ctx, edge, W, H)) return;
   const step = edge === "stamp" ? 28 : edge === "scallop" ? 36 : edge === "zigzag" ? 24 : 18;
   const amp = edge === "torn" ? 9 : 12;
   let seed = 7;
@@ -194,17 +199,36 @@ function paintPattern(ctx: CanvasRenderingContext2D, pattern: PatternId, color: 
         ctx.restore();
       }
       break;
+    case "none": break;
+    default: paintTile(ctx, pattern, color, W, H);
   }
   ctx.restore();
 }
 
+/** A piece of paper on its own: the strip's background and the little samples in the editor. */
+export function paintPaper(ctx: CanvasRenderingContext2D, paper: StripDoc["paper"], W: number, H: number) {
+  edgePath(ctx, paper.edge, W, H);
+  ctx.clip();
+  ctx.fillStyle = paper.color;
+  ctx.fillRect(0, 0, W, H);
+  if (paper.fade) {
+    const down = ctx.createLinearGradient(0, 0, 0, H);
+    down.addColorStop(0.1, paper.color);
+    down.addColorStop(0.9, paper.fade);
+    ctx.fillStyle = down;
+    ctx.fillRect(0, 0, W, H);
+  }
+  paintPattern(ctx, paper.pattern, paper.patternColor, W, H);
+}
+
 /* ------------------------------------------------------------------ stamps / text */
+const FIRST_STAMPS = new Set(["s:heart", "s:star", "s:flower", "s:sparkle", "s:smile", "s:paw"]);
 function drawStamp(ctx: CanvasRenderingContext2D, key: string, color: string) {
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
   ctx.globalAlpha = 0.88;
-  if (STAMP_SHAPES.includes(key)) {
+  if (FIRST_STAMPS.has(key)) {
     const s = 60;
     ctx.beginPath();
     switch (key) {
@@ -215,6 +239,10 @@ function drawStamp(ctx: CanvasRenderingContext2D, key: string, color: string) {
       case "s:smile": ctx.lineWidth = 6; ctx.arc(0, 0, 26, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(-9, -6, 4, 0, 7); ctx.arc(9, -6, 4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, 2, 13, 0.3, Math.PI - 0.3); ctx.stroke(); break;
       case "s:paw": ctx.ellipse(0, 10, 15, 12, 0, 0, 7); ctx.fill(); [[-16, -8], [-6, -18], [6, -18], [16, -8]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); }); break;
     }
+  } else if (key.startsWith("s:") && doodle(key.slice(2))) {
+    stampDoodle(ctx, key.slice(2) as DoodleId, color);
+    ctx.restore();
+    return;
   } else {
     const { family } = fontFamily("chonburi");
     ctx.font = `400 40px ${family}`;
@@ -243,6 +271,20 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, font: FontId, col
   ctx.textBaseline = "middle";
   const lines = text.split("\n");
   lines.forEach((line, i) => ctx.fillText(line, 0, (i - (lines.length - 1) / 2) * size * 1.25, maxW));
+}
+
+/** Busier papers came later than plain captions: a rim keeps the words readable on them. */
+const NEW_PATTERNS = new Set(PATTERNS.slice(8).map((p) => p.id));
+const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114; };
+function rim(ctx: CanvasRenderingContext2D, { caption, paper }: StripDoc, size: number, maxW: number) {
+  const { family, weight } = fontFamily(caption.font), under = paper.fade ?? paper.color;
+  ctx.font = `${weight} ${size}px ${family}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = size * 0.3;
+  ctx.strokeStyle = Math.abs(light(under) - light(caption.color)) > 80 ? under : light(caption.color) > 140 ? "#3B2F4A" : "#FFFFFF";
+  ctx.strokeText(caption.text, 0, 0, maxW);
 }
 
 /** Natural half-size of an item before scale (for hit-testing + handles in the editor). */
@@ -310,11 +352,7 @@ export function renderStrip(canvas: HTMLCanvasElement, doc: StripDoc, opts: Rend
 
   // paper + edge
   ctx.save();
-  edgePath(ctx, doc.paper.edge, W, H);
-  ctx.clip();
-  ctx.fillStyle = doc.paper.color;
-  ctx.fillRect(0, 0, W, H);
-  paintPattern(ctx, doc.paper.pattern, doc.paper.patternColor, W, H);
+  paintPaper(ctx, doc.paper, W, H);
 
   if (L.film) {
     ctx.fillStyle = "#16120F";
@@ -325,11 +363,13 @@ export function renderStrip(canvas: HTMLCanvasElement, doc: StripDoc, opts: Rend
 
   // slots
   L.slots.forEach((def, i) => drawSlot(ctx, def, doc, i, opts.highlightSlot === i));
+  if (doc.trim) paintTrim(ctx, doc.trim, W, H, s);
 
   // caption + date
   if (doc.caption.text) {
     ctx.save();
     ctx.translate(L.caption.x, L.caption.y);
+    if (!L.film && (doc.paper.fade || NEW_PATTERNS.has(doc.paper.pattern))) rim(ctx, doc, L.caption.size, L.caption.w);
     drawText(ctx, doc.caption.text, doc.caption.font, doc.caption.color, L.caption.size, L.caption.w);
     ctx.restore();
   }
@@ -373,6 +413,7 @@ function drawSlot(ctx: CanvasRenderingContext2D, def: SlotDef, doc: StripDoc, i:
     ctx.fillRect(-26, -26, def.w + 52, def.h + 120);
     ctx.restore();
   }
+  if (def.frame === "stamp") mountUnder(ctx, def.w, def.h);
 
   ctx.save();
   ctx.beginPath();
@@ -380,7 +421,7 @@ function drawSlot(ctx: CanvasRenderingContext2D, def: SlotDef, doc: StripDoc, i:
   ctx.clip();
   const img = st?.photo ? decoded.get(st.photo) : undefined;
   if (img && st.photo) {
-    ctx.drawImage(slotCanvas(img, st.photo, def.w, def.h, st.zoom, st.panX, st.panY, doc.filter), 0, 0);
+    ctx.drawImage(slotCanvas(img, st.photo, def.w, def.h, st.zoom, st.panX, st.panY, doc.filter, doc.light), 0, 0);
   } else {
     ctx.fillStyle = "rgba(59,47,74,0.12)";
     ctx.fillRect(0, 0, def.w, def.h);
@@ -392,6 +433,8 @@ function drawSlot(ctx: CanvasRenderingContext2D, def: SlotDef, doc: StripDoc, i:
   }
   ctx.restore();
 
+  if (doc.frame) paintFrame(ctx, doc.frame.id, doc.frame.color, shape, def.w, def.h);
+  if (def.frame === "clip" || def.frame === "pin") mountOver(ctx, def.frame, def.w);
   if (def.frame === "tape") {
     ctx.save();
     ctx.translate(def.w / 2, -8);
@@ -435,5 +478,5 @@ export function renderSlotPhoto(doc: StripDoc, i: number, max = 1000): HTMLCanva
   const img = st?.photo ? decoded.get(st.photo) : undefined;
   if (!def || !st?.photo || !img) return null;
   const s = max / Math.max(def.w, def.h);
-  return slotCanvas(img, st.photo, def.w * s, def.h * s, st.zoom, st.panX, st.panY, doc.filter);
+  return slotCanvas(img, st.photo, def.w * s, def.h * s, st.zoom, st.panX, st.panY, doc.filter, doc.light);
 }

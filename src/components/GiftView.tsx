@@ -13,6 +13,7 @@ import { preload as preloadCakeScene } from "./cake/LazyScene";
 import { preload as preloadDollScene } from "./doll/LazyScene";
 import { preload as preloadTreeScene } from "./christmas/LazyTree";
 import { preload as preloadGlobeScene } from "./globe/LazyGlobe";
+import { preload as preloadBoothScene } from "./booth/LazyBooth";
 import { lazyScene } from "./three/lazyScene";
 import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
@@ -31,7 +32,7 @@ import { friendDolls } from "./doll/friends";
 import { composeStory, shareOrDownload } from "@/lib/media";
 import type { GiftPeek } from "@/lib/supabase-server";
 
-const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
+const { Scene: BoothReveal, preload: preloadBooth } = lazyScene(() => import("./booth/BoothReveal"), null);
 const { Scene: CakeReveal, preload: preloadCake } = lazyScene(() => import("./cake/CakeReveal"), null);
 const { Scene: DollReveal, preload: preloadDoll } = lazyScene(() => import("./doll/DollReveal"), null);
 const GrowReveal = dynamic(() => import("./grow/Reveal"), { ssr: false });
@@ -99,6 +100,9 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     } else if (type === "snowglobe") {
       preloadGlobe();
       preloadGlobeScene();
+    } else if (type === "photobooth") {
+      preloadBooth();
+      preloadBoothScene();
     }
   }, [type]);
 

@@ -9,9 +9,16 @@ import { BOOTH_BY_ID, mergeShots, type StripDoc } from "@/lib/strip";
 import { readyDoc, renderStrip } from "@/lib/stripRender";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
 import { shareOrDownload } from "@/lib/media";
+import { isScene, sceneOf, skyCss } from "@/lib/skies";
+
+const PAGE = "#FFF9F4";
+const SKY_PAD: [number, number] = [80, 96];
 
 export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened<StripDoc> }) {
-  const doc = useMemo(() => mergeShots(gift.payload, gift.contributions), [gift]);
+  const doc = useMemo(() => {
+    const strip = mergeShots(gift.payload, gift.contributions);
+    return isScene(strip.scene) ? strip : { ...strip, scene: undefined };
+  }, [gift]);
   const booth = BOOTH_BY_ID[doc.booth] ?? BOOTH_BY_ID.candy;
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [printStarted, setPrintStarted] = useState<number | null>(null);
@@ -66,15 +73,17 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
     }
   };
 
+  // With a scene the sky fills the whole first screen and the booth keeps its place between the words and the button.
+  const sky = skyCss(doc.scene, PAGE), soft = sceneOf(doc).dark ? "text-white" : "";
   return (
-    <main className="min-h-dvh" style={{ background: `linear-gradient(${booth.curtain}33, #FFF9F4 60%)` }}>
+    <main className="min-h-dvh" style={{ background: sky ? `${sky} 0 0 / 100% max(78dvh, 420px) no-repeat ${PAGE}` : `linear-gradient(${booth.curtain}33, ${PAGE} 60%)` }}>
       {stage !== "strip" ? (
         <section className="relative h-[78dvh] min-h-[420px]">
-          <div className="absolute inset-x-0 top-20 bottom-24">
-            <BoothPreview booth={booth.id} stripCanvas={canvas} printStarted={printStarted} onTap={print} />
+          <div className={`absolute inset-x-0 ${sky ? "inset-y-0" : "top-20 bottom-24"}`}>
+            <BoothPreview booth={booth.id} stripCanvas={canvas} printStarted={printStarted} onTap={print} {...(sky && { scene: doc.scene, background: PAGE, pad: SKY_PAD })} />
           </div>
-          <div className="pointer-events-none absolute inset-x-0 top-6 text-center">
-            <p className="text-sm text-ink-soft">{gift.sender_name ? `${gift.sender_name} ถ่ายรูปไว้ให้คุณ` : "มีคนถ่ายรูปไว้ให้คุณ"}</p>
+          <div className={`pointer-events-none absolute inset-x-0 top-6 text-center ${soft}`}>
+            <p className={`text-sm ${soft || "text-ink-soft"}`}>{gift.sender_name ? `${gift.sender_name} ถ่ายรูปไว้ให้คุณ` : "มีคนถ่ายรูปไว้ให้คุณ"}</p>
             <h1 className="font-display text-2xl font-bold">{booth.th}</h1>
           </div>
           {stage === "booth" && (
