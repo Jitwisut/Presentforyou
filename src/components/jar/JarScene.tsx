@@ -6,7 +6,7 @@ import { grain } from "../three/grain";
 import Glass from "./Glass";
 import { profile } from "../three/profile";
 import { StudioLights } from "../three/look";
-import { glow } from "../christmas/Pine";
+import { glow } from "../christmas/glow";
 import { glasses, letterColors, ribbons } from "@/lib/jar";
 
 export interface JarStar {

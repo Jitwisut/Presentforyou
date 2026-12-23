@@ -9,6 +9,12 @@ export const colors = [
   "#4274cf",
   "#b72f68",
   "#fa8947",
+  "#2f9e6e",
+  "#c9d3e0",
+  "#a8683f",
+  "#ff6fa5",
+  "#7ee0e6",
+  "#5b3a72",
 ];
 export const colorNames = [
   "แดง",
@@ -21,6 +27,12 @@ export const colorNames = [
   "น้ำเงิน",
   "ราสป์เบอร์รี",
   "ส้ม",
+  "เขียวสน",
+  "เงิน",
+  "น้ำตาล",
+  "ชมพูสด",
+  "ฟ้าใส",
+  "ม่วงเข้ม",
 ];
 export const ornaments = [
   "ลูกแก้ว",
@@ -53,13 +65,66 @@ export const ornaments = [
   "เพนกวิน",
   "แมว",
   "ลูกสน",
+  // ของกิน
+  "เค้กขอนไม้",
+  "คัพเค้ก",
+  "โดนัท",
+  "แอปเปิล",
+  "อมยิ้ม",
+  "สตรอว์เบอร์รี",
+  "มาการอง",
+  "ไอศกรีม",
+  "เชอร์รี",
+  "ชานมไข่มุก",
+  // ของเล่น
+  "ทหารไม้",
+  "รถไฟ",
+  "ม้าโยก",
+  "กลอง",
+  "ลูกโป่ง",
+  "จรวด",
+  "หุ่นยนต์",
+  "โน้ตเพลง",
+  "ลูกแก้วหิมะ",
+  "เลื่อน",
+  // เพื่อนสัตว์
+  "หมาน้อย",
+  "จิ้งจอก",
+  "นกฮูก",
+  "แกะ",
+  "ช้างน้อย",
+  "ยูนิคอร์น",
+  "หมีขาว",
+  "นกน้อย",
+  "ผีเสื้อ",
+  "แพนด้า",
+  // ความฝัน
+  "นางฟ้า",
+  "มงกุฎ",
+  "แหวน",
+  "กุญแจ",
+  "กล้อง",
+  "เครื่องบิน",
+  "ก้อนเมฆ",
+  "สายรุ้ง",
+  "ดาวหาง",
+  "กุหลาบ",
 ];
+/** Ten ornaments to a shelf, in the order they were added. */
+export const shelves = ["คลาสสิก", "เทศกาล", "น่ารัก", "ของกิน", "ของเล่น", "สัตว์", "ความฝัน"];
 export const lights = [
   ["#ffdb73", "#fffadd"],
   ["#fb719e", "#ffe6fe"],
   ["#72eaff", "#ebfeff"],
   ["#ff687f", "#ffca58", "#8cf8ce", "#b2abff"],
+  ["#c79bff", "#f3e4ff"],
+  ["#7df0b0", "#eafff0"],
+  ["#ff5a5a", "#fff2df"],
+  ["#ffb3d1", "#ffe39e", "#a9e4ff", "#d3c4ff"],
 ];
+export const lightNames = ["ทองอุ่น", "ชมพู", "น้ำแข็ง", "หลากสี", "ม่วง", "เขียวมิ้นต์", "แดงขาว", "พาสเทล"];
+/** Makes of pine tree, for the big tree and the ones in the globe. */
+export const pines = ["สนฟู", "คุกกี้ดาว", "ปอมปอม", "ริบบิ้นเกลียว", "กระดาษจีบ"];
 export const limit = 36;
 export type Piece = { kind: number; color: number; x: number; y: number; size: number; turn: number };
 export function choice(n: unknown, count: number) {

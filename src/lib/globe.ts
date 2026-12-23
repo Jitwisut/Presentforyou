@@ -1,4 +1,4 @@
-import { choice, pieces, type Piece } from "./ornaments";
+import { choice, colors, lights, pieces, type Piece } from "./ornaments";
 export const globePlan = { name: "ลูกแก้วหิมะ 3D", price: 39, duration: "15 วัน" };
 export const skies = [
   { name: "คืนดาวเหนือ", sky: "#16345e", glow: "#619fc5", scarf: "#dc324e", pine: "#167367" },
@@ -34,11 +34,11 @@ export function normalizeGlobe(raw: Partial<GlobeDoc> | null): GlobeDoc {
     message: str(raw?.message, 400),
     decor: pieces(raw?.decor, true),
     layout: choice(raw?.layout, 3),
-    lights: choice(raw?.lights, 4),
+    lights: choice(raw?.lights, lights.length),
     friend: choice(raw?.friend, 3),
     snow: choice(raw?.snow, 3),
     stand: choice(raw?.stand, 4),
-    accent: choice(raw?.accent, 11),
+    accent: choice(raw?.accent, colors.length + 1),
     theme: skies.some((_, i) => i === raw?.theme) ? raw!.theme! : 0,
     photo:
       photo.startsWith("data:image/jpeg;base64,") ||

@@ -1,11 +1,16 @@
 "use client";
 import { useRef, useState } from "react";
 import { spots } from "@/lib/christmas";
-import { placePiece, colors, colorNames, ornaments, limit, fit, type Piece } from "@/lib/ornaments";
+import { placePiece, colors, colorNames, ornaments, shelves, limit, fit, type Piece } from "@/lib/ornaments";
 import { project } from "./orbit";
 import Charm from "./Charm";
 
-const defaults = [0, 3, 1, 2, 0, 1, 6, 8, 0, 9, 1, 4, 0, 2, 5, 5, 0, 3, 8, 1, 0, 8, 3, 5, 9, 9, 6, 7, 4, 9];
+/** The colour each ornament starts with. */
+const defaults = [
+  0, 3, 1, 2, 0, 1, 6, 8, 0, 9, 1, 4, 0, 2, 5, 5, 0, 3, 8, 1, 0, 8, 3, 5, 9, 9, 6, 7, 4, 9,
+  12, 3, 13, 0, 13, 0, 3, 3, 0, 5, 0, 7, 9, 0, 13, 0, 14, 4, 12, 0, 9, 9, 12, 6, 2, 6, 6, 0, 4, 6,
+  1, 1, 2, 1, 3, 0, 6, 6, 1, 0,
+];
 export function useDecor(items: Piece[], save: (items: Piece[]) => void, round: boolean) {
   const [selected, select] = useState(-1);
   const [history, setHistory] = useState<Piece[][]>([]);
@@ -158,29 +163,47 @@ export function Decals({ items, editor, angle = 0 }: { angle?: number; items: Pi
     </div>
   );
 }
+/** A second row of tabs for the parts of a long pane. */
+export function Parts<T extends string>({ label, items, value, change }: { label: string; items: Record<T, string>; value: T; change: (key: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="grid grid-cols-4 gap-1">
+      {(Object.entries(items) as [T, string][]).map(([key, name]) => (
+        <button type="button" key={key} className="chip min-h-11 !px-0 text-xs" aria-pressed={value === key} onClick={() => change(key)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** A swatch showing every colour of a light string. */
+export const stripes = (hues: string[]) => `linear-gradient(90deg, ${hues.map((hue, i) => `${hue} ${(i / hues.length) * 100}% ${((i + 1) / hues.length) * 100}%`).join(", ")})`;
 export function Choices({
   label,
   names,
+  swatches,
   value,
   change,
 }: {
   label: string;
   names: string[];
+  /** a CSS background for each choice, shown as a dot before its name */
+  swatches?: string[];
   value: number;
   change: (value: number) => void;
 }) {
   return (
     <div>
       <p className="mb-1 text-sm font-bold">{label}</p>
-      <div className="flex flex-wrap gap-1">
+      <div role="group" aria-label={label} className="flex flex-wrap gap-1">
         {names.map((name, i) => (
           <button
             type="button"
             key={name}
-            className="chip min-h-11 text-sm"
+            className="chip inline-flex min-h-11 items-center gap-1.5 !px-3 text-sm"
             aria-pressed={value === i}
             onClick={() => change(i)}
           >
+            {swatches && <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-black/15" style={{ background: swatches[i] }} />}
             {name}
           </button>
         ))}
@@ -297,11 +320,11 @@ export function Catalog({
   const [page, setPage] = useState(Math.floor((value ?? 0) / 10));
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-3 gap-1">
-        {["คลาสสิก", "เทศกาล", "ของน่ารัก"].map((title, i) => (
+      <div className="grid grid-cols-4 gap-1" role="group" aria-label="หมวดของตกแต่ง">
+        {shelves.map((title, i) => (
           <button
             type="button"
-            key={i}
+            key={title}
             aria-pressed={page === i}
             className="chip min-h-11 text-xs !px-1"
             onClick={() => setPage(i)}
@@ -310,7 +333,7 @@ export function Catalog({
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1">
+      <div className="grid grid-cols-5 gap-1">
         {ornaments.map(
           (name, i) =>
             i >= page * 10 &&
@@ -325,7 +348,7 @@ export function Catalog({
                 aria-pressed={value === i}
                 onClick={() => choose(i)}
               >
-                <svg viewBox="-26 -26 52 52" className="w-full max-w-11">
+                <svg viewBox="-26 -26 52 52" className="w-full max-w-12">
                   <Charm kind={i} color={colors[defaults[i]]} />
                 </svg>
               </button>
