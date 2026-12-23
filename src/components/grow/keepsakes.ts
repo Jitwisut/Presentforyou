@@ -23,7 +23,7 @@ export async function saveCard(plant: HTMLCanvasElement, doc: GrowDoc, name: str
   ctx.fillStyle = scene.ground ?? "#fff3df";
   ctx.fillRect(0, 780, 1080, 570);
   ctx.drawImage(plant, 120, 170, 840, 1050);
-  ctx.fillStyle = scene.fx === "stars" ? "#fff" : "#3b2f4a";
+  ctx.fillStyle = scene.dark ? "#fff" : "#3b2f4a";
   ctx.textAlign = "center";
   ctx.font = "bold 58px sans-serif";
   ctx.fillText(name, 540, 138, 940);

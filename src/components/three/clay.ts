@@ -2,7 +2,7 @@
 // stored on each vertex, so a whole set of props is a single draw and there is nothing to download or bake.
 import * as THREE from "three";
 
-export const MATTE = 0, SATIN = 0.6, GLOSS = 1, METAL = 2, LIT = 3, NEEDLES = 4;
+export const MATTE = 0, SATIN = 0.6, GLOSS = 1, METAL = 2, LIT = 3, NEEDLES = 4, CORK = 5, WOOD = 6;
 
 type V3 = [number, number, number];
 interface Part { g: THREE.BufferGeometry; color: string; finish: number; m: THREE.Matrix4 }
@@ -139,8 +139,9 @@ export const wire = (key: string, points: V3[], r: number, seg = 24, closed = fa
 
 const vertexShader = `
 attribute float finish;
-varying vec3 vN; varying vec3 vC; varying vec2 vUv; varying float vF;
+varying vec3 vN; varying vec3 vC; varying vec2 vUv; varying float vF; varying vec3 vP;
 void main() {
+  vP = position;
   vC = vec3(1.0);
   #ifdef USE_COLOR
     vC = color;
@@ -162,12 +163,25 @@ void main() {
 }`;
 // The lamps of the old scenes (a warm key, a cool rim and a sky) worked out by hand, plus a window for shiny things to reflect.
 const fragmentShader = `
-uniform vec3 tint; uniform vec3 sky; uniform vec3 ground; uniform vec3 rim;
-varying vec3 vN; varying vec3 vC; varying vec2 vUv; varying float vF;
+uniform vec3 tint; uniform vec3 sky; uniform vec3 ground; uniform vec3 rim; uniform float lamps;
+varying vec3 vN; varying vec3 vC; varying vec2 vUv; varying float vF; varying vec3 vP;
+float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float grain(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
 void main() {
   vec3 n = normalize(vN);
   vec3 base = vC * tint;
-  if (vF > 3.5) {
+  if (vF > 5.5) {
+    // long grain running along x, with darker year lines
+    float line = grain(vec3(vP.x * 2.2, vP.y * 26.0, vP.z * 26.0));
+    base *= 0.86 + 0.2 * line + 0.07 * grain(vP * vec3(9.0, 90.0, 90.0));
+  } else if (vF > 4.5) {
+    float crumb = grain(vP * 46.0), pit = smoothstep(0.66, 0.8, grain(vP * 92.0 + 7.0));
+    base *= (0.9 + 0.24 * crumb) * (1.0 - 0.3 * pit);
+  } else if (vF > 3.5) {
     float phase = (vUv.y * 9.0 - abs(vUv.x * 2.0 - 1.0) * 4.6) * 6.2832;
     float detail = 1.0 - smoothstep(0.9, 2.6, fwidth(phase));
     float needle = sin(phase) * detail;
@@ -186,14 +200,17 @@ void main() {
     float glow = pow(max(0.0, dot(r, vec3(-0.424, 0.707, 0.566))), 5.0);
     if (vF < 1.5) c += vec3(window * (vF - 0.5) * 1.24 + glow * 0.1) + rim * edge * 0.2;
     else if (vF < 2.5) c = base * (0.34 + 0.62 * smoothstep(-0.5, 0.75, r.y) + glow * 0.75 + rim * back * 0.5) + vec3(1.0, 0.95, 0.82) * window * 0.55;
-    else c = base * (0.92 + 0.16 * up);
+    else c = mix(base, vC, lamps) * (0.92 + 0.16 * up);
   }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
 
-/** `tint` colours the whole mesh; `sky` and `rim` let the time of day fall on everything. */
-export function clayMaterial(o: { tint?: string; sky?: string; ground?: string; rim?: string; side?: THREE.Side } = {}) {
+/** Bright, warm shade for things standing in front of a pastel page. */
+export const DAY = { sky: "#fff6ea", ground: "#cdb9d2", rim: "#fff1f6" };
+/** `tint` colours the whole mesh; `sky` and `rim` let the time of day fall on everything. `night` turns the light down but leaves lamps and flames bright. */
+export function clayMaterial(o: { tint?: string; sky?: string; ground?: string; rim?: string; side?: THREE.Side; night?: boolean } = {}) {
+  if (o.night) o = { tint: "#d3c9c9", sky: "#efe8ff", ground: "#938bb0", rim: "#c9c2ff", ...o };
   return new THREE.ShaderMaterial({
     vertexShader, fragmentShader, vertexColors: true, side: o.side ?? THREE.FrontSide,
     uniforms: {
@@ -201,6 +218,7 @@ export function clayMaterial(o: { tint?: string; sky?: string; ground?: string; 
       sky: { value: new THREE.Color(o.sky ?? "#fff1dc") },
       ground: { value: new THREE.Color(o.ground ?? "#8199c6") },
       rim: { value: new THREE.Color(o.rim ?? "#9aeaff") },
+      lamps: { value: o.night ? 1 : 0 },
     },
   });
 }

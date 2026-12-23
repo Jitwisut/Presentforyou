@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import Boundary from "../christmas/SceneBoundary";
 import Backdrop, { useResolvedScene } from "../Backdrop";
 import { pots, species } from "@/lib/grow";
-import { sceneBackground } from "@/lib/scenes";
+import { sceneBackground, scenes } from "@/lib/scenes";
 
 const Scene = dynamic(() => import("./PlantScene"), {
   ssr: false,
@@ -82,7 +82,7 @@ export default function Plant({ capture, species: sp, pot, stage, burst, scene =
       ) : (
         <div className="absolute inset-0 touch-pan-y">
           <Boundary lost={lost}>
-            <Scene capture={capture} species={sp} pot={pot} stage={stage} burst={burst} decor={decor} dim={resolved === 2} angle={angle} active={active} reduced={reduced} lost={lost} />
+            <Scene capture={capture} species={sp} pot={pot} stage={stage} burst={burst} decor={decor} dim={!!scenes[resolved]?.dark} angle={angle} active={active} reduced={reduced} lost={lost} />
           </Boundary>
         </div>
       )}

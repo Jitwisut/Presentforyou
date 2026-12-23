@@ -5,7 +5,9 @@ import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../Gift
 import { VoiceRecorder } from "../MediaFields";
 import PlanSection, { usePackage } from "../PlanSection";
 import Jar from "./Jar";
-import { SceneChips } from "../Backdrop";
+import JarLook from "./JarLook";
+import { preload } from "./LazyJar";
+import Tabs from "../Tabs";
 import Reveal from "./Reveal";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
@@ -14,11 +16,14 @@ import { resizeImage } from "@/lib/media";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { paidPackage, unlockedWord } from "@/lib/packages";
 import {
-  JAR_MAX, LABEL_MAX, PACKAGE_MS, TEXT_MAX, TIER_MS, TAG_MAX, glasses, letterColorNames, letterColors, letterReady, lids, moods, ribbons,
+  JAR_MAX, LABEL_MAX, PACKAGE_MS, TEXT_MAX, TIER_MS, foldNoun, letterColorNames, letterColors, letterReady, moods,
   newJar, newLetter, normalizeJar, untilText, type JarDoc, type Letter,
 } from "@/lib/jar";
 
 const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+/** Letters shown while an empty jar is being dressed, so every fold can be seen. */
+const SAMPLE = Array.from({ length: 5 }, (_, i) => ({ id: `sample${i}`, color: i, locked: false, opened: false }));
 
 export default function Builder({ editId }: { editId: string | null }) {
   const [doc, setDocState] = useState(newJar);
@@ -31,6 +36,9 @@ export default function Builder({ editId }: { editId: string | null }) {
   const [removed, setRemoved] = useState<{ letter: JarDoc["letters"][number]; index: number } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
+  const [pane, setPane] = useState<"look" | "letters">("letters");
+  useEffect(preload, []);
+  const dressing = pane === "look";
   const [step, setStep] = useState(0);
   const [busyPhoto, setBusyPhoto] = useState<string | null>(null);
   const [warning, setWarning] = useState("");
@@ -68,6 +76,7 @@ export default function Builder({ editId }: { editId: string | null }) {
     const tooFar = d.letters.find((l) => l.unlockAt && new Date(l.unlockAt).getTime() > end);
     if (tooFar) {
       setOpenId(tooFar.id);
+      setPane("letters");
       throw new Error(`จดหมาย "เปิดเมื่อ${tooFar.label}" ตั้งล็อกไกลเกินอายุลิงก์ (${windowText}) · เลือกแพ็กเกจที่นานขึ้นหรือตั้งเวลาให้เร็วขึ้นนะ`);
     }
     try {
@@ -115,12 +124,27 @@ export default function Builder({ editId }: { editId: string | null }) {
           {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : "แต่งฟรี · ส่งฟรีแบบ Starter (ลิงก์เปิดได้ 1 ชั่วโมง) หรืออัปเกรดให้ลิงก์อยู่นานขึ้น"}
         </p>
         <div className="grid items-start gap-5 md:grid-cols-2">
-          <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
-            <Jar stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag} scene={doc.scene} selected={openId} onPick={setOpenId} />
+          <div className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 max-w-[min(100%,36svh)]" : "max-w-[min(100%,44svh)]"}`}>
+            <Jar doc={doc} pinned={dressing} stars={stars.length || !dressing ? stars : SAMPLE} selected={dressing ? null : openId} onPick={(id) => {
+              if (!stars.length) return;
+              setOpenId(id);
+              setPane("letters");
+            }} />
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             <fieldset className="min-w-0 space-y-4" disabled={!!busy}>
               <legend className="mb-2 font-display text-xl font-bold">แต่งขวดโหล</legend>
+              <Tabs label="ส่วนที่แต่ง" items={{ letters: `จดหมาย ${letters.length}/${JAR_MAX}`, look: "หน้าตาขวด" }} value={pane} onChange={setPane} />
+              {pane === "look" ? (
+                <>
+                  <JarLook doc={doc} set={(p) => setDoc((d) => ({ ...d, ...p }))} />
+                  {!valid && (
+                    <button type="button" className="btn btn-ghost w-full" onClick={() => setPane("letters")}>
+                      {letters.length ? "กลับไปเขียนจดหมายให้ครบ" : "เขียนจดหมายใส่ขวด"}
+                    </button>
+                  )}
+                </>
+              ) : (<>
               <div className="flex gap-3">
                 {(["to", "from"] as const).map((k) => (
                   <label key={k} className="min-w-0 flex-1 font-bold">
@@ -133,44 +157,6 @@ export default function Builder({ editId }: { editId: string | null }) {
                 ข้อความหน้าขวด
                 <textarea className="field mt-1 block font-normal" rows={2} maxLength={300} value={doc.intro} onChange={(e) => setDoc((d) => ({ ...d, intro: e.target.value }))} />
               </label>
-              <div>
-                <p className="mb-1 font-bold">สีขวด</p>
-                <div className="flex flex-wrap gap-2">
-                  {glasses.map((g, i) => (
-                    <button key={g.name} type="button" className="chip inline-flex min-h-11 items-center gap-1 text-sm" aria-pressed={doc.glass === i} onClick={() => setDoc((d) => ({ ...d, glass: i }))}>
-                      <span className="size-4 rounded-full border border-ink" style={{ background: g.tint }} />
-                      {g.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="mb-1 font-bold">ฝาขวด</p>
-                <div className="flex flex-wrap gap-2">
-                  {lids.map((name, i) => (
-                    <button key={name} type="button" className="chip min-h-11 text-sm" aria-pressed={doc.lid === i} onClick={() => setDoc((d) => ({ ...d, lid: i }))}>
-                      {name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="mb-1 font-bold">ริบบิ้นที่คอขวด</p>
-                <div className="flex flex-wrap gap-2">
-                  {ribbons.map((r, i) => (
-                    <button key={r.name} type="button" className="chip inline-flex min-h-11 items-center gap-1 text-sm" aria-pressed={doc.ribbon === i} onClick={() => setDoc((d) => ({ ...d, ribbon: i }))}>
-                      {r.color && <span className="size-4 rounded-full border border-ink" style={{ background: r.color }} />}
-                      {r.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="block font-bold">
-                ป้ายชื่อติดขวด (ไม่บังคับ)
-                <input className="field mt-1 font-normal" maxLength={TAG_MAX} value={doc.tag} onChange={(e) => setDoc((d) => ({ ...d, tag: e.target.value }))} placeholder="เช่น ขวดแห่งกำลังใจ" />
-              </label>
-              <SceneChips value={doc.scene} onChange={(scene) => setDoc((d) => ({ ...d, scene }))} />
-
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-bold">จดหมายในขวด ({letters.length}/{JAR_MAX})</h3>
@@ -198,6 +184,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                       {expanded && (
                         <LetterEditor
                           letter={l}
+                          noun={foldNoun(doc.fold)}
                           windowMs={windowMs}
                           expiresAt={sent && gift?.expires_at ? new Date(gift.expires_at).getTime() : null}
                           uploading={busyPhoto === l.id}
@@ -230,8 +217,12 @@ export default function Builder({ editId }: { editId: string | null }) {
                   </button>
                 )}
               </div>
+              </>)}
 
-              <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => setPreview(true)}>
+              <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => {
+                setPreview(true);
+                window.scrollTo(0, 0);
+              }}>
                 ดูแบบที่ผู้รับจะเห็น
               </button>
               {!valid && letters.length > 0 && <p className="text-xs text-ink-soft">ทุกใบต้องมีชื่อ &ldquo;เปิดเมื่อ…&rdquo; และอย่างน้อยหนึ่งอย่าง (ข้อความ รูป หรือเสียง)</p>}
@@ -276,8 +267,9 @@ export default function Builder({ editId }: { editId: string | null }) {
   );
 }
 
-function LetterEditor({ letter: l, onChange, onPhoto, onRemove, uploading, windowMs, expiresAt, limited }: {
+function LetterEditor({ letter: l, noun, onChange, onPhoto, onRemove, uploading, windowMs, expiresAt, limited }: {
   letter: Letter;
+  noun: string;
   onChange: (p: Partial<Letter>) => void;
   onPhoto: (f: File) => void;
   onRemove: () => void;
@@ -305,7 +297,7 @@ function LetterEditor({ letter: l, onChange, onPhoto, onRemove, uploading, windo
         ))}
       </div>
       <div>
-        <p className="mb-1 text-sm font-bold">สีดาว</p>
+        <p className="mb-1 text-sm font-bold">สี{noun}</p>
         <div className="flex flex-wrap gap-2">
           {letterColors.map((c, i) => (
             <button
@@ -377,7 +369,7 @@ function LetterEditor({ letter: l, onChange, onPhoto, onRemove, uploading, windo
                 if (Number.isFinite(t)) onChange({ unlockAt: new Date(t).toISOString() });
               }}
             />
-            <p className="mt-1 text-xs text-ink-soft">ผู้รับเห็นดาวดวงนี้ล็อกไว้และนับถอยหลัง · ข้อความจะไม่ถูกส่งไปจนกว่าจะถึงเวลา</p>
+            <p className="mt-1 text-xs text-ink-soft">ผู้รับเห็น{noun}ชิ้นนี้ล็อกไว้และนับถอยหลัง · ข้อความจะไม่ถูกส่งไปจนกว่าจะถึงเวลา</p>
           </>
         )}
       </div>
