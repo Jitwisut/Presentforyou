@@ -14,6 +14,7 @@ import { preload as preloadDollScene } from "./doll/LazyScene";
 import { preload as preloadTreeScene } from "./christmas/LazyTree";
 import { preload as preloadGlobeScene } from "./globe/LazyGlobe";
 import { preload as preloadBoothScene } from "./booth/LazyBooth";
+import { preload as preloadBook } from "./ask/LazyAsk";
 import { lazyScene } from "./three/lazyScene";
 import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
@@ -41,7 +42,7 @@ const { Scene: GlobeReveal, preload: preloadGlobe } = lazyScene(() => import("./
 const { Scene: ChristmasReveal, preload: preloadTree } = lazyScene(() => import("./christmas/ChristmasReveal"), null);
 const CardReveal = dynamic(() => import("./card/CardReveal"), { ssr: false });
 const CountdownRoom = dynamic(() => import("./countdown/Room"), { ssr: false });
-const AskReveal = dynamic(() => import("./ask/AskReveal"), { ssr: false });
+const { Scene: AskReveal, preload: preloadAsk } = lazyScene(() => import("./ask/AskReveal"), null);
 
 /** The song that goes with an opened gift: a card carries its own (built-in or uploaded), the rest use media.music. */
 function giftSong(g: Opened | null) {
@@ -103,6 +104,9 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     } else if (type === "photobooth") {
       preloadBooth();
       preloadBoothScene();
+    } else if (type === "ask") {
+      preloadAsk();
+      preloadBook();
     }
   }, [type]);
 
