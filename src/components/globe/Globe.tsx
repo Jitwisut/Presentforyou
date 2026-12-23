@@ -1,24 +1,23 @@
 "use client";
 import Boundary from "../christmas/SceneBoundary";
-import SceneLoading from "@/components/three/SceneLoading";
 import { Decals, type Editor } from "../christmas/Decor";
 import Watermark from "../Watermark";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
 import { skies, type GlobeDoc } from "@/lib/globe";
+import { Scene } from "./LazyGlobe";
 import css from "./globe.module.css";
-const Scene = dynamic(() => import("./Scene"), {
-  ssr: false,
-  loading: () => <SceneLoading label="กำลังเป่าลูกแก้ว…" />,
-});
+
 export default function Globe({
   doc,
   onShake,
   editor,
+  pinned,
 }: {
   doc: GlobeDoc;
   editor?: Editor;
+  /** pinned above the choices on a phone: no room for the buttons under it */
+  pinned?: boolean;
   onShake?: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -144,21 +143,13 @@ export default function Globe({
           {pulse > 0 && <div aria-hidden="true" key={pulse} className={css.flurry} />}
         </div>
         <div
-          className={css.base}
-          style={{
-            background: [
-              undefined,
-              "linear-gradient(90deg,#511425,#dc5365,#811c37)",
-              "linear-gradient(90deg,#103c41,#419688,#14504b)",
-              "linear-gradient(90deg,#302345,#ac8aca,#4a3268)",
-            ][doc.stand],
-          }}
+          className={`${css.base} ${css[`stand${doc.stand}`]}`}
         >
           <span style={{ "--fit": Math.min(1, 15 / [...label].length) } as CSSProperties}>{label}</span>
         </div>
       </div>
       {!editor && (
-        <>
+        <div className={pinned ? "max-md:hidden" : undefined}>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             <button type="button" className={css.primary} onClick={shake}>
               โปรยหิมะ
@@ -186,7 +177,7 @@ export default function Globe({
                   ? "ลองเขย่ามือถือเบา ๆ"
                   : "ลากซ้ายขวาเพื่อหมุนดู"}
           </p>
-        </>
+        </div>
       )}
     </div>
   );

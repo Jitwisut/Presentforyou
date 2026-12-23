@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PaidOnlyNotice from "@/components/PaidOnlyNotice";
-import { Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
+import { Tray, Choices, Parts, Swatches, stripes, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
 import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
@@ -9,16 +9,31 @@ import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
 import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
-import { newGlobe, normalizeGlobe, skies, type GlobeDoc } from "@/lib/globe";
+import { newGlobe, normalizeGlobe, options, skies, type GlobeDoc, type Option } from "@/lib/globe";
+import { lights, lightNames } from "@/lib/ornaments";
+import { preload } from "./LazyGlobe";
+import Tabs from "../Tabs";
 import { paidPackage, unlockedWord } from "@/lib/packages";
 import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Globe from "./Globe";
 import Reveal from "./Reveal";
 
+const PANES = { scene: "จัดฉาก 3D", decor: "ของตกแต่ง", words: "รูป/ข้อความ" };
+const PARTS = { friend: "เพื่อน", scene: "ฉาก", snow: "หิมะและไฟ", stand: "ฐาน" };
+/** Where each choice lives, so no part is longer than a phone screen. */
+const FIELDS: Record<keyof typeof PARTS, [Option, string][]> = {
+  friend: [["friend", "เพื่อนในลูกแก้ว"], ["layout", "ตำแหน่งเพื่อน"], ["toy", "ของข้างตัว"]],
+  scene: [["place", "ฉากกลาง"], ["pine", "ทรงต้นสน"]],
+  snow: [["snow", "สิ่งที่โปรยลงมา"]],
+  stand: [["stand", "ฐานลูกแก้ว"]],
+};
 export default function Builder({ editId }: { editId: string | null }) {
   const [doc, setDoc] = useState(newGlobe);
-  const [decorating, toggle] = useState(false);
+  const [pane, setPane] = useState<keyof typeof PANES>("scene");
+  const decorating = pane === "decor", dressing = pane !== "words";
+  const [part, setPart] = useState<keyof typeof PARTS>("friend");
+  useEffect(preload, []);
   const editor = useDecor(doc.decor, (decor) => setDoc((d) => ({ ...d, decor })), true);
   const [preview, setPreview] = useState(false);
   const [step, setStep] = useState(0);
@@ -84,140 +99,101 @@ export default function Builder({ editId }: { editId: string | null }) {
         <PaidOnlyNotice unlocked={paid} what="ลูกแก้วหิมะ" />
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
           <div
-            className={`${studio.globe} ${decorating ? studio.editing : ""} mx-auto w-full md:sticky md:top-4 md:max-w-full ${decorating ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}
+            className={`${studio.globe} ${dressing ? studio.editing : ""} mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}
           >
-            <Globe doc={doc} editor={decorating && !busy && !loading ? editor : undefined} />
+            <Globe doc={doc} pinned={dressing} editor={decorating && !busy && !loading ? editor : undefined} />
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             <fieldset className="min-w-0 space-y-4" disabled={!!busy || loading}>
               <legend className="mb-2 font-display text-xl font-bold">แต่งโลกใบเล็ก</legend>
-              <div className="grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1">
-                {["จัดฉาก 3D", "ของตกแต่ง"].map((title, i) => (
-                  <button
-                    type="button"
-                    className="chip min-h-11 text-sm"
-                    key={title}
-                    aria-pressed={decorating === !!i}
-                    onClick={() => toggle(!!i)}
-                  >
-                    {title}
-                  </button>
-                ))}
-              </div>
+              <Tabs label="ส่วนที่แต่ง" items={PANES} value={pane} onChange={setPane} />
               {decorating ? (
                 <>
                   <Tray editor={editor} />
-                  <button className="btn btn-ghost w-full" onClick={() => toggle(false)}>
+                  <button className="btn btn-ghost w-full" onClick={() => setPane("scene")}>
                     แต่งเสร็จแล้ว
                   </button>
                 </>
+              ) : pane === "scene" ? (
+                <>
+                  <Parts label="ส่วนของลูกแก้ว" items={PARTS} value={part} change={setPart} />
+                  {part === "scene" && (
+                    <Choices label="ท้องฟ้า" names={skies.map((s) => s.name)} swatches={skies.map((s) => `linear-gradient(135deg, ${s.glow} 50%, ${s.sky} 50%)`)} value={doc.theme} change={(theme) => setDoc({ ...doc, theme })} />
+                  )}
+                  {FIELDS[part].map(([key, label]) => (
+                    <Choices key={key} label={label} names={options[key]} value={doc[key]} change={(value) => setDoc({ ...doc, [key]: value })} />
+                  ))}
+                  {part === "scene" && doc.photo && <p className="text-xs text-ink-soft">ตอนนี้รูปคู่อยู่แทนฉากกลาง เอารูปออกแล้วฉากกลางจะกลับมา</p>}
+                  {part === "friend" && (
+                    <div>
+                      <button type="button" className="min-h-11 text-sm font-bold" onClick={() => setDoc({ ...doc, accent: 0 })}>
+                        สีผ้าพันคอและของข้างตัว · คืนสีตามธีม
+                      </button>
+                      <Swatches value={doc.accent - 1} change={(i) => setDoc({ ...doc, accent: i + 1 })} />
+                    </div>
+                  )}
+                  {part === "snow" && <Choices label="ไฟประดับ" names={lightNames} swatches={lights.map(stripes)} value={doc.lights} change={(value) => setDoc({ ...doc, lights: value })} />}
+                </>
               ) : (
                 <>
-                  <div className="flex flex-wrap gap-2">
-                    {skies.map((s, i) => (
-                      <button
-                        className="chip inline-flex min-h-11 items-center gap-1 text-sm"
-                        key={s.name}
-                        aria-pressed={doc.theme === i}
-                        onClick={() => setDoc({ ...doc, theme: i })}
-                      >
-                        <span
-                          className="size-4 rounded-full border border-white"
-                          style={{ background: s.glow }}
-                        />
-                        {s.name}
+                  <div className="rounded-2xl bg-paper p-3">
+                    <p className="text-sm font-bold">ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ) · JPG หรือ PNG ไม่เกิน 15 MB</p>
+                    <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost mt-2 w-full cursor-pointer border-dashed">
+                      {loading ? "กำลังเตรียมรูป…" : doc.photo ? "เปลี่ยนรูป" : "เลือกรูป"}
+                      <input
+                        className="sr-only"
+                        disabled={loading}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = "";
+                          if (f) void photo(f);
+                        }}
+                      />
+                    </label>
+                    {doc.photo && (
+                      <button className="min-h-11 mt-2 text-sm underline" onClick={() => setDoc({ ...doc, photo: "" })}>
+                        เอารูปออก
                       </button>
+                    )}
+                    <p className="mt-2 text-xs text-ink-soft">
+                      กรอบรูปจะแสดงส่วนกลางภาพแบบจัตุรัส เมื่อเริ่มชำระเงินหรือบันทึก
+                      รูปจะอัปโหลดไปยังพื้นที่สาธารณะ ผู้ที่มี URL รูปเปิดดูได้
+                    </p>
+                    {warning && <p role="alert">{warning}</p>}
+                  </div>
+                  <div className="flex gap-3">
+                    {(["to", "from"] as const).map((k) => (
+                      <label key={k} className="min-w-0 flex-1 font-bold">
+                        {k === "to" ? "ถึง" : "จาก"}
+                        <input
+                          className="field mt-1"
+                          maxLength={60}
+                          value={doc[k]}
+                          onChange={(e) => setDoc({ ...doc, [k]: e.target.value })}
+                          placeholder="ไม่บังคับ"
+                        />
+                      </label>
                     ))}
                   </div>
-                  <Choices
-                    label="เพื่อนในลูกแก้ว"
-                    names={["มนุษย์หิมะ", "หมีน้ำผึ้ง", "กระต่ายหิมะ"]}
-                    value={doc.friend}
-                    change={(friend) => setDoc({ ...doc, friend })}
-                  />
-                  <div>
-                    <button className="min-h-11 text-sm font-bold" onClick={() => setDoc({ ...doc, accent: 0 })}>
-                      สีผ้าพันคอและกล่อง · คืนสีตามธีม
-                    </button>
-                    <Swatches value={doc.accent - 1} change={(i) => setDoc({ ...doc, accent: i + 1 })} />
-                  </div>
-                  <Choices
-                    label="ตำแหน่งเพื่อน"
-                    names={["ซ้าย", "ขวา", "ตรงกลาง"]}
-                    value={doc.layout}
-                    change={(layout) => setDoc({ ...doc, layout })}
-                  />{" "}
-                  <Choices
-                    label="ไฟประดับ"
-                    names={["ทองอุ่น", "ชมพู", "น้ำแข็ง", "หลากสี"]}
-                    value={doc.lights}
-                    change={(lights) => setDoc({ ...doc, lights })}
-                  />
-                  <Choices
-                    label="หิมะ"
-                    names={["พอดี", "บางเบา", "ฟูฟ่อง"]}
-                    value={doc.snow}
-                    change={(snow) => setDoc({ ...doc, snow })}
-                  />
-                  <Choices
-                    label="ฐานลูกแก้ว"
-                    names={["ไม้", "ทับทิม", "มรกต", "อเมทิสต์"]}
-                    value={doc.stand}
-                    change={(stand) => setDoc({ ...doc, stand })}
-                  />
-                </>
-              )}
-              <div className="rounded-2xl bg-paper p-3">
-                <p className="text-sm font-bold">ใส่รูปคู่ในลูกแก้ว (ไม่บังคับ) · JPG หรือ PNG ไม่เกิน 15 MB</p>
-                <label className="has-focus-visible:outline-2 has-focus-visible:outline-offset-2 btn btn-ghost mt-2 w-full cursor-pointer border-dashed">
-                  {loading ? "กำลังเตรียมรูป…" : doc.photo ? "เปลี่ยนรูป" : "เลือกรูป"}
-                  <input
-                    className="sr-only"
-                    disabled={loading}
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      if (f) void photo(f);
-                    }}
-                  />
-                </label>
-                {doc.photo && (
-                  <button className="min-h-11 mt-2 text-sm underline" onClick={() => setDoc({ ...doc, photo: "" })}>
-                    เอารูปออก
-                  </button>
-                )}
-                <p className="mt-2 text-xs text-ink-soft">
-                  กรอบรูปจะแสดงส่วนกลางภาพแบบจัตุรัส เมื่อเริ่มชำระเงินหรือบันทึก
-                  รูปจะอัปโหลดไปยังพื้นที่สาธารณะ ผู้ที่มี URL รูปเปิดดูได้
-                </p>
-                {warning && <p role="alert">{warning}</p>}
-              </div>
-              <div className="flex gap-3">
-                {(["to", "from"] as const).map((k) => (
-                  <label key={k} className="min-w-0 flex-1 font-bold">
-                    {k === "to" ? "ถึง" : "จาก"}
-                    <input
-                      className="field mt-1"
-                      maxLength={60}
-                      value={doc[k]}
-                      onChange={(e) => setDoc({ ...doc, [k]: e.target.value })}
-                      placeholder="ไม่บังคับ"
+                  <label className="block font-bold">
+                    ข้อความเมื่อหิมะโปรย
+                    <textarea
+                      className="field mt-1 block font-normal"
+                      rows={3}
+                      maxLength={400}
+                      value={doc.message}
+                      onChange={(e) => setDoc({ ...doc, message: e.target.value })}
                     />
                   </label>
-                ))}
-              </div>
-              <label className="block font-bold">
-                ข้อความเมื่อหิมะโปรย
-                <textarea
-                  className="field mt-1 block font-normal"
-                  rows={3}
-                  maxLength={400}
-                  value={doc.message}
-                  onChange={(e) => setDoc({ ...doc, message: e.target.value })}
-                />
-              </label>
+                </>
+              )}
+              {!doc.message.trim() && pane !== "words" && (
+                <button type="button" className="min-h-11 underline" onClick={() => setPane("words")}>
+                  เติมข้อความเมื่อหิมะโปรย
+                </button>
+              )}
               <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => setPreview(true)}>
                 ดูแบบที่ผู้รับจะเห็น
               </button>
@@ -257,7 +233,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                   onClick={() =>
                     startNew(() => {
                       editor.reset();
-                      toggle(false);
+                      setPane("scene");
                       setDoc(newGlobe());
                       setWhen("now");
                       setStep(0);
