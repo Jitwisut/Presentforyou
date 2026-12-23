@@ -5,6 +5,7 @@ import { FACE_ASPECT, OCCASIONS, cardSong, normalizeSignature, type CardDoc } fr
 import { preloadFace, preloadImages, renderFace } from "@/lib/cardRender";
 import { shareOrDownload } from "@/lib/media";
 import { fontFamily } from "@/lib/stripRender";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
 
 const CardScene = dynamic(() => import("./CardScene"), {
@@ -44,7 +45,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
   // On the real gift page GiftView owns the audio element; the builder preview plays its own.
   const song = close ? cardSong(doc.song) : null;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 py-5 text-center">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-20 text-center">
       {close && <button className="chip self-center" onClick={close}>กลับไปแต่งต่อ</button>}
       <h1 className="font-display break-words text-2xl font-bold">
         {occasion?.emoji} {doc.to ? `ถึง ${doc.to}` : "มีการ์ดมาถึงคุณ"}
@@ -94,6 +95,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
         {saving ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}
       </button>
       {slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {slug && <Link href="/card" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
     </main>
   );

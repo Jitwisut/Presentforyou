@@ -1,5 +1,6 @@
 "use client";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
 import styles from "./reveal.module.css";
 import type { StarPositions } from "./JarScene";
@@ -149,6 +150,7 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
           moment={{ kind: "letters", details: [`อ่านแล้ว ${read.size} จาก ${letters.length} ใบ`, ...letters.filter((l) => read.has(l.id) && l.label.trim()).slice(0, 2).map((l) => `⭐ เปิดเมื่อ${l.label.trim()}`)] }}
         />
       )}
+      {slug && read.size > 0 && <Link href="/jar" className="btn btn-primary w-full">ทำขวดโหลให้คนอื่นบ้าง</Link>}
     </main>
   );
 }

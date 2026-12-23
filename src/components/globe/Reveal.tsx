@@ -1,6 +1,7 @@
 "use client";
 import { useState, useCallback } from "react";
 import type { GlobeDoc } from "@/lib/globe";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
 import Globe from "./Globe";
 export default function Reveal({ doc, slug, close }: { doc: GlobeDoc; slug?: string; close?: () => void }) {
@@ -26,6 +27,7 @@ export default function Reveal({ doc, slug, close }: { doc: GlobeDoc; slug?: str
         )}
       </div>
       {open && slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {open && slug && <Link href="/snowglobe" className="btn btn-primary w-full">ทำลูกแก้วหิมะให้คนอื่นบ้าง</Link>}
     </main>
   );
 }

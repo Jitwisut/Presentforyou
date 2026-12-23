@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
 import { Leaves, NoteForm } from "./Leaves";
 import { saveCard, saveReminder } from "./keepsakes";
@@ -204,6 +205,8 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
       </div>
 
       {slug && bloomed && role === "recipient" && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {/* they come back every day: watering today comes first */}
+      {slug && role === "recipient" && (bloomed || mine) && <Link href="/grow" className="btn btn-primary w-full">ปลูกต้นไม้ให้คนอื่นบ้าง</Link>}
     </main>
   );
 }
