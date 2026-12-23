@@ -13,9 +13,11 @@ import {
   type CakeDoc, type CandleGift, type Piping, type SprinkleKind, type SprinkleSpray, type TipKind, type TopperKind,
 } from "@/lib/cake";
 import { bowGeometry, paperTexture } from "../bouquet/geometry";
-import { ClipCtx, Mat, PostFX, SoftShadow, StudioLights, canvasGl, useSceneQuality, type Clip } from "../three/look";
+import Air, { MOODS } from "../three/Air";
+import { ClipCtx, Mat, NO_SHADOW, PostFX, Precompile, SoftShadow, StudioLights, canvasGl, useSceneQuality, type Clip } from "../three/look";
 import CakeModel, { CutFaces } from "./CakeModel";
-import { TIP_SPACING, crossSectionTexture } from "./parts";
+import { TIP_SPACING } from "./cream";
+import { STAND_FOOT, crossSectionTexture } from "./parts";
 
 export type Tool =
   | { type: "orbit" }
@@ -62,7 +64,7 @@ interface Props {
 
 const maxReach = (shape: CakeDoc["shape"]) => Math.max(...outlineCache(shape).map(([x, z]) => Math.hypot(x, z)));
 
-function FitCamera({ doc, box, cut, above }: { doc: CakeDoc; box: boolean; cut: boolean; above: boolean }) {
+function FitCamera({ doc, box, cut, above, foot }: { doc: CakeDoc; box: boolean; cut: boolean; above: boolean; foot: number }) {
   const { camera, size, controls } = useThree();
   const tiers = tierLayout(doc);
   const tall = doc.candles.kind !== "none" || !!doc.cookie.text.trim();
@@ -74,12 +76,12 @@ function FitCamera({ doc, box, cut, above }: { doc: CakeDoc; box: boolean; cut: 
     const aspect = size.width / Math.max(1, size.height);
     const tan = Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2));
     // fit the cake (seen from ~30° above) both vertically and horizontally
-    const vFit = ((H * 0.85 + R) * 0.58) / tan;
+    const vFit = (((H + foot) * 0.85 + R) * 0.58) / tan;
     const hFit = (R * 1.28) / (tan * aspect);
     // the closed gift box is bigger than the cake and shares the frame with a title + button on top: back off more
     const d = above ? Math.max(near * 0.92, near / aspect) / tan : Math.min(14, (Math.max(vFit, hFit) + 0.25) * (box ? 1.24 : 1));
     // aim a little low so the cake sits above the overlaid controls
-    const target = new THREE.Vector3(0, above ? top : H * (box ? 0.58 : 0.3) - 0.12, 0);
+    const target = new THREE.Vector3(0, above ? top : H * (box ? 0.58 : 0.3) - 0.12 - foot * 0.45, 0);
     camera.position.copy(target.clone().add(new THREE.Vector3(0, above ? 1.7 : 0.6, 1).normalize().multiplyScalar(d)));
     camera.lookAt(target);
     const c = controls as unknown as OrbitImpl | null;
@@ -87,7 +89,7 @@ function FitCamera({ doc, box, cut, above }: { doc: CakeDoc; box: boolean; cut: 
       c.target.copy(target);
       c.update();
     }
-  }, [camera, size.width, size.height, H, R, top, near, controls, cut, box, above]);
+  }, [camera, size.width, size.height, H, R, top, near, controls, cut, box, above, foot]);
   return null;
 }
 
@@ -281,12 +283,12 @@ interface Draw {
   topperId?: string;
 }
 
-function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ active: boolean; angle: number }>; low: boolean }) {
+function Cake({ props, spin, low, foot }: { props: Props; spin: React.RefObject<{ active: boolean; angle: number }>; low: boolean; foot: number }) {
   const reduced = useReducedMotion();
   const { doc, tool = { type: "orbit" }, onCommit, onSelectTopper, autoRotate, box, cut = "none" } = props;
   const group = useRef<THREE.Group>(null);
   const { controls } = useThree();
-  const tiers = useMemo(() => tierLayout(doc), [doc]);
+  const tiers = useMemo(() => tierLayout({ size: doc.size, tiers: doc.tiers, height: doc.height }), [doc.size, doc.tiers, doc.height]);
   const draw = useRef<Draw | null>(null);
   const [draft, setDraft] = useState<{ piping?: Piping | null; spray?: SprinkleSpray | null }>({});
   const sprayTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -393,7 +395,9 @@ function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
         if (kind === "down") {
           if (doc.toppers.length >= LIMITS.toppers) return;
           const id = uid();
-          onCommit((x) => ({ ...x, toppers: [...x.toppers, { id, kind: tool.kind, color: tool.color, tier: ti, u: q(cu), v: q(cv), rot: q(Math.random() * Math.PI * 2), scale: 1 }] }), true);
+          // faces, slices and cookies have a front: turn it to the viewer, a little off so rows look hand-placed
+          const eye = group.current!.worldToLocal(e.camera.position.clone()).sub(p), rot = q((Math.PI * 4 - Math.atan2(eye.x, eye.z) + (Math.random() - 0.5) * 0.7) % (Math.PI * 2));
+          onCommit((x) => ({ ...x, toppers: [...x.toppers, { id, kind: tool.kind, color: tool.color, tier: ti, u: q(cu), v: q(cv), rot, scale: 1 }] }), true);
           onSelectTopper?.(id);
           draw.current = { kind: "topper", topperId: id };
         } else if (d?.kind === "topper" && d.topperId) {
@@ -457,6 +461,7 @@ function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
           melt={props.melt}
           blow={props.blow}
           showCandles={!box || box === "open" || box === "gone"}
+          foot={foot > 0}
           selectedTopper={props.selectedTopper}
           draftPiping={draft.piping}
           draftSprinkles={draft.spray}
@@ -467,7 +472,7 @@ function Cake({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
       {cut === "marked" && <CutMarker doc={doc} />}
       {box && box !== "gone" && <GiftBox doc={doc} stage={box} onTap={props.onBoxTap} />}
       {/* the plane must stay well wider than the footprint (box walls fall open flat) or its square edge shows */}
-      <SoftShadow y={-0.07} scale={(box && box !== "gone" ? (tiers[0].r + 0.4) * 5 : tiers[0].r * 4.4) + (cut !== "none" ? 1.2 : 0)} far={0.8} blur={4.5} opacity={0.6} low={low} />
+      <SoftShadow y={-0.07 - foot} scale={(box && box !== "gone" ? (tiers[0].r + 0.4) * 5 : tiers[0].r * 4.4) + (cut !== "none" ? 1.2 : 0)} far={0.8 + foot} blur={4.5} opacity={foot ? 0.4 : 0.6} low={low} />
     </group>
   );
 }
@@ -490,6 +495,10 @@ export default function CakeScene(props: Props) {
   }));
 
   const box = props.box && props.box !== "gone";
+  const { doc } = props, tiers = tierLayout(doc);
+  // the pedestal would poke through the gift box, and a cut slice needs the table
+  const foot = doc.boardStyle === "stand" && !box && (props.cut ?? "none") === "none" ? STAND_FOOT : 0;
+  const scene = props.transparent ? undefined : doc.scene, reduced = useReducedMotion();
   const { low, ref, dpr } = useSceneQuality();
   // post-processing would flatten the alpha channel, so the see-through "photo with the cake" canvas skips it
   const fx = !low && !props.transparent;
@@ -501,18 +510,23 @@ export default function CakeScene(props: Props) {
       flat
       camera={{ position: [0, 2.4, 4.6], fov: 36 }}
       gl={canvasGl({ fx, alpha: !!props.transparent })}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, camera, raycaster }) => {
+        camera.layers.enable(NO_SHADOW);
+        raycaster.layers.enable(NO_SHADOW);
         canvasRef.current = gl.domElement;
         gl.localClippingEnabled = true;
       }}
       style={{ touchAction: "none" }}
     >
-      {!props.transparent && <color attach="background" args={[props.doc.background]} />}
-      <StudioLights />
-      <Cake props={props} spin={spin} low={low} />
+      {!props.transparent && <color attach="background" args={[doc.background]} />}
+      <StudioLights mood={scene && MOODS[scene]} />
+      <Cake props={props} spin={spin} low={low} foot={foot} />
+      {scene && <Air behind scene={scene} background={doc.background} moving={!reduced && !props.tool} size={0.62 + tiers[0].r * 0.75} y={tiers.length * 0.3 - foot * 0.5} />}
       <OrbitControls makeDefault enablePan={false} enableRotate={!props.above} minDistance={2} maxDistance={14} minPolarAngle={0.2} maxPolarAngle={1.45} />
-      <FitCamera doc={props.doc} box={!!box} cut={props.cut === "served"} above={!!props.above} />
-      {fx && <PostFX />}
+      <FitCamera doc={doc} box={!!box} cut={props.cut === "served"} above={!!props.above} foot={foot} />
+      {/* small shapes sit close together: a short radius keeps the hearts of flowers from going grey */}
+      {fx && <PostFX aoRadius={0.14} aoIntensity={1.5} />}
+      <Precompile fx={fx} />
     </Canvas>
   );
 }

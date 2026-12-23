@@ -1,19 +1,20 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useState } from "react";
 import { FACE_ASPECT, OCCASIONS, cardSong, normalizeSignature, type CardDoc } from "@/lib/card";
-import { preloadFace, preloadImages, renderFace } from "@/lib/cardRender";
+import { trimFace } from "@/lib/cardCut";
+import { drawExtras, preloadFace, preloadImages, renderFace } from "@/lib/cardRender";
 import { shareOrDownload } from "@/lib/media";
 import { fontFamily } from "@/lib/stripRender";
+import { sceneOf, skyCss, skyStops } from "@/lib/skies";
 import { drawMark, loadMark } from "@/lib/watermark";
 import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
 import Watermark from "../Watermark";
+import { Scene as CardScene } from "./LazyCard";
 
-const CardScene = dynamic(() => import("./CardScene"), {
-  ssr: false,
-  loading: () => <p className="grid h-full place-items-center text-sm text-ink-soft">กำลังเตรียมการ์ด…</p>,
-});
+
+/** The site's own paper colour, behind cards that have none of their own. */
+const PAGE = "#FFF9F4";
 
 export interface Signed { name: string; message?: string; flower: Record<string, unknown> }
 
@@ -25,13 +26,26 @@ async function exportImage(doc: CardDoc) {
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#FFF9F4";
   ctx.fillRect(0, 0, c.width, c.height);
+  if (doc.background || doc.scene) {
+    const page = doc.background ?? PAGE, sky = ctx.createLinearGradient(0, 0, 0, c.height), stops = skyStops(sceneOf(doc), page);
+    stops.forEach(([at, color]) => sky.addColorStop(at, color));
+    ctx.fillStyle = stops.length ? sky : page;
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
   for (const [n, key] of (["cover", "left", "right"] as const).entries()) {
     await Promise.all([preloadFace(doc.faces[key]), preloadImages(doc.faces[key])]);
     const face = document.createElement("canvas");
     face.width = W;
     face.height = H;
-    renderFace(face.getContext("2d")!, W, doc.faces[key]);
-    ctx.drawImage(face, gap + n * (W + gap), gap);
+    const x = face.getContext("2d")!;
+    renderFace(x, W, doc.faces[key]);
+    await drawExtras(x, doc, key, W);
+    trimFace(x, W, doc.cut, key === "left");
+    // a pop-up stands across both pages, so they are shown joined at the fold
+    const joined = doc.pop && n ? (n === 1 ? gap / 2 : -gap / 2) : 0;
+    if (doc.cut) { ctx.shadowColor = "rgba(59,47,74,0.25)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; }
+    ctx.drawImage(face, gap + n * (W + gap) + joined, gap);
+    ctx.shadowColor = "transparent";
   }
   await loadMark();
   drawMark(ctx, c.width / 2, c.height - foot / 2, 300);
@@ -48,10 +62,12 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
   const signed = signatures.filter((s) => s.flower?.kind === "sign");
   // On the real gift page GiftView owns the audio element; the builder preview plays its own.
   const song = close ? cardSong(doc.song) : null;
+  const page = doc.background ?? PAGE, dressed = !!(doc.background || doc.scene), dark = sceneOf(doc).dark;
   return (
+    <div style={dressed ? { backgroundColor: page, backgroundImage: skyCss(doc.scene, page), backgroundSize: "100% 100dvh", backgroundRepeat: "no-repeat" } : undefined}>
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-20 text-center">
       {close && <button className="chip self-center" onClick={close}>กลับไปแต่งต่อ</button>}
-      <h1 className="font-display break-words text-2xl font-bold">
+      <h1 className={`font-display break-words text-2xl font-bold ${dark ? "text-white [text-shadow:0_1px_6px_rgba(20,16,46,.6)]" : ""}`}>
         {occasion?.emoji} {doc.to ? `ถึง ${doc.to}` : "มีการ์ดมาถึงคุณ"}
       </h1>
       <div className="relative">
@@ -105,5 +121,6 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
       {slug && <Link href="/card" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
     </main>
+    </div>
   );
 }

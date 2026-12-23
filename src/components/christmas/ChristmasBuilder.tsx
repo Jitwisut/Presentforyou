@@ -1,22 +1,37 @@
 "use client";
-import { useRef, useState } from "react";
-import { Catalog, Tray, Choices, Swatches, useDecor } from "../christmas/Decor";
+import { useEffect, useRef, useState } from "react";
+import { Catalog, Tray, Choices, Parts, Swatches, stripes, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
 import Header from "../Header";
 import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
-import { newTree, normalizeTree, ornaments, themes, type TreeDoc } from "@/lib/christmas";
+import { newTree, normalizeTree, options, ornaments, themes, toppers, type Option, type TreeDoc } from "@/lib/christmas";
 import ChristmasReveal from "./ChristmasReveal";
 import Tree from "./Tree";
+import { preload } from "./LazyTree";
+import Tabs from "../Tabs";
+import { lights, lightNames } from "@/lib/ornaments";
 
+const PANES = { wishes: "คำอวยพร", tree: "ต้นไม้", decor: "ของตกแต่ง" };
+const PARTS = { tree: "ต้นและไฟ", hang: "ของประดับ", ground: "ใต้ต้น", scene: "ฉาก" };
+/** Where each choice lives, so no part is longer than a phone screen. */
+const FIELDS: Record<keyof typeof PARTS, [Option, string][]> = {
+  tree: [["style", "ทรงต้น"], ["frost", "หิมะบนกิ่ง"]],
+  hang: [["garland", "สายประดับ"], ["balls", "ลูกประดับรอบต้น"]],
+  ground: [["pot", "กระถาง"], ["floor", "ใต้ต้นไม้"]],
+  scene: [["view", "ฉากหลัง"], ["weather", "บรรยากาศ"]],
+};
 export default function ChristmasBuilder({ editId }: { editId: string | null }) {
   const [doc, setDoc] = useState(newTree);
   const [step, setStep] = useState(0);
   const wishField = useRef<HTMLTextAreaElement>(null);
   const [active, select] = useState(0);
-  const [decorating, toggle] = useState(false);
+  const [pane, setPane] = useState<keyof typeof PANES>("wishes");
+  const [part, setPart] = useState<keyof typeof PARTS>("tree");
+  const decorating = pane === "decor";
+  useEffect(preload, []);
   const editor = useDecor(doc.decor, (decor) => setDoc((d) => ({ ...d, decor })), false);
   const [preview, setPreview] = useState(false);
   const { ready, loadError, gift, setGift, save, startNew } = useGiftDraft<TreeDoc>({
@@ -54,17 +69,19 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
           ซ่อนคำอวยพรไว้ 6 ชิ้น เมื่ออ่านครบ ไฟจะสว่างพร้อมข้อความพิเศษ
         </p>
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
-          <div className={decorating ? "sticky top-1 z-10 md:top-5" : "md:sticky md:top-5"}>
+          <div className={step === 0 && pane !== "wishes" ? "sticky top-1 z-10 md:top-5" : "md:sticky md:top-5"}>
             <Tree
               className={`${studio.pine} mx-auto w-full max-w-[min(100%,40svh)] md:max-w-full`}
               doc={doc}
+              pinned={step === 0 && pane !== "wishes"}
               editor={decorating && !busy ? editor : undefined}
-              active={step === 0 && !decorating ? active : -1}
+              active={step === 0 && pane === "wishes" ? active : -1}
               onPick={
                 busy || decorating
                   ? undefined
                   : (i) => {
                       select(i);
+                      setPane("wishes");
                       setStep(0);
                     }
               }
@@ -73,25 +90,29 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
           <fieldset disabled={!!busy} className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             {step === 0 ? (
               <>
-                <div className="grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1">
-                  {["คำอวยพร", "ของตกแต่ง"].map((title, i) => (
-                    <button
-                      type="button"
-                      className="chip min-h-11 text-sm"
-                      key={title}
-                      aria-pressed={decorating === !!i}
-                      onClick={() => toggle(!!i)}
-                    >
-                      {title}
-                    </button>
-                  ))}
-                </div>
+                <Tabs label="ส่วนที่แต่ง" items={PANES} value={pane} onChange={setPane} />
                 {decorating ? (
                   <>
                     <Tray editor={editor} />
-                    <button className="btn btn-ghost w-full" onClick={() => toggle(false)}>
+                    <button className="btn btn-ghost w-full" onClick={() => setPane("wishes")}>
                       แต่งเสร็จแล้ว
                     </button>
+                  </>
+                ) : pane === "tree" ? (
+                  <>
+                    <Parts label="ส่วนของต้นไม้" items={PARTS} value={part} change={setPart} />
+                    {part === "scene" && (
+                      <Choices label="สีของต้นและท้องฟ้า" names={themes.map((t) => t.name)} swatches={themes.map((t) => `linear-gradient(135deg, ${t.tree} 50%, ${t.sky} 50%)`)} value={doc.theme} change={(theme) => setDoc({ ...doc, theme })} />
+                    )}
+                    {part === "hang" && (
+                      <Choices label="ยอดต้นไม้" names={toppers.map((t) => t.name)} value={doc.topper} change={(topper) => setDoc({ ...doc, topper })} />
+                    )}
+                    {FIELDS[part].map(([key, label]) => (
+                      <Choices key={key} label={label} names={options[key]} value={doc[key]} change={(value) => setDoc({ ...doc, [key]: value })} />
+                    ))}
+                    {part === "tree" && (
+                      <Choices label="ไฟประดับ" names={lightNames} swatches={lights.map(stripes)} value={doc.lights} change={(value) => setDoc({ ...doc, lights: value })} />
+                    )}
                   </>
                 ) : (
                   <>
@@ -117,44 +138,13 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                     <p className="font-bold text-sm">รูปทรงคำอวยพร · {ornaments[wish.kind]}</p>
                     <Catalog key={active} value={wish.kind} choose={(kind) => change({ kind })} />
                     <Swatches value={wish.color} change={(color) => change({ color })} />
-                    <Choices
-                      label="ยอดต้นไม้"
-                      names={["ดาวทอง", "โบแดง", "หัวใจ", "เกล็ดหิมะ"]}
-                      value={doc.topper}
-                      change={(topper) => setDoc({ ...doc, topper })}
-                    />
-                    <Choices
-                      label="หิมะบนกิ่ง"
-                      names={["โรยบาง ๆ", "หิมะหนา", "สนสด"]}
-                      value={doc.frost}
-                      change={(frost) => setDoc({ ...doc, frost })}
-                    />{" "}
-                    <Choices
-                      label="ไฟประดับ"
-                      names={["ทองอุ่น", "ชมพู", "น้ำแข็ง", "หลากสี"]}
-                      value={doc.lights}
-                      change={(lights) => setDoc({ ...doc, lights })}
-                    />{" "}
-                    <h3 className="border-t border-dashed pt-3 font-bold">เลือกบรรยากาศ</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {themes.map(({ name }, theme) => (
-                        <button
-                          key={name}
-                          className="chip text-sm"
-                          aria-pressed={doc.theme === theme}
-                          onClick={() => setDoc({ ...doc, theme })}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
                   </>
                 )}
                 {missing >= 0 && (
                   <button
                     className="underline"
                     onClick={() => {
-                      toggle(false);
+                      setPane("wishes");
                       select(missing);
                       requestAnimationFrame(() => wishField.current?.focus());
                     }}
@@ -166,7 +156,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                   className="btn btn-primary w-full"
                   disabled={missing >= 0}
                   onClick={() => {
-                    toggle(false);
+                    setPane("wishes");
                     setStep(1);
                   }}
                 >
@@ -240,7 +230,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                       onClick={() =>
                         startNew(() => {
                           editor.reset();
-                          toggle(false);
+                          setPane("wishes");
                           setDoc(newTree());
                           select(0);
                           setStep(0);

@@ -1,4 +1,5 @@
 "use client";
+import { portrait } from "./portrait";
 import { ensureUser, supabase } from "./supabase";
 
 /**
@@ -73,7 +74,10 @@ async function grabFrame(scene: HTMLCanvasElement): Promise<HTMLCanvasElement | 
 
 /** Fit the scene inside a 20:13 frame on its type's pastel backdrop, as a JPEG. */
 export async function composeCover(source: HTMLCanvasElement, type: string): Promise<Blob | null> {
-  const scene = await grabFrame(source);
+  portrait.on = true;
+  const scene = await grabFrame(source).finally(() => {
+    portrait.on = false;
+  });
   if (!scene) return null;
   const out = document.createElement("canvas");
   out.width = COVER_W;
@@ -89,8 +93,8 @@ export async function composeCover(source: HTMLCanvasElement, type: string): Pro
   const h = scene.height * scale;
   const opaque = corner && corner[3] > 250;
   ctx.fillStyle = opaque ? rgb(corner) : (BACKDROP[type] ?? "#fff9f4");
-  if (opaque && type === "bouquet") {
-    // bouquet scenes have a sky that fades downwards (see bouquet/Air): read it off the left edge
+  if (opaque && ["bouquet", "cake", "crochet"].includes(type)) {
+    // these scenes have a sky that fades downwards (see three/Air): read it off the left edge
     const sky = ctx.createLinearGradient(0, (COVER_H - h) / 2, 0, (COVER_H + h) / 2);
     for (let i = 0; i <= 50; i++) {
       const row = scene.getContext("2d")!.getImageData(0, Math.round((scene.height - 1) * (i / 50)), 24, 1).data;

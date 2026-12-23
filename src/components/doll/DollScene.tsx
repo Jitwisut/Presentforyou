@@ -5,13 +5,17 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, Sparkles } from "@react-three/drei";
-import { useContext, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { createContext, useContext, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
-import { heartPoints } from "../cake/parts";
+import { heartPoints } from "../three/shapes";
+import { portrait } from "@/lib/portrait";
 import { ANIMAL_BY_ID, withAnimal, miniDoc, type DollDoc, type DollFriend } from "@/lib/doll";
-import { ClipCtx, PostFX, SoftShadow, StudioLights, canvasGl, noRaycast, useSceneQuality, type Clip } from "../three/look";
-import { buildDoll, disposeBuild, stitchTextures, type DollBuild, type Geos, type MatKind } from "./parts";
+import Air, { MOODS } from "../three/Air";
+import { PostFX, Precompile, SoftShadow, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
+import type { Geos } from "./kit";
+import { buildDoll, disposeBuild, type DollBuild } from "./parts";
+import { dollMaterials, woundTexture, type DollMaterials } from "./yarn";
 
 export interface DollSceneHandle {
   snapshot: () => Promise<Blob | null>;
@@ -40,41 +44,14 @@ interface Props {
 
 /* ------------------------------------------------------------------ materials */
 
-function DollMat({ kind }: { kind: MatKind }) {
-  const clip = useContext(ClipCtx);
-  const tex = useMemo(() => stitchTextures(), []);
-  const common = {
-    vertexColors: true,
-    clippingPlanes: clip?.planes ?? null,
-    clipIntersection: clip?.intersection ?? false,
-  };
-  switch (kind) {
-    case "yarn":
-      // double sided: while it is being knitted you look into the open (hollow) top, like real amigurumi
-      return <meshPhysicalMaterial {...common} map={tex.map} normalMap={tex.normal} normalScale={[0.88, 0.88]} roughness={0.92} sheen={0.56} sheenRoughness={0.72} sheenColor="#ffffff" side={THREE.DoubleSide} />;
-    case "felt":
-      return <meshPhysicalMaterial {...common} roughness={0.95} sheen={0.5} sheenRoughness={0.9} sheenColor="#ffffff" />;
-    case "gloss":
-      return <meshPhysicalMaterial {...common} roughness={0.19} clearcoat={0.92} clearcoatRoughness={0.09} />;
-    case "metal":
-      return <meshPhysicalMaterial {...common} metalness={0.85} roughness={0.28} clearcoat={0.4} clearcoatRoughness={0.2} />;
-    case "satin":
-      return <meshPhysicalMaterial {...common} roughness={0.38} sheen={0.8} sheenRoughness={0.3} sheenColor="#ffffff" side={THREE.DoubleSide} />;
-    case "plastic":
-      return <meshPhysicalMaterial {...common} roughness={0.3} clearcoat={0.5} clearcoatRoughness={0.2} />;
-    case "clear":
-      return <meshPhysicalMaterial {...common} transparent opacity={0.32} roughness={0.05} clearcoat={1} depthWrite={false} side={THREE.DoubleSide} />;
-  }
-}
+const Materials = createContext<DollMaterials | null>(null);
 
 function GeoMeshes({ geos, onDown }: { geos: Geos; onDown?: boolean }) {
+  const mats = useContext(Materials)!;
   return (
     <>
-      {(Object.keys(geos) as MatKind[]).map((k) => (
-        <mesh key={k} geometry={geos[k]} raycast={onDown ? undefined : noRaycast} renderOrder={k === "clear" ? 2 : 0}>
-          <DollMat kind={k} />
-        </mesh>
-      ))}
+      {geos.solid && <mesh geometry={geos.solid} material={mats.solid} raycast={onDown ? undefined : noRaycast} />}
+      {geos.clear && <mesh geometry={geos.clear} material={mats.clear} raycast={noRaycast} renderOrder={2} />}
     </>
   );
 }
@@ -159,7 +136,7 @@ function friendSpots(n: number, R: number, tight: boolean) {
   return out;
 }
 
-function Mini({ f, spot, shown, delay, onTap }: { f: DollFriend; spot: { x: number; z: number; ry: number }; shown: boolean; delay: number; onTap?: () => void }) {
+function Mini({ f, spot, floor, shown, delay, onTap }: { f: DollFriend; spot: { x: number; z: number; ry: number }; floor: number; shown: boolean; delay: number; onTap?: () => void }) {
   const b = useMemo(() => miniBuild(f), [f]);
   const g = useRef<THREE.Group>(null);
   const st = useRef({ s: 0, v: 0, t: 0, hop: 0 });
@@ -178,7 +155,7 @@ function Mini({ f, spot, shown, delay, onTap }: { f: DollFriend; spot: { x: numb
     o.position.y = Math.sin(S.hop * Math.PI) * 0.25 + Math.max(0, Math.sin(state.clock.elapsedTime * 2 + delay * 9)) * 0.015;
   });
   return (
-    <group position={[spot.x, 0, spot.z]} rotation={[0, spot.ry, 0]}>
+    <group position={[spot.x, floor, spot.z]} rotation={[0, spot.ry, 0]}>
       <group
         ref={g}
         onClick={(e: ThreeEvent<MouseEvent>) => {
@@ -195,8 +172,7 @@ function Mini({ f, spot, shown, delay, onTap }: { f: DollFriend; spot: { x: numb
 }
 
 /** Yarn ball + crochet hook + the strand between them, while the doll is being knitted. */
-function Knitting({ build, knit, color, tight }: { build: DollBuild; knit: React.RefObject<number>; color: string; tight: boolean }) {
-  const tex = useMemo(() => stitchTextures(), []);
+function Knitting({ build, knit, color, tight, floor }: { floor: number; build: DollBuild; knit: React.RefObject<number>; color: string; tight: boolean }) {
   const ball = useRef<THREE.Mesh>(null);
   const hook = useRef<THREE.Group>(null);
   const strand = useRef<THREE.Mesh>(null);
@@ -211,7 +187,7 @@ function Knitting({ build, knit, color, tight }: { build: DollBuild; knit: React
     if (ball.current) {
       ball.current.visible = !done;
       ball.current.scale.setScalar(r);
-      ball.current.position.set(ballAt.x, r, ballAt.z);
+      ball.current.position.set(ballAt.x, floor + r, ballAt.z);
       ball.current.rotation.y = state.clock.elapsedTime * 1.5;
       ball.current.rotation.x = state.clock.elapsedTime * 0.7;
     }
@@ -230,7 +206,7 @@ function Knitting({ build, knit, color, tight }: { build: DollBuild; knit: React
     if (strand.current) {
       strand.current.visible = !done && p > 0;
       if (!done && p > 0) {
-        const from = new THREE.Vector3(ballAt.x, r * 2 - 0.02, ballAt.z);
+        const from = new THREE.Vector3(ballAt.x, floor + r * 2 - 0.02, ballAt.z);
         const mid = from.clone().lerp(work, 0.5).add(new THREE.Vector3(0, 0.15, 0));
         const g = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, work), 20, 0.008, 4, false);
         strand.current.geometry.dispose();
@@ -242,7 +218,7 @@ function Knitting({ build, knit, color, tight }: { build: DollBuild; knit: React
     <>
       <mesh ref={ball} raycast={noRaycast}>
         <sphereGeometry args={[1, 32, 24]} />
-        <meshPhysicalMaterial color={color} map={tex.wound} roughness={0.9} sheen={0.7} sheenRoughness={0.8} sheenColor="#ffffff" />
+        <meshPhysicalMaterial color={color} map={woundTexture()} roughness={0.9} sheen={0.7} sheenRoughness={0.8} sheenColor="#ffffff" />
       </mesh>
       <group ref={hook}>
         <mesh position={[0, 0, -0.2]} rotation={[Math.PI / 2, 0, 0]} raycast={noRaycast}>
@@ -268,7 +244,9 @@ function Knitting({ build, knit, color, tight }: { build: DollBuild; knit: React
  * Frames the doll (and the friends, once they are shown). A new size or doll snaps the camera;
  * a change in width alone (friends hopping in) eases the camera back along its current direction.
  */
-function FitCamera({ height, width }: { height: number; width: number }) {
+/** `drop`: how much room a base needs below the doll's feet */
+function FitCamera({ height: tall, width, drop }: { height: number; width: number; drop: number }) {
+  const height = tall + drop;
   const { camera, size, controls } = useThree();
   const goal = useRef<{ d: number; y: number } | null>(null);
   const framed = useRef("");
@@ -279,8 +257,8 @@ function FitCamera({ height, width }: { height: number; width: number }) {
     const hFit = (width * 0.62) / (tan * aspect);
     const d = Math.min(16, Math.max(vFit, hFit) + 0.6);
     // on a tall screen the width decides the distance: aim a bit higher so the doll sits lower, under the title
-    const y = height * 0.46 + Math.max(0, hFit - vFit) * tan * 0.22;
-    const key = `${size.width}x${size.height}:${height}`;
+    const y = height * 0.46 - drop + Math.max(0, hFit - vFit) * tan * 0.22;
+    const key = `${size.width}x${size.height}:${height}:${drop}`;
     if (framed.current === key) {
       goal.current = { d, y };
       return;
@@ -295,7 +273,7 @@ function FitCamera({ height, width }: { height: number; width: number }) {
       c.target.copy(target);
       c.update();
     }
-  }, [camera, size.width, size.height, height, width, controls]);
+  }, [camera, size.width, size.height, height, width, drop, controls]);
   useFrame((_, dt) => {
     const c = controls as unknown as OrbitImpl | null;
     const g = goal.current;
@@ -351,23 +329,27 @@ function Figure({ build, doc, shown, side, finished }: {
 }) {
   const eyes = useRef<THREE.Group>(null), ears = useRef<THREE.Group>(null);
   const sway = useRef<THREE.Group>(null);
-  const moving = useRef<THREE.Group>(null);
+  const moving = useRef<THREE.Group>(null), arm = useRef<THREE.Group>(null);
   const { rig } = build;
   const eyeY = rig.head.c.y + (doc.animal === "frog" ? .24 : rig.head.r.y * rig.shape.eyes.th);
   const nap = doc.pose === "nap";
   const special = !!ANIMAL_BY_ID[doc.animal].feature;
   const pivot = doc.animal === "elephant" ? rig.head.c.y :
     ["whale", "capybara"].includes(doc.animal) ? rig.head.c.y + rig.head.r.y : .29;
-  const lift = doc.pose === "stand" && rig.shape.feet === "leg" && !["whale","seal","octopus"].includes(doc.animal) ? rig.legL + rig.legR - .1 : 0;
+  const lift = rig.standing && rig.shape.feet === "leg" && !["whale","seal","octopus"].includes(doc.animal) ? rig.legL + rig.legR - .1 : 0;
+  const reduced = useReducedMotion();
   useFrame(({ clock }) => {
+    if (reduced) return;
     const t = clock.elapsedTime + side * .7;
-    const blink = Math.max(0, 1 - Math.abs(t % 3.9 - 2.4) / .115);
+    const blink = portrait.on ? 0 : Math.max(0, 1 - Math.abs(t % 3.9 - 2.4) / .115);
     if (eyes.current && !nap && doc.face.eyes !== "sleepy") eyes.current.scale.y = 1 - .94 * blink;
     if (ears.current) ears.current.rotation.z = Math.sin(t * 5) * (.025 + .065 * blink);
     if (moving.current && !nap) {
       moving.current.rotation.z = Math.sin(t * 2.75) * (doc.animal === "elephant" ? .22 : .096);
       if (doc.animal === "whale") moving.current.scale.y = .83 + .23 * Math.sin(t * 3);
     }
+    // three waves, then a rest
+    if (arm.current) arm.current.rotation.z = Math.sin(t * 7) * 0.24 * THREE.MathUtils.smoothstep(Math.sin(t * 1.3), -0.2, 0.3);
     if (sway.current && special && finished && !nap) {
       sway.current.rotation.z = Math.sin(t * 1.9) * .037;
       sway.current.position.y = Math.pow(Math.max(0, Math.sin(t * 2.1)), 6) * .055;
@@ -381,10 +363,11 @@ function Figure({ build, doc, shown, side, finished }: {
           <group ref={moving} position-y={pivot}><group position-y={-pivot}><GeoMeshes geos={build.moving} /></group></group>
           <group ref={eyes} position-y={eyeY}><group position-y={-eyeY}><GeoMeshes geos={build.eyelids} /></group></group>
           <group ref={ears} position-y={rig.head.c.y}><group position-y={-rig.head.c.y}><GeoMeshes geos={build.earParts} /></group></group>
+          {build.waver && <group position={build.waver.at}><group ref={arm}><group position={build.waver.at.clone().negate()}><GeoMeshes geos={build.waver.geos} onDown /></group></group></group>}
           {build.extras.map((x, i) => <Extra key={x.key} geos={x.geos} at={x.at} shown={i < shown} delay={0} />)}
         </group>
       </group>
-      {special && finished && <Sparkles position={[0, .96, 0]} count={14} size={3.2} speed={.65} scale={[1.94, 1.9, 1.3]} color="#FFAF40" />}
+      {special && finished && <Sparkles position={[0, .96, 0]} count={14} size={3.2} speed={reduced ? 0 : .65} scale={[1.94, 1.9, 1.3]} color="#FFAF40" />}
       {finished && doc.name && <ClothTag name={doc.name} />}
     </group>
   );
@@ -413,7 +396,7 @@ function SqueezeHearts({ start, special }: { start: React.RefObject<number>; spe
 function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ active: boolean; angle: number }>; low: boolean }) {
   const { doc } = props;
   // only what changes the 3D doll (not the card, media or background) triggers a rebuild
-  const shapeKey = JSON.stringify({ ...doc, name: "", partnerName: "", partner: null, card: 0, media: 0, floating: 0, background: 0 });
+  const shapeKey = JSON.stringify({ ...doc, name: "", partnerName: "", partner: null, card: 0, media: 0, floating: 0, background: 0, scene: 0 });
   const paired = !!doc.partner;
   const build = useMemo(() => buildDoll(JSON.parse(shapeKey) as DollDoc, false, paired ? -1 : 0), [shapeKey, paired]);
   useEffect(() => () => disposeBuild(build), [build]);
@@ -427,8 +410,9 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
   const squash = useRef<THREE.Group>(null);
   const sq = useRef({ s: 0, v: 0 });
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), 10), []);
-  const clip: Clip = useMemo(() => ({ planes: [plane], intersection: false }), [plane]);
   const knitting = !!props.knit;
+  const mats = useMemo(() => dollMaterials(knitting ? { planes: [plane], intersection: false } : null), [knitting, plane]);
+  const friendMats = useMemo(() => (knitting ? dollMaterials(null) : mats), [knitting, mats]);
   const shown = props.extrasShown ?? Infinity;
   const friends = props.friends ?? [];
   const tight = useThree((st) => st.size.width < st.size.height * 0.9);
@@ -437,7 +421,7 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
 
   const reduced = useReducedMotion();
   const nap = doc.pose === "nap";
-  const height = nap ? 1.66 : Math.max(build.height, second?.height ?? 0) + (doc.pose === "stand" ? .46 : .12);
+  const height = nap ? 1.66 : Math.max(build.height, second?.height ?? 0) + (build.rig.standing ? .46 : .12);
   useFrame((state, dt) => {
     // knitting: reveal the doll round by round from the bottom (snapped to stitch rows)
     if (props.knit) {
@@ -471,28 +455,30 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
 
   // frame the friends only once they are on stage, so the doll is big while it is being knitted
   const showFriends = props.showFriends !== false && friends.length > 0;
-  const base = (nap ? 2.65 : Math.max(1.7, build.rig.head.r.x * 2 + .9)) + (second ? (nap ? 2.12 : 1.4) : 0);
-  const width = showFriends ? Math.max(base, 2 * Math.max(...spots.map((p) => Math.abs(p.x))) + 0.75) : base;
+  const depth = build.base?.depth ?? 0;
+  const room = (nap ? 2.65 : Math.max(1.7, build.rig.head.r.x * 2 + .9)) + (second ? (nap ? 2.12 : 1.4) : 0);
+  const width = showFriends ? Math.max(room, 2 * Math.max(...spots.map((p) => Math.abs(p.x))) + 0.75) : Math.max(room, build.base ? build.base.radius * (second ? 3.1 : 1.9) : 0);
   const finished = !knitting || props.showFriends !== false;
 
   return (
-    <>
-      <FitCamera height={height} width={width} />
+    <Materials.Provider value={mats}>
+      <FitCamera height={height} width={width} drop={build.base ? Math.max(0, depth + build.base.radius * 0.36 - 0.18) : 0} />
       <group ref={root}>
         <group ref={squash} onClick={tap}>
-          <ClipCtx.Provider value={knitting ? clip : null}>
             <Figure doc={doc} build={build} side={second ? -1 : 0} shown={shown} finished={finished} />
             {second && partner && <Figure doc={{...partner, name: doc.partnerName}} build={second} side={1} shown={shown} finished={finished} />}
-          </ClipCtx.Provider>
           <SqueezeHearts start={burst} special={!!ANIMAL_BY_ID[doc.animal].feature || !!second} />
         </group>
-        {friends.map((f, i) => (
-          <Mini key={i} f={f} spot={spots[i]} shown={props.showFriends !== false} delay={0.12 * i} onTap={() => props.onFriendTap?.(i)} />
-        ))}
-        {knitting && <Knitting build={build} knit={props.knit!} color={doc.color} tight={tight} />}
+        <Materials.Provider value={friendMats}>
+          {build.base && <GeoMeshes geos={build.base.geos} />}
+          {friends.map((f, i) => (
+            <Mini key={i} f={f} spot={spots[i]} floor={-depth} shown={props.showFriends !== false} delay={0.12 * i} onTap={() => props.onFriendTap?.(i)} />
+          ))}
+        </Materials.Provider>
+        {knitting && <Knitting build={build} knit={props.knit!} color={doc.color} tight={tight} floor={-depth} />}
       </group>
-      <SoftShadow y={-0.005} scale={Math.max(4, width * 1.6)} far={1.2} blur={4} opacity={0.5} low={low} />
-    </>
+      <SoftShadow y={-depth - 0.005} scale={Math.max(4, width * 1.6)} far={1.2} blur={4} opacity={0.5} low={low} />
+    </Materials.Provider>
   );
 }
 
@@ -506,24 +492,30 @@ export default function DollScene(props: Props) {
       new Promise((resolve) => {
         const c = canvasRef.current;
         if (!c) return resolve(null);
-        requestAnimationFrame(() => c.toBlob((b) => resolve(b), "image/png"));
+        portrait.on = true;
+        // the first frame draws the open eyes, the second one is the picture
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          c.toBlob((b) => resolve(b), "image/png");
+          portrait.on = false;
+        }));
       }),
     recordSpin: (seconds = 4) => recordScene(canvasRef.current, seconds, (active) => {
       spin.current = { active, angle: 0 };
     }),
   }));
 
-  const { low, ref, dpr } = useSceneQuality();
+  const { low, ref, dpr } = useSceneQuality(), reduced = useReducedMotion();
+  const scene = props.doc.scene ?? "studio";
   // post-processing would flatten the alpha channel, so the see-through "photo with the doll" canvas skips it
   const fx = !low && !props.transparent;
   return (
     <Canvas
       className={props.className}
       ref={ref}
-      dpr={low ? [1, 1.5] : dpr}
+      dpr={dpr}
       flat
       camera={{ position: [0, 1.4, 5], fov: 34 }}
-      gl={{ ...canvasGl({ fx, alpha: !!props.transparent }), antialias: !low && !fx }}
+      gl={canvasGl({ fx, alpha: !!props.transparent })}
       onCreated={({ gl }) => {
         canvasRef.current = gl.domElement;
         gl.localClippingEnabled = true;
@@ -531,10 +523,12 @@ export default function DollScene(props: Props) {
       style={{ touchAction: "none" }}
     >
       {!props.transparent && <color attach="background" args={[props.doc.background]} />}
-      <StudioLights />
+      {!props.transparent && scene !== "studio" && <Air scene={scene} background={props.doc.background} moving={!reduced} size={1.05} y={0.35} behind />}
+      <StudioLights mood={MOODS[scene]} />
       <Doll props={props} spin={spin} low={low} />
       <OrbitControls makeDefault enablePan={false} minDistance={2} maxDistance={16} minPolarAngle={0.25} maxPolarAngle={1.5} />
       {fx && <PostFX aoRadius={0.22} aoIntensity={1.6} />}
+      <Precompile fx={fx} />
     </Canvas>
   );
 }

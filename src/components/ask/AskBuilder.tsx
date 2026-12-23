@@ -1,17 +1,17 @@
 "use client";
-import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { BookHandle } from "./BookScene";
+import AskLook, { Field, PropPicker, StagePicker } from "./AskLook";
 import AskSend from "./AskSend";
+import { Scene as BookScene, preload } from "./LazyAsk";
 import {
-  ASK_BGS, COVERS, FONTS, KIND_TH, LIMITS, PAPERS, PATTERNS, PROPS, TEMPLATES,
+  KIND_TH, LIMITS, TEMPLATES,
   newAsk, newPage, normalizeAsk, ticketAt, withTemplate,
-  type AskDoc, type AskPage, type PageKind, type PropId,
+  type AskDoc, type AskPage, type PageKind,
 } from "@/lib/ask";
 import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
@@ -19,10 +19,6 @@ import { useGiftDraft } from "@/lib/useGiftDraft";
 import { GiftEditorPending } from "../GiftSendControls";
 import { resizeImage } from "@/lib/media";
 
-const BookScene = dynamic(() => import("./BookScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังพับกระดาษ…</div>,
-});
 
 const DRAFT_KEY = "pfy:ask-draft";
 const STEPS = ["เรื่อง", "หน้าตา", "ฉาก", "คำถาม", "เพลง", "ส่ง"] as const;
@@ -41,6 +37,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   const [view, setView] = useState(-1);
   const [picks, setPicks] = useState<Record<number, number[]>>({});
   const [party, setParty] = useState(0);
+  useEffect(preload, []);
 
   /* ---------- history */
   const syncHist = () => setHist({ p: past.current.length, f: future.current.length });
@@ -238,29 +235,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     <input className="field mt-1 font-display" maxLength={30} value={doc.cover.title} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, cover: { ...d.cover, title: e.target.value } }))} placeholder="เช่น เรื่องของเรา" />
                   </label>
                 </div>
-                <Field label="สีปก">
-                  <div className="flex flex-wrap gap-2.5">
-                    {COVERS.map((c) => (
-                      <button key={c.id} aria-label={c.th} title={c.th} aria-pressed={doc.cover.color === c.id} className="swatch" style={{ background: c.color }} onClick={() => update((d) => ({ ...d, cover: { ...d.cover, color: c.id } }))} />
-                    ))}
-                  </div>
-                </Field>
-                <Field label="ลายปก">
-                  <Chips items={PATTERNS} value={doc.cover.pattern} onPick={(pattern) => update((d) => ({ ...d, cover: { ...d.cover, pattern } }))} />
-                </Field>
-                <Field label="สีกระดาษ">
-                  <Swatches colors={PAPERS} value={doc.paper} onChange={(paper) => update((d) => ({ ...d, paper }))} />
-                </Field>
-                <Field label="ตัวหนังสือ">
-                  <div className="flex flex-wrap gap-2">
-                    {FONTS.map((f) => (
-                      <button key={f.id} className="chip text-sm" aria-pressed={doc.font === f.id} style={{ fontFamily: `var(${f.cssVar})` }} onClick={() => update((d) => ({ ...d, font: f.id }))}>{f.th} ก ข ค</button>
-                    ))}
-                  </div>
-                </Field>
-                <Field label="พื้นหลัง">
-                  <Swatches colors={ASK_BGS} value={doc.background} onChange={(background) => update((d) => ({ ...d, background }))} />
-                </Field>
+                <AskLook doc={doc} update={update} />
                 <Nav back={() => goStep(0)} next={() => goStep(2)} label={"ต่อไป: แต่งฉาก\u00a0→"} />
               </>
             )}
@@ -289,6 +264,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     index={sel}
                     count={doc.pages.length}
                     onFocusText={checkpoint}
+                    everywhere={() => { const { stage } = doc.pages[sel]; update((d) => ({ ...d, pages: d.pages.map((p) => ({ ...p, stage })), question: { ...d.question, stage } })); }}
                     set={(patch, typing) => setPage(sel, patch, typing)}
                     move={(dir) => {
                       const j = sel + dir;
@@ -330,7 +306,8 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     <label className="text-sm font-semibold">ปุ่มไม่<input className="field mt-1" maxLength={LIMITS.plea} value={doc.question.no} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, question: { ...d.question, no: e.target.value } }))} /></label>
                   </div>
                 </div>
-                <PropPicker label="ป๊อปอัพข้างคำถาม (สูงสุด 2)" max={2} value={doc.question.props} onChange={(props) => update((d) => ({ ...d, question: { ...d.question, props } }))} />
+                <PropPicker label="ป๊อปอัพข้างคำถาม" max={LIMITS.besideQuestion} value={doc.question.props} onChange={(props) => update((d) => ({ ...d, question: { ...d.question, props } }))} />
+                <StagePicker label="ฉากของหน้าคำถามและหน้าหลังตอบใช่" value={doc.question.stage} onChange={(stage) => update((d) => ({ ...d, question: { ...d.question, stage } }))} />
 
                 <div className="sticker space-y-3 bg-mint p-4">
                   <p className="font-bold">หลังตอบ &quot;ใช่&quot;</p>
@@ -395,7 +372,8 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
 }
 
 /* ================================================================ one page */
-function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusText }: {
+function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusText, everywhere }: {
+  /** give every page, and the question, the scenery of this one */ everywhere: () => void;
   page: AskPage; index: number; count: number; onFocusText: () => void;
   set: (patch: Partial<AskPage>, typing?: boolean) => void;
   move: (dir: -1 | 1) => void; remove: () => void; addPhotos: (files: File[]) => Promise<void>;
@@ -405,7 +383,7 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
   const changeKind = (kind: PageKind) => {
     if (kind === page.kind) return;
     const fresh = newPage(kind);
-    set({ kind, quiz: kind === "quiz" ? page.quiz ?? fresh.quiz : null, props: kind === "photo" ? page.props.slice(0, 2) : page.props });
+    set({ kind, quiz: kind === "quiz" ? page.quiz ?? fresh.quiz : null, props: kind === "photo" ? page.props.slice(0, LIMITS.besidePhotos) : page.props });
   };
   const quiz = page.quiz;
   return (
@@ -489,49 +467,10 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
       )}
 
       {page.kind !== "quiz" && (
-        <PropPicker label={`ป๊อปอัพบนหน้า (สูงสุด ${page.kind === "photo" ? 2 : LIMITS.props})`} max={page.kind === "photo" ? 2 : LIMITS.props} value={page.props} onChange={(props) => set({ props })} />
+        <PropPicker label="ป๊อปอัพบนหน้า" max={page.kind === "photo" ? LIMITS.besidePhotos : LIMITS.props} value={page.kind === "photo" ? page.props.slice(0, LIMITS.besidePhotos) : page.props} onChange={(props) => set({ props })} />
       )}
+      <StagePicker label="ฉากตั้งของหน้านี้" value={page.stage} onChange={(stage) => set({ stage })} everywhere={everywhere} />
     </div>
-  );
-}
-
-/** Grid of paper pop-ups (drawn with the same art as the 3D cut-outs). */
-function PropPicker({ label, value, onChange, max }: { label: string; value: PropId[]; onChange: (v: PropId[]) => void; max: number }) {
-  const [thumbs, setThumbs] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let on = true;
-    import("./paper").then(({ propThumb }) => {
-      if (!on) return;
-      setThumbs(Object.fromEntries(PROPS.map((p) => [p.id, propThumb(p.id, 80)])));
-    });
-    return () => {
-      on = false;
-    };
-  }, []);
-  const toggle = (id: PropId) => {
-    if (value.includes(id)) onChange(value.filter((x) => x !== id));
-    else onChange([...value, id].slice(-max));
-  };
-  return (
-    <Field label={label}>
-      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-        {PROPS.map((p) => {
-          const on = value.includes(p.id);
-          return (
-            <button key={p.id} title={p.th} aria-label={p.th} aria-pressed={on} onClick={() => toggle(p.id)}
-              className={`relative grid aspect-square place-items-center rounded-xl border-2 ${on ? "border-ink bg-pink" : "border-ink/15 bg-white"}`}>
-              {thumbs[p.id] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumbs[p.id]} alt="" className="h-[82%] w-[82%]" />
-              ) : (
-                <span className="px-1 text-xs font-bold leading-tight">{p.th}</span>
-              )}
-              {on && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-xs font-bold text-white">{value.indexOf(p.id) + 1}</span>}
-            </button>
-          );
-        })}
-      </div>
-    </Field>
   );
 }
 
@@ -542,15 +481,6 @@ function Title({ t, d }: { t: string; d?: string }) {
       <h2 className="font-display text-2xl font-bold">{t}</h2>
       {d && <p className="text-sm text-ink-soft">{d}</p>}
     </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h3 className="mb-2 text-sm font-bold">{label}</h3>
-      {children}
-    </section>
   );
 }
 
@@ -568,16 +498,6 @@ function Chips<T extends string>({ items, value, onPick }: { items: { id: T; th:
     <div className="flex flex-wrap gap-2">
       {items.map((it) => (
         <button key={it.id} className="chip text-sm" aria-pressed={value === it.id} onClick={() => onPick(it.id)}>{it.th}</button>
-      ))}
-    </div>
-  );
-}
-
-function Swatches({ colors, value, onChange }: { colors: string[]; value: string; onChange: (c: string) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2.5">
-      {colors.map((c) => (
-        <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={value === c} className="swatch" style={{ background: c }} onClick={() => onChange(c)} />
       ))}
     </div>
   );

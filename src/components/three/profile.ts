@@ -1,5 +1,10 @@
 import { Vector2 } from "three";
 
+/** Radius of a turned surface at a height, taken from the wall that rises there. */
+export function radiusAt(line: Vector2[], y: number, none = 0.5) {
+  for (let i = 1; i < line.length; i++) if (line[i].y >= y && line[i].x > 0.2 && line[i].y > line[i - 1].y) return line[i - 1].x + ((line[i].x - line[i - 1].x) * (y - line[i - 1].y)) / (line[i].y - line[i - 1].y);
+  return none;
+}
 /** Radius and height along a turned surface, with optional rounded corners. */
 export function profile(points: [number, number, number?][]) {
   const path = points.map(([r, y]) => new Vector2(r, y));

@@ -4,6 +4,7 @@ import { drawVideoCredit } from "./video";
 import { drawMark, loadMark } from "./watermark";
 import { LAYOUT_BY_ID, type StripDoc } from "./strip";
 import { applyFilter, fontFamily, loadImage, readyDoc, renderStrip } from "./stripRender";
+import { paintLight } from "./stripArt";
 
 const toBlob = (c: HTMLCanvasElement, type = "image/png", q?: number) =>
   new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("export failed"))), type, q));
@@ -102,6 +103,7 @@ export async function exportVideo(doc: StripDoc, onProgress?: (p: number) => voi
       const d = x.getImageData(0, 0, 720, 960);
       applyFilter(d, doc.filter, 5);
       x.putImageData(d, 0, 0);
+      if (doc.light) paintLight(x, doc.light, 720, 960, s.photo!.length);
       return t;
     }),
   );

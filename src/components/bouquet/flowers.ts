@@ -373,6 +373,13 @@ function eyeOf(r: number, h: number, n: number) {
   return eye;
 }
 
+/** The same flower with about half the triangles, for places where it is drawn small. */
+export const smallFlower = (kind: FlowerKind) => atDetail(0.65, () => {
+  const parts = build(kind);
+  for (const { geo } of parts) if (!geo.attributes.color) shade(geo, 1);
+  return parts;
+});
+
 const spin = new THREE.Quaternion();
 const cache = new Map<FlowerKind, FlowerPart[]>();
 export function flowerParts(kind: FlowerKind) {

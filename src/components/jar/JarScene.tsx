@@ -2,12 +2,13 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as T from "three";
-import { grain } from "../three/grain";
 import Glass from "./Glass";
-import { profile } from "../three/profile";
-import { StudioLights } from "../three/look";
-import { glow } from "../christmas/Pine";
-import { glasses, letterColors, ribbons } from "@/lib/jar";
+import { filling, lampString, letter, lid as lidOf, neckwear, rest, stickered } from "./models";
+import { glow } from "../christmas/glow";
+import Nook from "../nook/Nook";
+import Halos from "../three/Halos";
+import { Clay, DAY, clayMaterial } from "../three/clay";
+import { glasses, letterColors, ribbons, type JarLook } from "@/lib/jar";
 
 export interface JarStar {
   id: string;
@@ -19,9 +20,7 @@ export type StarPositions = RefObject<Map<string, () => { x: number; y: number }
 interface Props {
   positions?: StarPositions;
   stars: JarStar[];
-  glass: number;
-  lid: number;
-  ribbon: number;
+  look: JarLook;
   dim: boolean;
   selected: string | null;
   onPick?: (id: string) => void;
@@ -30,37 +29,12 @@ interface Props {
   reduced: boolean;
   lost: () => void;
 }
+type P = [number, number, number];
+/** The table, where the rim is, and how high a lid may reach before the jar has to shrink. */
+const TABLE = -0.89, RIM = 0.84, CEILING = 1.22;
 
-/** A puffy five-point paper star: a rounded star outline extruded with a soft bevel. */
-function starGeometry() {
-  const shape = new T.Shape();
-  const points = 5, outer = 0.2, inner = 0.1;
-  for (let i = 0; i < points * 2; i++) {
-    const r = i % 2 ? inner : outer;
-    const a = (i / (points * 2)) * Math.PI * 2 + Math.PI / 2;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    if (i) shape.lineTo(x, y);
-    else shape.moveTo(x, y);
-  }
-  shape.closePath();
-  const g = new T.ExtrudeGeometry(shape, { depth: 0.045, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.035, bevelSegments: 4, curveSegments: 1 });
-  g.center();
-  return g;
-}
-
-/** Where the n-th star rests in the jar: a loose heap, deterministic so the sender and recipient see the same jar. */
-function rest(i: number): { pos: [number, number, number]; rot: [number, number, number] } {
-  const layer = Math.floor(i / 4);
-  const a = (i % 4) * Math.PI / 2 + 0.78 + layer * 0.65;
-  const r = 0.36 + ((i * 7) % 5) * 0.014;
-  return {
-    pos: [Math.cos(a) * r, -0.5 + layer * 0.32 + ((i * 3) % 4) * 0.02, Math.sin(a) * r * 0.9],
-    rot: [Math.sin(i * 1.7) * 0.52 + 0.12, Math.cos(i * 2.3) * 0.56, i * 1.9],
-  };
-}
-
-function Star({ positions, star, index, selected, geometry, onPick, reduced }: {
-  positions?: StarPositions; star: JarStar; index: number; selected: boolean; geometry: T.BufferGeometry; onPick?: (id: string) => void; reduced: boolean;
+function Star({ positions, star, index, selected, look, clay, lit, onPick, reduced }: {
+  positions?: StarPositions; star: JarStar; index: number; selected: boolean; look: JarLook; clay: T.Material; lit: T.Material; onPick?: (id: string) => void; reduced: boolean;
 }) {
   const ref = useRef<T.Group>(null);
   const { camera, gl } = useThree();
@@ -77,7 +51,8 @@ function Star({ positions, star, index, selected, geometry, onPick, reduced }: {
     });
     return () => { registry.delete(star.id); };
   }, [positions, star.id, camera, gl]);
-  const spot = useMemo(() => rest(index), [index]);
+  const { shape, fold } = look, filled = look.filling > 0;
+  const spot = useMemo(() => rest(index, shape, filled, fold > 0), [index, shape, filled, fold]);
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
@@ -87,11 +62,12 @@ function Star({ positions, star, index, selected, geometry, onPick, reduced }: {
     g.position.y += (spot.pos[1] + lift + bob - g.position.y) * 0.12;
     g.rotation.z += ((selected && !positions ? 0 : spot.rot[2]) - g.rotation.z) * 0.1;
   });
-  const color = star.locked ? "#cfc7dd" : letterColors[star.color];
   return (
     <group ref={ref} visible={!(positions && selected)} position={spot.pos} rotation={spot.rot}>
       <mesh
-        geometry={geometry}
+        geometry={letter(fold, index, star.locked ? "#cfc7dd" : letterColors[star.color])}
+        material={selected ? lit : clay}
+        dispose={null}
         onClick={(e) => {
           if (e.delta > 6) return; // a drag that turned the jar, not a tap
           e.stopPropagation();
@@ -99,141 +75,24 @@ function Star({ positions, star, index, selected, geometry, onPick, reduced }: {
         }}
         onPointerOver={() => onPick && (document.body.style.cursor = "pointer")}
         onPointerOut={() => (document.body.style.cursor = "")}
-      >
-        <meshStandardMaterial color={color} roughness={0.55} emissive={selected ? color : "#000000"} emissiveIntensity={selected ? 0.5 : 0} />
-      </mesh>
+      />
     </group>
   );
 }
 
-const stopper = profile([[0, -0.1], [0.38, -0.1, 0.02], [0.43, 0.24, 0.035], [0, 0.24]]);
-const brass = profile([[0, 0], [0.54, 0, 0.025], [0.53, 0.18, 0.04], [0, 0.18]]);
-
-function Lid({ lid, hasRibbon }: { lid: number; hasRibbon: boolean }) {
-  const cork = useMemo(() => grain(0.12), []);
-  const plug = useMemo(() => {
-    const geometry = new T.LatheGeometry(stopper, 96);
-    // Space the grain by surface distance, independent of bevel subdivisions.
-    const uv = geometry.attributes.uv;
-    let distance = 0;
-    stopper.forEach((point, i) => {
-      if (i) distance += point.distanceTo(stopper[i - 1]);
-      for (let j = i; j < uv.count; j += stopper.length) uv.setY(j, distance * 1.6);
-    });
-    return geometry;
-  }, []);
-  useEffect(() => () => {
-    cork.dispose();
-    plug.dispose();
-  }, [cork, plug]);
-  return (
-    <group position={[0, 0.84, 0]}>
-      {lid === 1 ? (
-        <>
-          <mesh position={[0, -0.06, 0]}>
-            <latheGeometry args={[brass, 96]} />
-            <meshStandardMaterial color="#e8c26a" metalness={0.65} roughness={0.32} />
-          </mesh>
-          <mesh position={[0, 0.16, 0]}>
-            <sphereGeometry args={[0.07, 16, 12]} />
-            <meshStandardMaterial color="#f4d98d" metalness={0.7} roughness={0.25} />
-          </mesh>
-        </>
-      ) : (
-        <mesh geometry={plug}>
-          <meshStandardMaterial map={lid === 0 ? cork : null} bumpMap={lid === 0 ? cork : null} bumpScale={0.0018} color={lid === 0 ? "#eaba80" : "#f4ecdc"} roughness={0.85} />
-        </mesh>
-      )}
-      {lid === 2 && (
-        <group position={[0, 0.07, 0]} rotation-y={hasRibbon ? -0.94 : 0}>
-          <mesh rotation-x={Math.PI / 2}>
-            <torusGeometry args={[0.421, 0.035, 12, 80]} />
-            <meshStandardMaterial color="#f698c8" roughness={0.5} />
-          </mesh>
-          <group position={[0, 0, 0.49]} scale={0.8}>
-            <Bow color="#f698c8" lid />
-          </group>
-        </group>
-      )}
-    </group>
-  );
-}
-
-// A strip folded back on itself, gathered at the knot and wider at the bend.
-function foldedStrip(tail: boolean) {
-  const path = new T.CatmullRomCurve3((tail
-    ? [[0,0,0],[.065,-.09,.035],[.1,-.19,.13],[.17,-.29,.19]]
-    : [[0,0,0],[.14,.05,.07],[.25,.08,.02],[.23,.075,-.06],[.11,.03,-.07],[0,0,0]]
-  ).map(([x,y,z]) => new T.Vector3(x,y,z)));
-  const g = new T.PlaneGeometry(1, 1, 36, 8);
-  const position = g.attributes.position;
-  for (let i = 0; i < position.count; i++) {
-    const t = i % 37 / 36;
-    const v = Math.floor(i / 37) / 4 - 1;
-    const p = path.getPoint(t);
-    const w = v * (tail ? .048 : .03 + .068 * Math.sin(Math.PI*t));
-    const fold = .016 * Math.cos(v * Math.PI) * Math.cos(t * Math.PI);
-    if (tail) position.setXYZ(i, p.x + w, p.y + .028 * (1 - Math.abs(v)) * t**8, p.z + fold);
-    else position.setXYZ(i, p.x - w*.28, p.y + w, p.z + fold);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-function Bow({ color, lid }: { color: string; lid?: boolean }) {
-  const loop = useMemo(() => foldedStrip(false), []);
-  const tail = useMemo(() => foldedStrip(true), []);
-  useEffect(() => () => {
-    loop.dispose();
-    tail.dispose();
-  }, [loop, tail]);
-  return (
-    <>
-      {[-1, 1].map((side) => (
-        <group key={side} scale-x={side}>
-          {[loop, tail].map((geometry, i) => (
-            <mesh key={i} geometry={geometry} scale-z={lid && i === 1 ? 1.65 : 1}>
-              <meshPhysicalMaterial color={color} roughness={0.38} sheen={0.55} sheenColor="#fff1ed" side={T.DoubleSide} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      <mesh scale={[0.063, 0.068, 0.057]} position-z={0.024}>
-        <sphereGeometry args={[1, 24, 16]} />
-        <meshStandardMaterial color={color} roughness={0.42} />
-      </mesh>
-    </>
-  );
-}
-
-function Ribbon({ ribbon }: { ribbon: number }) {
-  const color = ribbons[ribbon]?.color;
-  if (!color) return null;
-  return (
-    <group position={[0, 0.71, 0]}>
-      <mesh>
-        <cylinderGeometry args={[0.49, 0.5, 0.093, 96, 1, true]} />
-        <meshStandardMaterial color={color} roughness={0.4} />
-      </mesh>
-      <group position-z={0.54}>
-        <Bow color={color} />
-      </group>
-    </group>
-  );
-}
-
-function Glitter({ stars, selected, reduced }: { stars: JarStar[]; selected: string | null; reduced: boolean }) {
+function Glitter({ stars, selected, look, reduced }: { stars: JarStar[]; selected: string | null; look: JarLook; reduced: boolean }) {
   const group = useRef<T.Group>(null);
   const t0 = useRef(-1);
-  const where = useRef<[number, number, number]>([0, 0, 0]);
+  const where = useRef<P>([0, 0, 0]);
   const index = selected ? stars.findIndex((s) => s.id === selected) : -1;
   const tint = index >= 0 ? letterColors[stars[index].color] : "#fff3b0";
+  const { shape } = look, filled = look.filling > 0;
   useEffect(() => {
     if (index < 0 || reduced) return;
-    const p = rest(index).pos;
+    const p = rest(index, shape, filled).pos;
     where.current = [p[0], p[1] + 0.34, p[2]];
     t0.current = 0;
-  }, [index, stars, reduced]);
+  }, [index, stars, shape, filled, reduced]);
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
@@ -259,32 +118,52 @@ function Glitter({ stars, selected, reduced }: { stars: JarStar[]; selected: str
   );
 }
 
-function Stage({ positions, stars, glass, lid, ribbon, dim, selected, onPick, angle, reduced }: Props) {
+function Stage({ positions, stars, look, dim, selected, onPick, angle, reduced }: Props) {
   const spin = useRef<T.Group>(null);
-  const geometry = useMemo(() => starGeometry(), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ clock }) => {
     const g = spin.current;
     if (!g) return;
     const sway = reduced ? 0 : Math.sin(clock.elapsedTime * 0.7) * 0.12;
     g.rotation.y += (angle.current + sway - g.rotation.y) * 0.1;
   });
-  const tint = glasses[glass].tint;
+  const clay = useMemo(() => clayMaterial(dim ? { night: true } : DAY), [dim]);
+  const lit = useMemo(() => { const m = clayMaterial(DAY); m.uniforms.tint.value.setScalar(1.22); return m; }, []);
+  useEffect(() => () => clay.dispose(), [clay]);
+  useEffect(() => () => lit.dispose(), [lit]);
+
+  // Everything that never moves inside the jar is one mesh. Typing must not rebuild it, so only the choices that shape it are named.
+  const { shape, lid, neck, ribbon, filling: inside, lamp, sticker } = look, color = ribbons[ribbon]?.color ?? "";
+  const { fixed, spots, top } = useMemo(() => {
+    const c = new Clay(), cover = lidOf(lid, color), round = neckwear(neck, color), loose = filling(inside, shape), string = lampString(lamp, shape), seals = stickered(sticker, shape);
+    const alone = cover.build();
+    alone.computeBoundingBox();
+    const top = RIM + alone.boundingBox!.max.y;
+    alone.dispose();
+    c.take(cover, [0, RIM, 0]);
+    if (round) c.take(round, [0, 0.71, 0]);
+    for (const part of [loose, string?.clay, seals]) if (part) c.take(part);
+    return { fixed: c.build(), spots: string?.glow ?? null, top };
+  }, [shape, lid, neck, color, inside, lamp, sticker]);
+  useEffect(() => () => fixed.dispose(), [fixed]);
+  // a tall lid shrinks the jar towards the table instead of leaving the picture
+  const fit = Math.min(1, (CEILING - TABLE) / (top - 0.05 - TABLE));
   return (
     <>
-      <StudioLights strength={dim ? 0.55 : 0.92} />
-      <mesh position={[0, -0.9, 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1.1, 1]}>
+      <mesh position={[0, -0.9 + (look.base ? 0.014 : 0), 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1.1, 1]}>
         <planeGeometry />
         <meshBasicMaterial map={glow} color="#8a6aa0" transparent opacity={0.32} depthWrite={false} />
       </mesh>
-      <group ref={spin} position={[0, -0.05, 0]}>
-        {stars.map((s, i) => (
-          <Star positions={positions} key={s.id} star={s} index={i} selected={s.id === selected} geometry={geometry} onPick={onPick} reduced={reduced} />
-        ))}
-        <Glass tint={tint} dim={dim} />
-        <Lid lid={lid} hasRibbon={!!ribbons[ribbon]?.color} />
-        <Ribbon ribbon={ribbon} />
-        {!positions && <Glitter stars={stars} selected={selected} reduced={reduced} />}
+      <Nook left={look.left} right={look.right} base={look.base} accent={color || "#ff8fb0"} y={TABLE} night={dim} />
+      <group position-y={TABLE} scale={fit}>
+        <group ref={spin} position={[0, -0.05 - TABLE, 0]}>
+          {stars.map((s, i) => (
+            <Star positions={positions} key={s.id} star={s} index={i} selected={s.id === selected} look={look} clay={clay} lit={lit} onPick={onPick} reduced={reduced} />
+          ))}
+          <mesh geometry={fixed} material={clay} />
+          {spots && <Halos key={`${lamp}/${shape}`} spots={spots} wander={lamp === 3 ? 0.09 : 0} night={dim} reduced={reduced} />}
+          <Glass tint={glasses[look.glass].tint} dim={dim} shape={shape} />
+          {!positions && <Glitter stars={stars} selected={selected} look={look} reduced={reduced} />}
+        </group>
       </group>
     </>
   );

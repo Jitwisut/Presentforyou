@@ -1,4 +1,6 @@
 // Original pastel doodle stickers (100×100 SVG). Thick ink outline + white "die-cut" border.
+import { MORE, MORE_PACKS, type MorePack } from "./stickerArt";
+
 const INK = "#3B2F4A";
 const wrap = (inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke-linejoin="round" stroke-linecap="round">` +
@@ -11,7 +13,8 @@ const wrap = (inner: string) =>
     / stroke="/.test(m) ? m : m.replace("/>", ` stroke="${INK}"${/ stroke-width="/.test(m) ? "" : ` stroke-width="4"`}/>`)) +
   `</g></svg>`;
 
-export const STICKERS: Record<string, { th: string; pack: "cute" | "party" | "garden"; svg: string }> = {
+export type StickerPack = "cute" | "party" | "garden" | MorePack;
+export const STICKERS: Record<string, { th: string; pack: StickerPack; svg: string }> = {
   heart: { th: "หัวใจ", pack: "cute", svg: wrap(`<path d="M50 84C20 64 12 46 18 32c6-14 24-16 32-2 8-14 26-12 32 2 6 14-2 32-32 52z" fill="#F48FB1"/><path d="M30 34c3-5 8-6 12-4" fill="none" stroke="#fff" stroke-width="5"/>`) },
   star: { th: "ดาว", pack: "cute", svg: wrap(`<path d="M50 12l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#FFC93C"/><circle cx="42" cy="50" r="3" fill="${INK}"/><circle cx="58" cy="50" r="3" fill="${INK}"/>`) },
   bunny: { th: "กระต่าย", pack: "cute", svg: wrap(`<ellipse cx="36" cy="28" rx="9" ry="20" fill="#fff"/><ellipse cx="64" cy="28" rx="9" ry="20" fill="#fff"/><circle cx="50" cy="60" r="28" fill="#fff"/><circle cx="40" cy="58" r="3.5" fill="${INK}"/><circle cx="60" cy="58" r="3.5" fill="${INK}"/><circle cx="33" cy="68" r="5" fill="#FFD9E2" stroke="none"/><circle cx="67" cy="68" r="5" fill="#FFD9E2" stroke="none"/><path d="M46 68c2 3 6 3 8 0" fill="none"/>`) },
@@ -30,10 +33,14 @@ export const STICKERS: Record<string, { th: string; pack: "cute" | "party" | "ga
   butterfly: { th: "ผีเสื้อ", pack: "garden", svg: wrap(`<path d="M50 50C38 22 12 24 16 42c3 12 20 14 34 8zM50 50c12-28 38-26 34-8-3 12-20 14-34 8zM50 52c-10 4-24 12-20 24 4 10 16 2 20-24zM50 52c10 4 24 12 20 24-4 10-16 2-20-24z" fill="#C9B5F5"/><path d="M50 30v44" fill="none" stroke-width="6"/>`) },
   mushroom: { th: "เห็ด", pack: "garden", svg: wrap(`<path d="M14 52C14 26 30 14 50 14s36 12 36 38z" fill="#E5566F"/><rect x="38" y="52" width="24" height="32" rx="10" fill="#FFF6EC"/><circle cx="34" cy="34" r="5" fill="#fff" stroke="none"/><circle cx="60" cy="28" r="6" fill="#fff" stroke="none"/><circle cx="70" cy="44" r="4" fill="#fff" stroke="none"/>`) },
   rainbow: { th: "สายรุ้ง", pack: "garden", svg: wrap(`<path d="M10 74a40 40 0 0 1 80 0" fill="none" stroke="#F48FB1" stroke-width="10"/><path d="M22 74a28 28 0 0 1 56 0" fill="none" stroke="#FFC93C" stroke-width="10"/><path d="M34 74a16 16 0 0 1 32 0" fill="none" stroke="#7FC8A9" stroke-width="10"/><circle cx="16" cy="78" r="10" fill="#fff"/><circle cx="84" cy="78" r="10" fill="#fff"/>`) },
+  // keys are prefixed so the second set can reuse a name without changing a sticker already sent
+  ...Object.fromEntries(Object.entries(MORE).map(([key, [th, pack, art]]) => [`2:${key}`, { th, pack, svg: wrap(art) }])),
 };
 
-export const STICKER_PACKS: { id: "cute" | "party" | "garden"; th: string }[] = [
-  { id: "cute", th: "น่ารัก" }, { id: "party", th: "ปาร์ตี้" }, { id: "garden", th: "สวนดอกไม้" },
+export const STICKER_PACKS: { id: StickerPack; th: string }[] = [
+  { id: "cute", th: "น่ารัก" }, { id: "pets", th: MORE_PACKS.pets }, { id: "love", th: MORE_PACKS.love }, { id: "face", th: MORE_PACKS.face },
+  { id: "party", th: "ปาร์ตี้" }, { id: "food", th: MORE_PACKS.food }, { id: "garden", th: "สวนดอกไม้" }, { id: "sky", th: MORE_PACKS.sky },
+  { id: "trip", th: MORE_PACKS.trip }, { id: "season", th: MORE_PACKS.season }, { id: "tape", th: MORE_PACKS.tape },
 ];
 
 export const stickerDataUrl = (key: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(STICKERS[key]?.svg ?? "")}`;

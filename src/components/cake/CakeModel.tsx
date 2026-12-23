@@ -3,61 +3,27 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  SPRINKLES, autoCandleSpots, clampTop, outlineCache, radiusAt, tierLayout, TOPPER_BY_ID,
-  type CakeDoc, type CandleGift, type Piping, type Topper,
+  SPRINKLES, TOPPER_BY_ID, candleList, clampTop, radiusAt, tierLayout,
+  type CakeDoc, type CandleGift, type CandleSpec, type Piping, type SprinkleKind, type Topper, type TopperKind,
 } from "@/lib/cake";
 import { loadImage } from "@/lib/stripRender";
-import { ClipCtx, Glow, Mat, SELECT_GLOW, type Clip, type Finish } from "../three/look";
+import { bowGeometry } from "../bouquet/ribbon";
+import { ClipCtx, Glow, Mat, NO_SHADOW, SELECT_GLOW, type Clip, type Finish } from "../three/look";
+import { ball, heartPoints, merge, petal, plate, starPoints } from "../three/shapes";
+import { creamStrokes, dollop, dripGeometry, dropFlower, paintTier, tierGeometry } from "./cream";
 import {
-  CANDLE_H, TIP_SPACING, boardGeometry, candleStripes, cookieTexture, digitGeometry, digitTop, dollop, dripGeometry,
-  flameGeometry, glowTexture, paintTier, perimeter, photoTexture, placeMatrix, spiralCandle, sprinkleGeometry, stickCandle,
-  surface, tierGeometry, topperParts, writingTexture, type TierInfo,
+  CANDLE_H, CHARM_H, SPRINKLE_FINISH, boardParts, candleCharm, candleStripes, cookieGeometry, cookieText, digitGeometry, digitTop, flameGeometry, glowTexture,
+  perimeter, photoTexture, placeMatrix, sparkTexture, spiralCandle, sprinkleGeometry, stickCandle, surface, taperCandle, writingTexture, type TierInfo,
 } from "./parts";
+import { topperParts } from "./toppers";
 
 export { ClipCtx, type Clip };
 
 /* ------------------------------------------------------------------ candles */
 
-export interface CandleSpec {
-  id: string;
-  type: "stick" | "spiral" | "digit";
-  ch?: string;
-  color: string;
-  tier: number;
-  u: number;
-  v: number;
-  /** friend's name for wish candles */
-  by?: string;
-}
-
-/** Every flame on the cake, the sender's own candles first, then one per friend. */
-export function candleList(doc: CakeDoc, friends: { name: string; flower: CandleGift }[] = []): CandleSpec[] {
-  const top = doc.tiers - 1;
-  const out: CandleSpec[] = [];
-  const c = doc.candles;
-  if (c.kind === "number") {
-    const chars = (c.number || "").replace(/\D/g, "").slice(0, 3).split("");
-    const [cu, cv] = c.spots?.[0] ?? [0, -0.32];
-    const tier = tierLayout(doc)[top];
-    const w = 0.21 / tier.r;
-    chars.forEach((ch, i) => out.push({ id: `n${i}`, type: "digit", ch, color: c.color, tier: top, u: cu + (i - (chars.length - 1) / 2) * w, v: cv }));
-  } else if (c.kind !== "none") {
-    const spots = c.spots ?? autoCandleSpots(c.count, doc.shape);
-    spots.forEach(([u, v], i) => out.push({ id: `c${i}`, type: c.kind as "stick" | "spiral", color: c.color, tier: top, u, v }));
-  }
-  const n = friends.length;
-  friends.forEach((f, i) => {
-    // first friend's candle at the front, the rest spread evenly around
-    const a = Math.PI / 2 + (i / Math.max(n, 1)) * Math.PI * 2 + (n > 1 ? 0.3 : 0);
-    const k = radiusAt(doc.shape, a) * (n > 10 ? 0.8 : 0.74);
-    out.push({ id: `f${i}`, type: f.flower.style === "spiral" ? "spiral" : "stick", color: f.flower.color, tier: top, u: Math.cos(a) * k, v: Math.sin(a) * k, by: f.name });
-  });
-  return out;
-}
-
-function Flame({ lit, blow, seed }: { lit: boolean; blow?: React.RefObject<number>; seed: number }) {
+function Flame({ lit, blow, seed, spark }: { lit: boolean; blow?: React.RefObject<number>; seed: number; spark?: boolean }) {
+  const burst = useRef<THREE.SpriteMaterial[]>([]);
   const g = useRef<THREE.Group>(null);
   const k = useRef(lit ? 1 : 0);
   const [smoke, setSmoke] = useState(0);
@@ -75,19 +41,29 @@ function Flame({ lit, blow, seed }: { lit: boolean; blow?: React.RefObject<numbe
     g.current.scale.set(k.current * (1 - b * 0.3), k.current * f * (1 - b * 0.45), k.current);
     g.current.rotation.z = Math.sin(t * 3.1) * 0.06 - b * 0.9;
     g.current.visible = k.current > 0.02;
+    // two bursts that jump to a new angle many times a second
+    burst.current.forEach((m, i) => { if (m) m.rotation = Math.floor(t * (i ? 15 : 19)) * 2.4; });
   });
   return (
     <>
       <group ref={g}>
-        <mesh geometry={flameGeometry()}>
-          <Glow color="#FFA43A" glow={3} />
-        </mesh>
-        <mesh geometry={flameGeometry()} scale={[0.55, 0.6, 0.55]} position={[0, 0.004, 0]}>
-          <Glow color="#FFF3C4" glow={4} />
-        </mesh>
-        <sprite scale={[0.16, 0.2, 1]} position={[0, 0.035, 0]}>
-          <spriteMaterial map={glowTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
-        </sprite>
+        {spark ? [0.46, 0.3].map((size, i) => (
+          <sprite key={size} scale={[size, size, 1]}>
+            <spriteMaterial ref={(m) => { if (m) burst.current[i] = m; }} map={sparkTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+          </sprite>
+        )) : (
+          <>
+            <mesh geometry={flameGeometry()}>
+              <Glow color="#FFA43A" glow={3} />
+            </mesh>
+            <mesh geometry={flameGeometry()} scale={[0.55, 0.6, 0.55]} position={[0, 0.004, 0]}>
+              <Glow color="#FFF3C4" glow={4} />
+            </mesh>
+            <sprite scale={[0.16, 0.2, 1]} position={[0, 0.035, 0]}>
+              <spriteMaterial map={glowTexture()} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+            </sprite>
+          </>
+        )}
       </group>
       {smoke > 0 && <Smoke key={smoke} />}
     </>
@@ -143,24 +119,33 @@ const Candle = memo(function Candle({ spec, tier, shape, lit, melt, blow }: {
       </group>
     );
   }
-  const h = (spec.type === "spiral" ? CANDLE_H * 0.9 : CANDLE_H) * melt;
+  const { type } = spec, charm = type === "heart" || type === "star" ? type : null, spark = type === "sparkler";
+  const h = CANDLE_H * { stick: 1, spiral: 0.9, taper: 1.35, heart: 0.72, star: 0.72, sparkler: 1.25 }[type] * melt;
+  const tip = h + (charm ? CHARM_H : 0);
   return (
     <group position={pos}>
-      <mesh geometry={spec.type === "spiral" ? spiralCandle() : stickCandle()} scale={[1, h, 1]}>
-        {spec.type === "spiral" ? <Mat color={spec.color} finish="wax" /> : <Mat map={candleStripes(spec.color)} finish="wax" />}
+      <mesh geometry={type === "spiral" ? spiralCandle() : type === "taper" || spark ? taperCandle() : stickCandle()} scale={spark ? [0.3, h, 0.3] : charm ? [0.55, h, 0.55] : [1, h, 1]}>
+        {type === "stick" ? <Mat map={candleStripes(spec.color)} finish="wax" /> : <Mat color={charm ? "#FFFFFF" : spark ? "#B9B3AE" : spec.color} finish={spark ? "metal" : "wax"} />}
       </mesh>
-      {melt < 0.98 && (
-        <mesh position={[0, h, 0]} scale={[1, 0.35, 1]}>
+      {type === "taper" && (
+        // the lower half is dipped in gold
+        <mesh geometry={taperCandle()} scale={[1.07, h * 0.42, 1.07]}><Mat color="#FFD98A" finish="metal" /></mesh>
+      )}
+      {charm && <mesh geometry={candleCharm(charm)} position={[0, h - 0.004, 0]}><Mat color={spec.color} finish="wax" /></mesh>}
+      {melt < 0.98 && !charm && !spark && (
+        <mesh position={[0, h, 0]} scale={type === "taper" ? [0.5, 0.3, 0.5] : [1, 0.35, 1]}>
           <sphereGeometry args={[0.024, 16, 10]} />
           <Mat color={spec.color} finish="wax" />
         </mesh>
       )}
-      <mesh position={[0, h + 0.012, 0]}>
-        <cylinderGeometry args={[0.003, 0.0035, 0.026, 8]} />
-        <Mat color="#5A4A44" />
-      </mesh>
-      <group position={[0, h + 0.024, 0]}>
-        <Flame lit={lit} blow={blow} seed={seed} />
+      {!spark && (
+        <mesh position={[0, tip + 0.012, 0]}>
+          <cylinderGeometry args={[0.003, 0.0035, 0.026, 8]} />
+          <Mat color="#5A4A44" />
+        </mesh>
+      )}
+      <group position={[0, tip + (spark ? 0 : 0.024), 0]}>
+        <Flame lit={lit} blow={blow} seed={seed} spark={spark} />
       </group>
     </group>
   );
@@ -170,29 +155,37 @@ const Candle = memo(function Candle({ spec, tier, shape, lit, melt, blow }: {
 
 interface Inst { m: THREE.Matrix4; color: string }
 
-function Instances({ geo, items, finish = "frosting" }: { geo: THREE.BufferGeometry; items: Inst[]; finish?: Finish }) {
+const roomFor = (n: number) => 2 ** Math.ceil(Math.log2(Math.max(8, n)));
+function Instances({ geo, items, finish = "frosting", side, onDown }: {
+  geo: THREE.BufferGeometry; items: Inst[]; finish?: Finish; side?: THREE.Side; onDown?: (e: ThreeEvent<PointerEvent>, i: number) => void;
+}) {
   const ref = useRef<THREE.InstancedMesh>(null);
+  // room to grow, so spraying or placing more does not start a new mesh every time
+  const room = roomFor(items.length);
   useLayoutEffect(() => {
     const im = ref.current;
     if (!im) return;
+    im.layers.set(NO_SHADOW);
     const c = new THREE.Color();
     items.forEach((it, i) => {
       im.setMatrixAt(i, it.m);
       im.setColorAt(i, c.set(it.color));
     });
+    im.count = items.length;
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
     im.computeBoundingSphere();
-  }, [items]);
+  }, [items, room]);
   if (!items.length) return null;
   return (
-    <instancedMesh key={items.length} ref={ref} args={[geo, undefined, items.length]} frustumCulled={false}>
-      <Mat finish={finish} vertexColors={!!geo.attributes.color} />
+    <instancedMesh key={room} ref={ref} args={[geo, undefined, room]} frustumCulled={false}
+      onPointerDown={onDown ? (e) => e.instanceId !== undefined && onDown(e, e.instanceId) : undefined}>
+      <Mat finish={finish} side={side} vertexColors={!!geo.attributes.color} />
     </instancedMesh>
   );
 }
 
-function pipingInstances(doc: CakeDoc, tiers: TierInfo[], list: Piping[]) {
+function pipingInstances(doc: Pick<CakeDoc, "shape">, tiers: TierInfo[], list: Piping[]) {
   const byTip = new Map<string, Inst[]>();
   const tubes: { geo: THREE.BufferGeometry; color: string }[] = [];
   const push = (tip: string, it: Inst) => {
@@ -225,19 +218,21 @@ function pipingInstances(doc: CakeDoc, tiers: TierInfo[], list: Piping[]) {
   return { byTip, tubes };
 }
 
-function borderInstances(doc: CakeDoc, tiers: TierInfo[]) {
+function borderInstances(doc: Pick<CakeDoc, "shape" | "border">, tiers: TierInfo[]) {
   const out = new Map<string, Inst[]>();
   const add = (kind: string, it: Inst) => out.set(kind, [...(out.get(kind) ?? []), it]);
   const { top, bottom, color } = doc.border;
+  // most dollops sit side by side; wide ones need more room
+  const gap = (kind: string) => ({ swirl: 1.7, flower: 1.45, cloud: 1.3, heart: 1.25, leaf: 1.25 })[kind] ?? 1;
   tiers.forEach((t, ti) => {
     if (top !== "none") {
-      for (const { p, t: tg } of perimeter(doc.shape, t.r * 0.93, top === "ruffle" ? 0.07 : 0.065)) {
+      for (const { p, t: tg } of perimeter(doc.shape, t.r * 0.93, (top === "ruffle" ? 0.07 : 0.065) * gap(top))) {
         const pos = new THREE.Vector3(p.x, t.y + t.h, p.y);
         add(top, { m: placeMatrix(pos, new THREE.Vector3(0, 1, 0), new THREE.Vector3(tg.x, 0, tg.y), top === "ruffle" ? 0.8 : 0.9), color });
       }
     }
     if (bottom !== "none") {
-      for (const { p, t: tg } of perimeter(doc.shape, t.r * 0.99, 0.075)) {
+      for (const { p, t: tg } of perimeter(doc.shape, t.r * 0.99, 0.075 * gap(bottom))) {
         const out3 = new THREE.Vector3(tg.y, 0, -tg.x);
         if (out3.dot(new THREE.Vector3(p.x, 0, p.y)) < 0) out3.negate();
         const pos = new THREE.Vector3(p.x, t.y + 0.012, p.y).add(out3.clone().multiplyScalar(0.012));
@@ -249,10 +244,10 @@ function borderInstances(doc: CakeDoc, tiers: TierInfo[]) {
   return out;
 }
 
-function sideInstances(doc: CakeDoc, tiers: TierInfo[]) {
+function sideInstances(doc: Pick<CakeDoc, "shape" | "side">, tiers: TierInfo[]) {
   const kind = doc.side.kind;
-  const items: Inst[] = [];
-  if (kind === "none") return { kind, items };
+  const items: Inst[] = [], batches: Batch[] = [], extra = { a: [] as Inst[], b: [] as Inst[] };
+  if (kind === "none") return batches;
   const color = doc.side.color;
   tiers.forEach((t) => {
     const ring = perimeter(doc.shape, t.r, 0.02);
@@ -288,58 +283,105 @@ function sideInstances(doc: CakeDoc, tiers: TierInfo[]) {
         const s = at(i, 0.5, 0.008);
         items.push({ m: placeMatrix(s.pos, s.n, s.tg, 1), color });
       }
+    } else if (kind === "pearls" || kind === "bows") {
+      // garlands between evenly spaced points; pearls swell towards the middle of each swag
+      const swags = Math.max(5, Math.round(N / 20));
+      for (const [drop, big] of kind === "pearls" ? [[0.16, 0.72], [0.34, 1]] : [[0.26, 0.8]])
+        for (let k = 0; k < swags * 11; k++) {
+          const f = (k % 11) / 11, bow = Math.sin(f * Math.PI), s = at(Math.round((k / (swags * 11)) * N), 0.86 - bow * drop, 0.014);
+          items.push({ m: placeMatrix(s.pos, s.n, s.tg, (0.34 + 0.24 * bow) * big), color: kind === "pearls" ? color : "#FFFFFF" });
+        }
+      for (let k = 0; k < swags; k++) { const s = at(Math.round((k / swags) * N), 0.86, 0.02); extra.a.push({ m: placeMatrix(s.pos, s.n, s.tg, 1), color }); }
+    } else if (kind === "flowers") {
+      for (let row = 0; row < 3; row++) for (let i = row % 2 ? 7 : 0, k = 0; i < N; i += 14, k++) {
+        const s = at(i, 0.22 + row * 0.28, 0.004), size = 0.72 + 0.28 * (((k + row) * 7) % 3) / 2;
+        items.push({ m: placeMatrix(s.pos, s.n, s.tg, size, k), color });
+        extra.a.push({ m: placeMatrix(s.pos.clone().addScaledVector(s.n, 0.017 * size), s.n, s.tg, size), color: "#FFD45C" });
+        if ((k + row) % 2) extra.b.push({ m: placeMatrix(s.pos, s.n, s.tg, size, k * 2.1), color: "#86B97A" });
+      }
+    } else if (kind === "stars") {
+      for (let row = 0; row < 3; row++) for (let i = row % 2 ? 6 : 0, k = 0; i < N; i += 12, k++) {
+        const s = at(i, 0.24 + row * 0.27, 0.004);
+        items.push({ m: placeMatrix(s.pos, s.n, s.tg, [1, 0.62, 0.8][(k + row) % 3], 0.25 * Math.sin(k * 5 + row)), color });
+      }
+    } else if (kind === "frills") {
+      for (const row of [0.62, 0.36, 0.1]) for (const { p, t: tg } of perimeter(doc.shape, t.r, 0.074)) {
+        const o = new THREE.Vector3(tg.y, 0, -tg.x);
+        if (o.dot(new THREE.Vector3(p.x, 0, p.y)) < 0) o.negate();
+        items.push({ m: placeMatrix(new THREE.Vector3(p.x, t.y + row * t.h, p.y).addScaledVector(o, 0.002), o.clone().multiplyScalar(0.42).setY(0.9), new THREE.Vector3(tg.x, 0, tg.y), 0.9), color });
+      }
+    } else if (kind === "vine") {
+      const turns = Math.max(4, Math.round(N / 30));
+      for (let i = 0; i < N; i += 2) {
+        const a = (i / N) * turns * Math.PI * 2, s = at(i, 0.5 + 0.2 * Math.sin(a), 0.006), up = Math.cos(a) * 0.5;
+        const along = s.tg.clone().multiplyScalar(Math.cos(up)).setY(Math.sin(up));
+        extra.b.push({ m: placeMatrix(s.pos, s.n, along, 0.85 + 0.2 * Math.sin(i * 2.7), (i % 4 ? 0.8 : -0.8) + 1.57), color: i % 3 ? "#7DB074" : "#9CC78B" });
+        if (i % 8 === 0) { items.push({ m: placeMatrix(s.pos.clone().addScaledVector(s.n, 0.006), s.n, s.tg, 1, i), color }); extra.a.push({ m: placeMatrix(s.pos.clone().addScaledVector(s.n, 0.02), s.n, s.tg, 0.8), color: "#FFD45C" }); }
+      }
     }
   });
-  return { kind, items };
+  const flowery = kind === "flowers" || kind === "vine";
+  batches.push({ geo: SIDE_SHAPE[kind](), items, finish: kind === "pearls" || kind === "bows" ? "pearl" : "frosting" });
+  if (extra.a.length) batches.push(flowery ? { geo: sideShape("eye", () => merge([ball(0.0125, 0, 0, 0, 10)])), items: extra.a, finish: "frosting" }
+    : kind === "bows" ? { geo: sideShape("bow", () => onSide(bowGeometry().clone().scale(0.22, 0.22, 0.22))), items: extra.a, finish: "satin" } : { geo: dollop("pearl"), items: extra.a, finish: "pearl" });
+  if (extra.b.length) batches.push({ geo: sideShape("leaf", () => petal({ w: 0.021, len: 0.062, cup: 0.35, curl: 0.35, tip: "point", segU: 4, segV: 5, shadeBase: 0.75 }).rotateX(Math.PI / 2 - 0.25).translate(0, 0.002, 0)), items: extra.b, finish: "leaf" });
+  return batches;
 }
 
-let _sideHeart: THREE.BufferGeometry | null = null;
-function sideHeart() {
-  if (!_sideHeart) {
-    const s = new THREE.Shape();
-    for (let i = 0; i < 64; i++) {
-      const t = (i / 64) * Math.PI * 2;
-      const x = (16 * Math.pow(Math.sin(t), 3)) / 17 * 0.045, y = ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17) * 0.045;
-      if (i) s.lineTo(x, y);
-      else s.moveTo(x, y);
-    }
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 4 });
-    // stand it on the surface: face points along +Y (the "normal" axis in placeMatrix)
-    g.rotateX(-Math.PI / 2);
-    g.rotateY(Math.PI);
-    _sideHeart = toCreasedNormals(g, 0.7);
-  }
-  return _sideHeart;
-}
+interface Batch { geo: THREE.BufferGeometry; items: Inst[]; finish: Finish; side?: THREE.Side }
+const sideShapes = new Map<string, THREE.BufferGeometry>();
+const sideShape = (key: string, make: () => THREE.BufferGeometry) => {
+  let g = sideShapes.get(key);
+  if (!g) sideShapes.set(key, (g = make()));
+  return g;
+};
+/** Turn a shape that faces +Z so it lies on the side of the cake, upright. */
+const onSide = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2).rotateY(Math.PI);
+const SIDE_SHAPE: Record<Exclude<CakeDoc["side"]["kind"], "none">, () => THREE.BufferGeometry> = {
+  swag: () => dollop("bead"), dots: () => dollop("bead"), pearls: () => dollop("bead"), bows: () => dollop("bead"), spiral: () => dollop("star"), frills: () => dollop("ruffle"),
+  hearts: () => sideShape("heart", () => onSide(plate(heartPoints(0.045, 48), 0.008, 0.006, 0.9, 4).translate(0, 0, 0.004))),
+  stars: () => sideShape("star", () => onSide(plate(starPoints(0.05, 5, 0.5), 0.007, 0.006, 0.9, 4).translate(0, 0, 0.004))),
+  flowers: () => sideShape("flower", () => dropFlower(0.046)), vine: () => sideShape("flower", () => dropFlower(0.046)),
+};
 
 /* ------------------------------------------------------------------ toppers / text / photo */
 
-const TopperMesh = memo(function TopperMesh({ t, tier, shape, selected, onDown }: {
-  t: Topper; tier: TierInfo; shape: CakeDoc["shape"]; selected: boolean; onDown?: (e: ThreeEvent<PointerEvent>, id: string) => void;
-}) {
-  const parts = topperParts(t.kind);
-  const main = t.color ?? TOPPER_BY_ID[t.kind]?.colors?.[0] ?? "#FFFFFF";
+const GROW = 1.6;
+const topperColor = (t: Topper) => t.color ?? TOPPER_BY_ID[t.kind].colors?.[0] ?? "#FFFFFF";
+
+/** The topper being edited, breathing and glowing. */
+function PickedTopper({ t, tier, shape, onDown }: { t: Topper; tier: TierInfo; shape: CakeDoc["shape"]; onDown?: (e: ThreeEvent<PointerEvent>, id: string) => void }) {
   const { pos } = surface(shape, tier, 0, t.u, t.v);
   const g = useRef<THREE.Group>(null);
-  useFrame((st) => {
-    if (g.current) g.current.scale.setScalar(t.scale * 1.6 * (selected ? 1.1 + Math.sin(st.clock.elapsedTime * 6) * 0.04 : 1));
-  });
+  useFrame((st) => g.current?.scale.setScalar(t.scale * GROW * (1.1 + Math.sin(st.clock.elapsedTime * 6) * 0.04)));
   return (
     <group ref={g} position={pos} rotation={[0, -t.rot, 0]} onPointerDown={onDown ? (e) => onDown(e, t.id) : undefined}>
-      {parts.map((p, i) => (
+      {topperParts(t.kind).map((p, i) => (
         <mesh key={i} geometry={p.geo}>
-          <Mat
-            color={p.color === "main" ? main : p.color}
-            vertexColors={!!p.geo.attributes.color}
-            finish={p.finish ?? "matte"}
-            emissive={selected ? SELECT_GLOW : undefined}
-            emissiveIntensity={0.3}
-          />
+          <Mat color={p.main ? topperColor(t) : p.color} vertexColors finish={p.finish} emissive={SELECT_GLOW} emissiveIntensity={0.3} />
         </mesh>
       ))}
     </group>
   );
+}
+
+/** All toppers of one kind, one draw per material. */
+const Toppers = memo(function Toppers({ kind, list, tiers, shape, onDown }: {
+  kind: TopperKind; list: Topper[]; tiers: TierInfo[]; shape: CakeDoc["shape"]; onDown?: (e: ThreeEvent<PointerEvent>, id: string) => void;
+}) {
+  const parts = topperParts(kind);
+  const items = useMemo(() => {
+    const at = list.map((t) => new THREE.Matrix4().compose(surface(shape, tiers[t.tier], 0, t.u, t.v).pos, new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -t.rot), new THREE.Vector3().setScalar(t.scale * GROW)));
+    return parts.map((p) => at.map((m, i) => ({ m, color: p.main ? topperColor(list[i]) : p.color })));
+  }, [parts, list, tiers, shape]);
+  return parts.map((p, i) => <Instances key={i} geo={p.geo} items={items[i]} finish={p.finish} onDown={onDown && ((e, n) => list[n] && onDown(e, list[n].id))} />);
 });
+
+function groupToppers(list: Topper[], tiers: number, skip?: string | null) {
+  const by = new Map<TopperKind, Topper[]>();
+  for (const t of list) if (t.id !== skip && t.tier < tiers) by.set(t.kind, [...(by.get(t.kind) ?? []), t]);
+  return [...by];
+}
 
 function Writing({ doc, tier }: { doc: CakeDoc; tier: TierInfo }) {
   const { text, color, font, u, v, size } = doc.writing;
@@ -367,26 +409,25 @@ function Cookie({ doc, tier }: { doc: CakeDoc; tier: TierInfo }) {
   useEffect(() => {
     document.fonts?.ready.then(() => setFontsReady((n) => n + 1));
   }, []);
-  const tex = useMemo(() => (text.trim() ? { front: cookieTexture(text.trim().slice(0, 14), shape, color), back: cookieTexture("", shape, color, true) } : null), [text, shape, color, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { tex?.front.tex.dispose(); tex?.back.tex.dispose(); }, [tex]);
+  const tex = useMemo(() => (text.trim() ? cookieText(text.trim().slice(0, 14), shape) : null), [text, shape, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => tex?.dispose(), [tex]);
   if (!tex) return null;
+  const { base, icing, bottom } = cookieGeometry(shape);
   const w = Math.min(0.62, tier.r * 0.9);
-  const h = w / tex.front.aspect;
   const back = -radiusAt(doc.shape, -Math.PI / 2) * tier.r * 0.5;
-  const y = tier.y + tier.h + 0.1 + h / 2;
   return (
-    <group position={[0, y, back]} rotation={[-0.12, 0, 0]}>
-      <mesh>
-        <planeGeometry args={[w, h]} />
-        <Mat map={tex.front.tex} transparent alphaTest={0.5} finish="cookie" />
-      </mesh>
-      <mesh rotation={[0, Math.PI, 0]} position={[0, 0, -0.004]}>
-        <planeGeometry args={[w, h]} />
-        <Mat map={tex.back.tex} transparent alphaTest={0.5} finish="cookie" />
-      </mesh>
-      {[-w * 0.25, w * 0.25].map((x) => (
-        <mesh key={x} position={[x, -h / 2 - 0.04, -0.006]}>
-          <cylinderGeometry args={[0.006, 0.006, 0.22, 10]} />
+    <group position={[0, tier.y + tier.h + 0.1 - bottom * w, back]} rotation={[-0.12, 0, 0]}>
+      <group scale={w}>
+        <mesh geometry={base}><Mat color="#D9A066" finish="cookie" /></mesh>
+        <mesh geometry={icing}><Mat color={color} finish="frosting" /></mesh>
+        <mesh position={[0, 0, 0.0475]}>
+          <planeGeometry args={[1, 0.5]} />
+          <Mat map={tex} transparent finish="frosting" />
+        </mesh>
+      </group>
+      {[-w * 0.2, w * 0.2].map((x) => (
+        <mesh key={x} position={[x, bottom * w + 0.02, -0.004]}>
+          <cylinderGeometry args={[0.006, 0.006, 0.26, 10]} />
           <Mat color="#F5EBDD" />
         </mesh>
       ))}
@@ -421,6 +462,8 @@ function Photo({ url, doc, tier }: { url: string; doc: CakeDoc; tier: TierInfo }
 
 /* ------------------------------------------------------------------ the cake */
 
+const useDispose = (list: THREE.BufferGeometry[]) => useEffect(() => () => list.forEach((g) => g.dispose()), [list]);
+
 export interface CakeModelProps {
   doc: CakeDoc;
   friends?: { name: string; flower: CandleGift }[];
@@ -430,6 +473,8 @@ export interface CakeModelProps {
   blow?: React.RefObject<number>;
   showCandles?: boolean;
   showBoard?: boolean;
+  /** draw the pedestal of the cake stand */
+  foot?: boolean;
   selectedTopper?: string | null;
   /** live preview of a stroke / spray being drawn */
   draftPiping?: Piping | null;
@@ -439,23 +484,27 @@ export interface CakeModelProps {
 }
 
 export default function CakeModel({
-  doc, friends, lit, melt = 1, blow, showCandles = true, showBoard = true, selectedTopper, draftPiping, draftSprinkles, onSurface, onTopperDown,
+  doc, friends, lit, melt = 1, blow, showCandles = true, showBoard = true, foot = false, selectedTopper, draftPiping, draftSprinkles, onSurface, onTopperDown,
 }: CakeModelProps) {
-  const tiers = useMemo(() => tierLayout(doc), [doc]);
-  const tierGeos = useMemo(
-    () => tiers.map((t) => paintTier(tierGeometry(doc.shape, t.r, t.h), doc, t.h)),
-    [tiers, doc.shape, doc.frost, doc.flavor, doc.filling], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const dripGeos = useMemo(() => (doc.drip ? tiers.map((t, i) => dripGeometry(doc.shape, t.r, t.h, 7 + i * 13)) : []), [tiers, doc.drip, doc.shape]);
-  const board = useMemo(() => boardGeometry(doc.shape, tiers[0].r), [doc.shape, tiers]);
+  // Dragging replaces the document many times a second: every part below only depends on the fields it is made from.
+  const { shape, size, height, frost, flavor, filling, border, side: sideOf, boardStyle } = doc, count = doc.tiers, dripping = !!doc.drip;
+  const tiers = useMemo(() => tierLayout({ size, tiers: count, height }), [size, count, height]);
+  const bare = useMemo(() => tiers.map((t) => tierGeometry(shape, t.r, t.h, frost.style)), [tiers, shape, frost.style]);
+  const tierGeos = useMemo(() => bare.map((g, i) => paintTier(g.clone(), { frost, flavor, filling }, tiers[i].h)), [bare, tiers, frost, flavor, filling]);
+  const dripGeos = useMemo(() => (dripping ? tiers.map((t, i) => dripGeometry(shape, t.r, t.h, 7 + i * 13)) : []), [tiers, dripping, shape]);
+  const board = useMemo(() => boardParts(shape, tiers[0].r, boardStyle, foot), [shape, tiers, boardStyle, foot]);
   // with a drip the top is covered by a few mm of ganache: everything on top sits on it, not inside it
-  const deco = useMemo(() => (doc.drip ? tiers.map((t) => ({ ...t, y: t.y + 0.008 })) : tiers), [tiers, doc.drip]);
-  useEffect(() => () => tierGeos.forEach((g) => g.dispose()), [tierGeos]);
+  const deco = useMemo(() => (dripping ? tiers.map((t) => ({ ...t, y: t.y + 0.008 })) : tiers), [tiers, dripping]);
+  useDispose(tierGeos);
+  useDispose(dripGeos);
+  useEffect(() => () => board.forEach((p) => p.geo.dispose()), [board]);
 
-  const piping = useMemo(() => pipingInstances(doc, deco, draftPiping ? [...doc.piping, draftPiping] : doc.piping), [doc, deco, draftPiping]);
+  const piping = useMemo(() => pipingInstances({ shape }, deco, draftPiping ? [...doc.piping, draftPiping] : doc.piping), [shape, deco, doc.piping, draftPiping]);
   useEffect(() => () => piping.tubes.forEach((t) => t.geo.dispose()), [piping]);
-  const borders = useMemo(() => borderInstances(doc, deco), [doc, deco]);
-  const side = useMemo(() => sideInstances(doc, deco), [doc, deco]);
+  const borders = useMemo(() => borderInstances({ shape, border }, deco), [shape, border, deco]);
+  const side = useMemo(() => sideInstances({ shape, side: sideOf }, deco), [shape, sideOf, deco]);
+  const toppers = useMemo(() => groupToppers(doc.toppers, count, selectedTopper), [doc.toppers, count, selectedTopper]);
+  const picked = selectedTopper ? doc.toppers.find((t) => t.id === selectedTopper && t.tier < count) : undefined;
   const sprinkles = useMemo(() => {
     const by = new Map<string, Inst[]>();
     const list = draftSprinkles ? [...doc.sprinkles, draftSprinkles] : doc.sprinkles;
@@ -475,15 +524,13 @@ export default function CakeModel({
     return by;
   }, [doc.shape, doc.sprinkles, draftSprinkles, deco]);
 
-  const candles = useMemo(() => (showCandles ? candleList(doc, friends) : []), [doc, friends, showCandles]);
+  const candles = useMemo(() => candleList(doc, friends), [doc, friends]);
   const topTier = deco[deco.length - 1];
 
   return (
     <group>
       {showBoard && (
-        <mesh geometry={board}>
-          <Mat color={doc.board} finish="gloss" />
-        </mesh>
+        board.map((p, i) => <mesh key={i} geometry={p.geo}><Mat color={p.color ?? doc.board} vertexColors={!!p.geo.attributes.color} finish={p.finish} /></mesh>)
       )}
       {tiers.map((t, i) => (
         <group key={i} position={[0, t.y, 0]}>
@@ -492,7 +539,7 @@ export default function CakeModel({
             onPointerDown={onSurface ? (e) => onSurface(e, i, "down") : undefined}
             onPointerMove={onSurface ? (e) => onSurface(e, i, "move") : undefined}
           >
-            <Mat vertexColors finish="frosting" />
+            <Mat vertexColors finish="frosting" grain={creamStrokes()} grainDepth={0.32} />
           </mesh>
           {dripGeos[i] && (
             <mesh geometry={dripGeos[i]}>
@@ -503,30 +550,28 @@ export default function CakeModel({
       ))}
 
       {[...borders].map(([kind, items]) => <Instances key={`b-${kind}`} geo={dollop(kind as Piping["tip"])} items={items} />)}
-      {side.items.length > 0 && (
-        <Instances geo={side.kind === "hearts" ? sideHeart() : side.kind === "spiral" ? dollop("star") : dollop("bead")} items={side.items} />
-      )}
+      {side.map((b, i) => <Instances key={`side${i}`} {...b} />)}
       {[...piping.byTip].map(([tip, items]) => <Instances key={`p-${tip}`} geo={dollop(tip as Piping["tip"])} items={items} />)}
       {piping.tubes.map((t, i) => (
         <mesh key={`t${i}`} geometry={t.geo}>
           <Mat color={t.color} finish="frosting" />
         </mesh>
       ))}
-      {[...sprinkles].map(([kind, items]) => <Instances key={`s-${kind}`} geo={sprinkleGeometry(kind)} items={items} finish="glaze" />)}
+      {[...sprinkles].map(([kind, items]) => <Instances key={`s-${kind}`} geo={sprinkleGeometry(kind)} items={items} finish={SPRINKLE_FINISH[kind as SprinkleKind] ?? "glaze"} side={kind === "gold" ? THREE.DoubleSide : undefined} />)}
 
       {doc.photo && <Photo url={doc.photo} doc={doc} tier={topTier} />}
       <Writing doc={doc} tier={topTier} />
       <Cookie doc={doc} tier={topTier} />
 
-      {doc.toppers.map((t) =>
-        deco[t.tier] ? (
-          <TopperMesh key={t.id} t={t} tier={deco[t.tier]} shape={doc.shape} selected={t.id === selectedTopper} onDown={onTopperDown} />
-        ) : null,
-      )}
+      {toppers.map(([kind, list]) => <Toppers key={kind} kind={kind} list={list} tiers={deco} shape={shape} onDown={onTopperDown} />)}
+      {picked && <PickedTopper t={picked} tier={deco[picked.tier]} shape={shape} onDown={onTopperDown} />}
 
-      {candles.map((c) => (
-        <Candle key={c.id} spec={c} tier={deco[c.tier]} shape={doc.shape} lit={lit ? lit.has(c.id) : true} melt={melt} blow={blow} />
-      ))}
+      {/* there from the start, so their shaders are ready when the gift box opens */}
+      <group visible={showCandles}>
+        {candles.map((c) => (
+          <Candle key={c.id} spec={c} tier={deco[c.tier]} shape={shape} lit={lit ? lit.has(c.id) : true} melt={melt} blow={blow} />
+        ))}
+      </group>
     </group>
   );
 }
@@ -550,5 +595,3 @@ export function CutFaces({ doc, angles, tex }: { doc: CakeDoc; angles: number[];
     </group>
   );
 }
-
-export { outlineCache, TIP_SPACING };

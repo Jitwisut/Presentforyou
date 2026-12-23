@@ -4,10 +4,11 @@ import * as THREE from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   CAKE_FONTS, clampTop, flavorOf, fillingOf, outline, outlineCache, radiusAt,
-  type BorderKind, type CakeDoc, type CakeShape, type CookieShape, type FontId, type TipKind, type TopperKind,
+  type BoardStyle, type CakeDoc, type CakeShape, type CookieShape, type FontId, type SprinkleKind,
 } from "@/lib/cake";
 import type { Finish } from "../three/look";
-import { bowGeometry, flowerParts, merge } from "../bouquet/geometry";
+import { heartPoints, merge, petal, plate, shade, starPoints } from "../three/shapes";
+import { dropFlower } from "./cream";
 
 const Y = new THREE.Vector3(0, 1, 0);
 
@@ -20,221 +21,70 @@ function sphere(r: number, x = 0, y = 0, z = 0, seg = 16) {
   return g;
 }
 
-/* ================================================================ tiers */
+/* ================================================================ boards */
 
-const BEVEL = 0.045;
-
-function tierBevel(shape: CakeShape, r: number) {
-  return shape === "round" || shape === "square" || shape === "heart" ? BEVEL : Math.min(BEVEL, r * 0.045);
-}
-
-/** One cake tier: the outline extruded upward, soft bevelled edges, base at y=0, top at y=h. */
-export function tierGeometry(shape: CakeShape, r: number, h: number) {
-  // inset the outline along its normals (not radially) so that after the bevel grows it back out,
-  // the finished surface sits exactly on outline × r for every shape (decorations rely on that)
-  const pts = outlineCache(shape);
-  const n = pts.length;
-  const s = new THREE.Shape();
-  const bevel = tierBevel(shape, r);
-  for (let i = 0; i < n; i++) {
-    const [px, pz] = pts[(i + n - 1) % n], [x, z] = pts[i], [nx, nz] = pts[(i + 1) % n];
-    let tx = nx - px, tz = nz - pz;
-    const tl = Math.hypot(tx, tz) || 1;
-    tx /= tl;
-    tz /= tl;
-    // outward normal of a counter-clockwise outline (x right, z toward viewer)
-    let ox = tz, oz = -tx;
-    if (ox * x + oz * z < 0) { ox = -ox; oz = -oz; }
-    const ix = x * r - ox * bevel, iz = z * r - oz * bevel;
-    if (i) s.lineTo(ix, -iz);
-    else s.moveTo(ix, -iz);
-  }
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, {
-    depth: Math.max(0.05, h - bevel * 2), steps: 14, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 4,
-  });
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, bevel, 0);
-  return creased(g, 0.5);
-}
-
-/** Paint frosting colours into vertex colours (smooth / naked layers / ombre / stripes). */
-export function paintTier(g: THREE.BufferGeometry, doc: CakeDoc, h: number) {
-  const pos = g.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const a = new THREE.Color(doc.frost.color);
-  const b = new THREE.Color(doc.frost.color2);
-  const sponge = new THREE.Color(flavorOf(doc.flavor).sponge);
-  const fill = new THREE.Color(fillingOf(doc.filling).color);
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const t = Math.min(1, Math.max(0, y / h));
-    const top = y > h - BEVEL * 0.6;
-    switch (doc.frost.style) {
-      case "ombre":
-        c.copy(b).lerp(a, Math.pow(t, 0.9));
-        break;
-      case "stripes": {
-        const ang = Math.atan2(z, x);
-        c.copy(top ? a : Math.floor(((ang + Math.PI) / (Math.PI * 2)) * 24) % 2 ? a : b);
-        break;
-      }
-      case "naked": {
-        if (top) c.copy(a);
-        else {
-          // sponge / filling / sponge / filling / sponge, thinly scraped with cream
-          const band = Math.floor(t * 5);
-          c.copy(band % 2 ? fill : sponge).lerp(a, band % 2 ? 0.35 : 0.42);
-        }
-        break;
-      }
-      default:
-        c.copy(a);
-    }
-    // Shaded base and faint spatula ridges follow the icing around the perimeter.
-    if (!top) {
-      const stroke = Math.sin(33 * t + 0.65 * Math.sin(5 * x + 3 * z));
-      c.multiplyScalar(0.98 + 0.022 * stroke - 0.19 * (1 - t) ** 9);
-    }
-    col[i * 3] = c.r;
-    col[i * 3 + 1] = c.g;
-    col[i * 3 + 2] = c.b;
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  return g;
-}
-
-/** Cake board: the bottom outline grown outward, with scallops. */
 const denseOutlines = new Map<CakeShape, [number, number][]>();
-export function boardGeometry(shape: CakeShape, r: number) {
+function dense(shape: CakeShape) {
   let pts = denseOutlines.get(shape);
-  if (!pts) {
-    pts = outline(shape, 480);
-    denseOutlines.set(shape, pts);
-  }
-  const s = new THREE.Shape();
-  const n = pts.length;
-  pts.forEach(([x, z], i) => {
-    const scallop = 1 + 0.025 * Math.cos((i / n) * Math.PI * 2 * 24);
-    const k = (r + 0.22) * scallop;
-    if (i) s.lineTo(x * k, -z * k);
-    else s.moveTo(x * k, -z * k);
-  });
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 4 });
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, -0.05, 0);
-  return creased(g, 0.5);
+  if (!pts) denseOutlines.set(shape, (pts = outline(shape, 480)));
+  return pts;
+}
+/** The cake's own outline, `grow` wider all round, as a flat slab with its top at y = `top`. */
+function slab(shape: CakeShape, grow: (i: number, n: number) => number, depth: number, top: number, bevel = 0.012, holes: THREE.Path[] = []) {
+  const pts = dense(shape), n = pts.length, s = new THREE.Shape(pts.map(([x, z], i) => new THREE.Vector2(x * grow(i, n), -z * grow(i, n))));
+  s.holes = holes;
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 8 });
+  return creased(g.rotateX(-Math.PI / 2).translate(0, top - depth - bevel, 0), 0.5);
 }
 
-/**
- * Ganache drip: one smooth glossy shell that covers the top, rolls over the rounded edge and runs down
- * the side in uneven drips with a bead at the end of each long one.
- */
-export function dripGeometry(shape: CakeShape, r: number, h: number, seed = 7) {
-  const base = outlineCache(shape);
-  let s = seed;
-  const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  // upsample the outline for smooth drips
-  const pts: [number, number][] = [];
-  for (let i = 0; i < base.length; i++) {
-    const [x1, z1] = base[i], [x2, z2] = base[(i + 1) % base.length];
-    pts.push([x1, z1], [(x1 + x2) / 2, (z1 + z2) / 2]);
-  }
-  const C = pts.length;
-  // outward normals along the outline
-  // (tangent over a few neighbours so the offset follows the bisector at sharp corners like the heart's tip)
-  const outN = pts.map(([x, z], i) => {
-    const [px, pz] = pts[(i + C - 3) % C], [nx, nz] = pts[(i + 3) % C];
-    let ox = nz - pz, oz = -(nx - px);
-    const l = Math.hypot(ox, oz) || 1;
-    ox /= l;
-    oz /= l;
-    if (ox * x + oz * z < 0) { ox = -ox; oz = -oz; }
-    return [ox, oz] as [number, number];
-  });
-  // drip lengths: a base lip plus gaussian drips
-  const maxL = Math.min(h * 0.8, 0.32);
-  const drips: { c: number; a: number; w: number }[] = [];
-  for (let k = 0; k < Math.round(C / 11); k++) {
-    drips.push({ c: ((k + rnd() * 0.6) / Math.round(C / 11)) * C, a: 0.03 + rnd() * (rnd() < 0.4 ? maxL : maxL * 0.45), w: 2.6 + rnd() * 2.8 });
-  }
-  const lens = pts.map((_, i) => {
-    let L = 0.03;
-    for (const d of drips) {
-      const dd = Math.min(Math.abs(i - d.c), C - Math.abs(i - d.c));
-      L = Math.max(L, 0.03 + d.a * Math.exp(-((dd / d.w) ** 2)));
-    }
-    return Math.min(maxL, L);
-  });
+/** How far the stand's foot reaches below the cake. */
+export const STAND_FOOT = 0.62;
+const BOARD_TOP = 0.002;
 
-  // rows: centre → top → over the edge → down the side to the drip end
-  const rows: ((i: number) => [number, number, number, number])[] = []; // → x, y, z, shade
-  const P = (i: number, rad: number, off: number, y: number, sh: number): [number, number, number, number] => {
-    const [x, z] = pts[i], [ox, oz] = outN[i];
-    return [x * rad + ox * off, y, z * rad + oz * off, sh];
-  };
-  const top = h + 0.006;
-  const bevel = tierBevel(shape, r);
-  rows.push((i) => P(i, 0, 0, top, 1));
-  rows.push((i) => P(i, r * 0.5, 0, top, 1));
-  rows.push((i) => P(i, r, -bevel - 0.005, top, 1));
-  rows.push((i) => P(i, r, -bevel * 0.49, h + 0.004, 1));
-  rows.push((i) => P(i, r, -0.004, h - 0.01, 0.98));
-  rows.push((i) => P(i, r, 0.007, h - 0.03, 0.96));
-  const M = 12;
-  for (let m = 1; m <= M; m++) {
-    const t = m / M;
-    rows.push((i) => {
-      const L = lens[i];
-      const y = h - 0.03 - t * (L - 0.03);
-      // a little bead swells at the end, then tucks back in
-      const bead = Math.exp(-(((t - 0.86) / 0.12) ** 2)) * Math.min(1, L / 0.12) * 0.006;
-      const off = t === 1 ? 0.002 : 0.008 + bead;
-      return P(i, r, off, t === 1 ? y - 0.008 : y, 0.95 - t * 0.12);
-    });
-  }
-  const R = rows.length;
-  const pos = new Float32Array(R * C * 3), col = new Float32Array(R * C * 3);
-  for (let rr = 0; rr < R; rr++)
-    for (let i = 0; i < C; i++) {
-      const [x, y, z, sh] = rows[rr](i);
-      const k = (rr * C + i) * 3;
-      pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
-      col[k] = col[k + 1] = col[k + 2] = sh;
+export interface BoardPart { geo: THREE.BufferGeometry; finish: Finish; /** default: the colour the sender picked */ color?: string }
+/** What the cake stands on. `foot` = draw the stand's pedestal too (not inside the gift box). */
+export function boardParts(shape: CakeShape, r: number, style: BoardStyle = "scallop", foot = false): BoardPart[] {
+  const wide = r * Math.max(...outlineCache(shape).map(([x, z]) => Math.hypot(x, z)));
+  switch (style) {
+    case "plate":
+    case "stand": {
+      const R = wide + 0.24;
+      const plate = new THREE.LatheGeometry([[0, -0.012], [R - 0.1, -0.012], [R - 0.05, -0.006], [R - 0.012, 0.018], [R, 0.022], [R + 0.004, 0.012], [R - 0.03, -0.02], [R - 0.1, -0.045], [0, -0.05]].reverse().map(([x, y]) => new THREE.Vector2(Math.max(0.0005, x), y)), 96);
+      if (style === "plate") return [{ geo: plate, finish: "gloss" }, { geo: new THREE.TorusGeometry(R + 0.001, 0.005, 6, 120).rotateX(Math.PI / 2).translate(0, 0.019, 0), finish: "metal", color: "#E9C46A" }];
+      const skirt = new THREE.CylinderGeometry(R + 0.004, R + 0.012, 0.1, 288, 3, true).translate(0, -0.036, 0), p = skirt.attributes.position;
+      // the skirt hangs in scallops with a small ripple
+      for (let i = 0; i < p.count; i++) {
+        const a = Math.atan2(p.getZ(i), p.getX(i)), t = (0.014 - p.getY(i)) / 0.1, drop = 0.62 + 0.38 * Math.abs(Math.cos(a * 12)) ** 0.6, k = 1 + (0.008 * Math.cos(a * 72) * t) / R;
+        p.setXYZ(i, p.getX(i) * k, 0.016 - t * 0.1 * drop, p.getZ(i) * k);
+      }
+      skirt.computeVertexNormals();
+      const parts: BoardPart[] = [{ geo: plate, finish: "gloss" }, { geo: skirt, finish: "ceramic" }];
+      if (foot) {
+        const F = -STAND_FOOT, base = Math.min(0.72, wide * 0.68);
+        const leg = new THREE.LatheGeometry([[0.0005, F], [base, F], [base, F + 0.018], [base * 0.92, F + 0.035], [base * 0.5, F + 0.075], [0.13, F + 0.16], [0.095, F + 0.24], [0.145, F + 0.29], [0.095, F + 0.34], [0.11, F + 0.42], [0.24, F + 0.53], [0.36, -0.04]].map(([x, y]) => new THREE.Vector2(x, y)), 64);
+        parts.push({ geo: leg, finish: "gloss" });
+      }
+      return parts;
     }
-  // wind the triangles so the front faces point outwards (up on the cap), whatever the outline direction
-  const v3 = (k: number) => new THREE.Vector3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
-  const capN = new THREE.Vector3().crossVectors(v3(C + 1).sub(v3(C)), v3(2 * C).sub(v3(C)));
-  const flip = capN.y < 0;
-  const idx: number[] = [];
-  for (let rr = 0; rr < R - 1; rr++)
-    for (let i = 0; i < C; i++) {
-      const a = rr * C + i, b = rr * C + ((i + 1) % C), c = a + C, d = b + C;
-      if (flip) idx.push(a, c, b, b, c, d);
-      else idx.push(a, b, c, b, d, c);
+    case "wood": {
+      const R = wide + 0.2, g = new THREE.CylinderGeometry(R, R * 0.985, 0.055, 96, 1).translate(0, -0.027, 0).toNonIndexed(), top = new THREE.RingGeometry(0.0005, R, 96, 34).rotateX(-Math.PI / 2).translate(0, BOARD_TOP, 0), p = top.attributes.position, c = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i) + 0.13, z = p.getZ(i) - 0.07, a = Math.atan2(z, x), q = Math.hypot(x, z) + 0.012 * Math.sin(a * 3) + 0.007 * Math.sin(a * 7 + 2);
+        c.fill(0.9 + 0.1 * Math.sin(q * 74), i * 3, i * 3 + 3);
+      }
+      top.setAttribute("color", new THREE.BufferAttribute(c, 3));
+      return [{ geo: merge([top]), finish: "cookie" }, { geo: creased(g, 0.5), finish: "cookie", color: "#7A5236" }];
     }
-  const shell = new THREE.BufferGeometry();
-  shell.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  shell.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  shell.setIndex(idx);
-  shell.computeVertexNormals();
-
-  // beads at the end of the longer drips
-  const drops: THREE.BufferGeometry[] = [];
-  for (const d of drips) {
-    const i = Math.round(d.c) % C;
-    const L = lens[i];
-    if (L < 0.09) continue;
-    const rad = 0.014 + Math.min(0.008, L * 0.03);
-    const [x, , z] = P(i, r, 0.006, 0, 0);
-    const g = sphere(rad, x, h - L + rad * 0.2, z, 16);
-    const c = new Float32Array(g.attributes.position.count * 3).fill(0.84);
-    g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-    drops.push(g);
+    case "doily": {
+      const pts = dense(shape), holes: THREE.Path[] = [], n = 48;
+      for (let i = 0; i < n; i++) for (const [out, size] of [[0.27, 0.0165], [0.215, 0.0095]] as const) {
+        const [x, z] = pts[Math.round(((i + (size > 0.01 ? 0 : 0.5)) / n) * 480) % 480], k = r + out;
+        holes.push(new THREE.Path().absellipse(x * k, -z * k, size, size, 0, Math.PI * 2) as THREE.Path);
+      }
+      return [{ geo: slab(shape, (i, m) => r + 0.295 + 0.022 * Math.abs(Math.cos((i / m) * Math.PI * n)), 0.004, -0.012, 0, holes), finish: "paper", color: "#FFFFFF" }, { geo: slab(shape, () => r + 0.17, 0.026, 0, 0.008), finish: "gloss" }];
+    }
+    default: return [{ geo: slab(shape, (i, n) => (r + 0.22) * (1 + 0.025 * Math.cos((i / n) * Math.PI * 2 * 24)), 0.04, BOARD_TOP), finish: "gloss" }];
   }
-  return merge([shell, ...drops]);
 }
 
 /* ================================================================ surface maths */
@@ -293,272 +143,6 @@ export function placeMatrix(pos: THREE.Vector3, normal: THREE.Vector3, tangent: 
   return m;
 }
 
-/* ================================================================ dollops (piping / borders) */
-
-/** "Kiss" shape: a lathe from a round base to a point, with ridges for star tips. */
-function kiss(r: number, h: number, ridges: number, twist = 0) {
-  const prof: THREE.Vector2[] = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8;
-    prof.push(new THREE.Vector2(r * Math.sin(Math.PI * 0.5 * (1 - t)) * (1 - t * 0.15) + 0.001, h * (t < 0.5 ? t * 1.2 : 0.6 + (t - 0.5) * 0.8)));
-  }
-  const g = new THREE.LatheGeometry(prof, 40);
-  if (ridges) {
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const a = Math.atan2(z, x) + twist * (y / h);
-      const k = 1 + 0.22 * Math.cos(a * ridges);
-      const rr = Math.hypot(x, z) * k;
-      p.setXYZ(i, Math.cos(a) * rr, y, Math.sin(a) * rr);
-    }
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-function teardrop(len: number, r: number) {
-  // lying along +X, rising in +Y
-  const g = new THREE.SphereGeometry(1, 22, 14);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const taper = 1 - (x + 1) * 0.38;
-    p.setXYZ(i, x * len, Math.max(0, y) * r * 1.1 * taper + y * 0.002, z * r * taper);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-function rosette(r: number) {
-  // a piped rose: a rising spiral of icing
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40;
-    const a = t * Math.PI * 5;
-    const rr = r * (1 - t) * 0.85 + r * 0.08;
-    pts.push(new THREE.Vector3(Math.cos(a) * rr, r * 0.25 + t * r * 0.45, Math.sin(a) * rr));
-  }
-  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, r * 0.26, 10, false);
-  return merge([g, sphere(r * 0.26, pts[40].x, pts[40].y, pts[40].z, 12)]);
-}
-
-function leaf(len: number) {
-  const g = new THREE.SphereGeometry(1, 16, 10);
-  g.scale(len, 0.012, len * 0.42);
-  g.translate(len * 0.85, 0.012, 0);
-  return g;
-}
-
-const dollopCache = new Map<string, THREE.BufferGeometry>();
-export function dollop(kind: TipKind | BorderKind) {
-  let g = dollopCache.get(kind);
-  if (g) return g;
-  switch (kind) {
-    case "round": g = sphere(0.04, 0, 0.016, 0, 16); break;
-    case "bead": g = sphere(0.04, 0, 0.022, 0, 18); break;
-    case "star": g = kiss(0.062, 0.1, 8, 0.8); break;
-    case "rosette": g = rosette(0.085); break;
-    case "shell": { const t = teardrop(0.07, 0.05); t.translate(0.024, 0, 0); g = t; break; }
-    case "leaf": g = leaf(0.075); break;
-    case "rope": { const t = new THREE.TorusGeometry(0.03, 0.017, 10, 20); t.rotateZ(Math.PI / 2); t.rotateY(0.7); t.translate(0, 0.02, 0); g = t; break; }
-    case "ruffle": {
-      const t = new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24, 1, false, 0, Math.PI);
-      t.rotateX(Math.PI / 2);
-      t.rotateY(Math.PI / 2);
-      g = t;
-      break;
-    }
-    default: g = sphere(0.03);
-  }
-  dollopCache.set(kind, g);
-  return g;
-}
-
-/** Recommended spacing when piping a line with a tip. */
-export const TIP_SPACING: Record<TipKind, number> = { round: 0.022, bead: 0.07, star: 0.09, rosette: 0.15, shell: 0.085, leaf: 0.1 };
-
-/* ================================================================ toppers */
-
-export interface TopperPart { geo: THREE.BufferGeometry; color: string | "main"; finish?: Finish }
-
-function lathe(prof: [number, number][], seg = 32) {
-  return new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), seg);
-}
-
-function shapeExtrude(points: [number, number][], depth: number, bevel = 0.008) {
-  const s = new THREE.Shape();
-  points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 12 });
-  g.translate(0, 0, -depth / 2);
-  return creased(g, 0.7);
-}
-
-export function heartPoints(size: number, n = 40): [number, number][] {
-  return Array.from({ length: n }, (_, i) => {
-    const t = (i / n) * Math.PI * 2;
-    return [(16 * Math.pow(Math.sin(t), 3) / 17) * size, ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17) * size] as [number, number];
-  });
-}
-export function starPoints(size: number, spikes = 5, inner = 0.48): [number, number][] {
-  return Array.from({ length: spikes * 2 }, (_, i) => {
-    const a = Math.PI / 2 + (i / (spikes * 2)) * Math.PI * 2;
-    const r = i % 2 ? size * inner : size;
-    return [Math.cos(a) * r, Math.sin(a) * r] as [number, number];
-  });
-}
-
-function build(kind: TopperKind): TopperPart[] {
-  switch (kind) {
-    case "strawberry": {
-      // tip down (sunk a little into the cream), widest just under the leafy calyx
-      const prof: [number, number][] = [[0.001, 0], [0.014, 0.006], [0.03, 0.022], [0.046, 0.048], [0.056, 0.076], [0.055, 0.096], [0.042, 0.112], [0.018, 0.12], [0.001, 0.121]];
-      const sink = -0.012;
-      const body = lathe(prof, 40).translate(0, sink, 0);
-      const radiusAt = (y: number) => {
-        for (let i = 0; i < prof.length - 1; i++) {
-          const [r1, y1] = prof[i], [r2, y2] = prof[i + 1];
-          if (y >= y1 && y <= y2) return r1 + ((y - y1) / (y2 - y1)) * (r2 - r1);
-        }
-        return 0;
-      };
-      const seeds: THREE.BufferGeometry[] = [];
-      for (let i = 0; i < 30; i++) {
-        const y = 0.018 + (i / 30) * 0.08;
-        const a = i * 2.39996;
-        const rr = radiusAt(y) - 0.0015;
-        const g = new THREE.SphereGeometry(1, 8, 6);
-        g.scale(0.0035, 0.0055, 0.0025);
-        g.rotateY(-a + Math.PI / 2);
-        g.translate(Math.cos(a) * rr, y + sink, Math.sin(a) * rr);
-        seeds.push(g);
-      }
-      const leaves = merge(Array.from({ length: 6 }, (_, i) => {
-        const l = leaf(0.034);
-        l.rotateZ(0.3);
-        l.rotateY((i / 6) * Math.PI * 2);
-        l.translate(0, 0.116 + sink, 0);
-        return l;
-      }));
-      const stalkG = new THREE.CylinderGeometry(0.004, 0.006, 0.022, 10).translate(0, 0.128 + sink, 0);
-      return [
-        { geo: body, color: "#E5484D", finish: "glaze" },
-        { geo: merge(seeds), color: "#FFE08A", finish: "glaze" },
-        { geo: merge([leaves, stalkG]), color: "#6FA86B", finish: "leaf" },
-      ];
-    }
-    case "blueberry":
-      return [
-        { geo: sphere(0.034, 0, 0.032, 0, 24), color: "#4B5BA8", finish: "matte" },
-        { geo: new THREE.TorusGeometry(0.01, 0.004, 8, 16).rotateX(Math.PI / 2).translate(0, 0.064, 0), color: "#2E3570" },
-      ];
-    case "cherry": {
-      const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0.07, 0), new THREE.Vector3(0.01, 0.13, 0), new THREE.Vector3(0.045, 0.16, 0));
-      return [
-        { geo: sphere(0.04, 0, 0.038, 0, 28), color: "#C8102E", finish: "glaze" },
-        { geo: new THREE.TubeGeometry(curve, 16, 0.005, 6), color: "#6B8E3A", finish: "leaf" },
-      ];
-    }
-    case "raspberry": {
-      const d: THREE.BufferGeometry[] = [];
-      for (let i = 0; i < 26; i++) {
-        const phi = Math.acos(1 - (i / 26) * 1.6), th = i * 2.4;
-        d.push(sphere(0.015, Math.sin(phi) * Math.cos(th) * 0.035, 0.03 + Math.cos(phi) * 0.035, Math.sin(phi) * Math.sin(th) * 0.035, 10));
-      }
-      return [{ geo: merge(d), color: "#D64566", finish: "glaze" }];
-    }
-    case "kiwi": {
-      const disc = new THREE.CylinderGeometry(0.06, 0.06, 0.014, 40).rotateX(Math.PI / 2).translate(0, 0.06, 0);
-      const inner = new THREE.CylinderGeometry(0.052, 0.052, 0.016, 40).rotateX(Math.PI / 2).translate(0, 0.06, 0);
-      const core = new THREE.CylinderGeometry(0.016, 0.016, 0.018, 20).rotateX(Math.PI / 2).translate(0, 0.06, 0);
-      const seeds = merge(Array.from({ length: 14 }, (_, i) => sphere(0.004, Math.cos(i * 0.449) * 0.026, 0.06 + Math.sin(i * 0.449) * 0.026, 0.009, 6)));
-      return [
-        { geo: disc, color: "#8A6A3D", finish: "matte" },
-        { geo: inner, color: "#8CC63F", finish: "glaze" },
-        { geo: core, color: "#F4F1D0", finish: "glaze" },
-        { geo: seeds, color: "#2A2420", finish: "glaze" },
-      ];
-    }
-    case "orange": {
-      const half = new THREE.CylinderGeometry(0.065, 0.065, 0.014, 40, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
-      const inner = new THREE.CylinderGeometry(0.056, 0.056, 0.016, 40, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
-      return [{ geo: half, color: "#F28C28", finish: "glaze" }, { geo: inner, color: "#FFC15E", finish: "glaze" }];
-    }
-    case "macaron": {
-      const shell = (y: number) => { const g = new THREE.SphereGeometry(0.048, 32, 14); g.scale(1, 0.42, 1); g.translate(0, y, 0); return g; };
-      const fill = new THREE.CylinderGeometry(0.042, 0.042, 0.016, 32).translate(0, 0.04, 0);
-      return [{ geo: merge([shell(0.022), shell(0.058)]), color: "main", finish: "cookie" }, { geo: fill, color: "#FFF8EE", finish: "frosting" }];
-    }
-    case "chocolate": {
-      const g = shapeExtrude([[-0.05, 0], [0.05, 0], [0.03, 0.11], [-0.04, 0.09]], 0.012);
-      g.rotateX(-0.25);
-      return [{ geo: g, color: "#4A2C21", finish: "glaze" }];
-    }
-    case "pearl":
-      return [{ geo: sphere(0.03, 0, 0.028, 0, 28), color: "main", finish: "pearl" }];
-    case "heartcookie":
-    case "starcookie": {
-      const pts = kind === "heartcookie" ? heartPoints(0.06, 64) : starPoints(0.065);
-      const base = shapeExtrude(pts, 0.014);
-      const icing = shapeExtrude(pts.map(([x, y]) => [x * 0.85, y * 0.85] as [number, number]), 0.006, 0.004);
-      icing.translate(0, 0, 0.012);
-      [base, icing].forEach((g) => { g.rotateX(-0.35); g.translate(0, 0.07, 0); });
-      return [{ geo: base, color: "#D9A066", finish: "cookie" }, { geo: icing, color: "main", finish: "frosting" }];
-    }
-    case "rose": {
-      const parts = flowerParts("rose");
-      const g = parts[0].geo.clone();
-      g.scale(0.32, 0.32, 0.32);
-      return [{ geo: g, color: "main", finish: "petal" }];
-    }
-    case "daisy": {
-      const [p, c] = flowerParts("daisy");
-      const g1 = p.geo.clone().scale(0.3, 0.3, 0.3).translate(0, 0.01, 0);
-      const g2 = c.geo.clone().scale(0.3, 0.3, 0.3).translate(0, 0.01, 0);
-      return [{ geo: g1, color: "main", finish: "petal" }, { geo: g2, color: "#FFC93C" }];
-    }
-    case "babysbreath": {
-      const [d] = flowerParts("babysbreath");
-      return [{ geo: d.geo.clone().scale(0.4, 0.4, 0.4), color: "#FFFFFF" }];
-    }
-    case "mint":
-      return [{ geo: merge([leaf(0.05).rotateY(0.3), leaf(0.045).rotateY(2.4), leaf(0.04).rotateY(4.3)].map((g) => g.rotateZ(0.25))), color: "#5FAE6E", finish: "leaf" }];
-    case "bow": {
-      const g = bowGeometry().clone();
-      g.scale(0.34, 0.34, 0.34);
-      g.rotateX(-0.45);
-      g.translate(0, 0.1, 0);
-      return [{ geo: g, color: "main", finish: "satin" }];
-    }
-    case "crown": {
-      const band = new THREE.CylinderGeometry(0.07, 0.065, 0.04, 48, 1, true).translate(0, 0.02, 0);
-      const spikes = merge(Array.from({ length: 6 }, (_, i) => new THREE.ConeGeometry(0.018, 0.05, 16).translate(Math.cos(i * 1.047) * 0.068, 0.065, Math.sin(i * 1.047) * 0.068)));
-      const tips = merge(Array.from({ length: 6 }, (_, i) => sphere(0.008, Math.cos(i * 1.047) * 0.068, 0.092, Math.sin(i * 1.047) * 0.068, 10)));
-      const gems = merge(Array.from({ length: 6 }, (_, i) => sphere(0.009, Math.cos(i * 1.047 + 0.5) * 0.07, 0.02, Math.sin(i * 1.047 + 0.5) * 0.07, 12)));
-      return [{ geo: merge([band, spikes, tips]), color: "main", finish: "metal" }, { geo: gems, color: "#FF6B8B", finish: "glaze" }];
-    }
-    case "butterfly": {
-      const wing = (sx: number, sy: number, rx: number, ry: number) => { const g = new THREE.SphereGeometry(1, 24, 12); g.scale(rx, 0.006, ry); g.translate(sx * rx * 0.9, 0, sy * ry * 0.7); return g; };
-      const L = merge([wing(-1, -1, 0.045, 0.04), wing(-1, 1, 0.035, 0.03)]);
-      const R = merge([wing(1, -1, 0.045, 0.04), wing(1, 1, 0.035, 0.03)]);
-      L.rotateZ(0.55); R.rotateZ(-0.55);
-      const body = new THREE.CapsuleGeometry(0.007, 0.06, 6, 12).rotateX(Math.PI / 2);
-      return [{ geo: merge([L, R]).translate(0, 0.07, 0), color: "main", finish: "matte" }, { geo: body.translate(0, 0.07, 0), color: "#5B4A6E" }];
-    }
-  }
-}
-
-const topperCache = new Map<TopperKind, TopperPart[]>();
-export function topperParts(kind: TopperKind) {
-  let p = topperCache.get(kind);
-  if (!p) {
-    p = build(kind);
-    topperCache.set(kind, p);
-  }
-  return p;
-}
-
 /* ================================================================ sprinkles */
 
 const sprinkleCache = new Map<string, THREE.BufferGeometry>();
@@ -570,12 +154,28 @@ export function sprinkleGeometry(kind: string) {
     case "nonpareils": g = sphere(0.01, 0, 0.007, 0, 10); break;
     case "pearls": g = sphere(0.018, 0, 0.014, 0, 16); break;
     case "confetti": g = new THREE.CylinderGeometry(0.02, 0.02, 0.006, 20).translate(0, 0.004, 0); break;
-    case "stars": g = shapeExtrude(starPoints(0.024), 0.006, 0.003).rotateX(-Math.PI / 2).translate(0, 0.006, 0); break;
-    default: g = shapeExtrude(heartPoints(0.022), 0.006, 0.003).rotateX(-Math.PI / 2).translate(0, 0.006, 0);
+    case "stars": g = plate(starPoints(0.024), 0.006, 0.003).rotateX(-Math.PI / 2).translate(0, 0.006, 0); break;
+    case "gold": {
+      // a torn, crumpled flake
+      g = new THREE.CircleGeometry(0.021, 7);
+      const p = g.attributes.position;
+      for (let i = 1; i < p.count; i++) { const k = 0.6 + 0.55 * Math.abs(Math.sin(i * 2.3)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, 0.006 * Math.sin(i * 1.9)); }
+      g = g.rotateX(-Math.PI / 2).translate(0, 0.006, 0).toNonIndexed();
+      g.computeVertexNormals();
+      break;
+    }
+    case "petals": g = petal({ w: 0.021, len: 0.042, cup: 0.5, curl: 0.5, tip: "notch", segU: 5, segV: 5, shadeBase: 0.82 }).rotateX(Math.PI / 2 - 0.12).translate(0, 0.004, -0.02); break;
+    case "flowers": g = merge([dropFlower(0.0235), shade(sphere(0.0058, 0, 0.0085, 0, 8), [1, 0.82, 0.42])]); break;
+    case "chips": g = new THREE.SphereGeometry(0.0145, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.15, 1); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 - 0.35 * (p.getY(i) / 0.0167) ** 2; p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } g.computeVertexNormals(); } break;
+    case "snow": g = merge([0, 1, 2].flatMap((i) => [new THREE.BoxGeometry(0.043, 0.0032, 0.0042), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => new THREE.BoxGeometry(0.011, 0.0032, 0.0034).translate(0.0055, 0, 0).rotateY(t * 0.9).translate(s * 0.0125, 0, 0).scale(s, 1, 1)))].map((b) => b.rotateY((i * Math.PI) / 3).translate(0, 0.004, 0)))); break;
+    case "sugar": g = new THREE.OctahedronGeometry(0.0095).rotateZ(0.5).translate(0, 0.006, 0); break;
+    default: g = plate(heartPoints(0.022), 0.006, 0.003).rotateX(-Math.PI / 2).translate(0, 0.006, 0);
   }
   sprinkleCache.set(kind, g);
   return g;
 }
+
+export const SPRINKLE_FINISH: Partial<Record<SprinkleKind, Finish>> = { gold: "metal", petals: "petal", flowers: "frosting", chips: "glaze", snow: "pearl", sugar: "pearl", pearls: "pearl" };
 
 /* ================================================================ candles */
 
@@ -617,6 +217,41 @@ let _stick: THREE.BufferGeometry | null = null;
 export function stickCandle() {
   if (!_stick) _stick = new THREE.CylinderGeometry(0.018, 0.018, 1, 24, 1).translate(0, 0.5, 0);
   return _stick;
+}
+
+let _taper: THREE.BufferGeometry | null = null;
+/** Slim and tapering, one unit tall. */
+export function taperCandle() {
+  return (_taper ??= new THREE.CylinderGeometry(0.0095, 0.0155, 1, 24, 1).translate(0, 0.5, 0));
+}
+const charms = new Map<string, THREE.BufferGeometry>();
+export const CHARM_H = 0.092;
+/** The wax heart or star on top of a candle, standing on y=0. */
+export function candleCharm(kind: "heart" | "star") {
+  let g = charms.get(kind);
+  if (!g) charms.set(kind, (g = kind === "heart" ? plate(heartPoints(0.043, 44), 0.018, 0.011, 1.1, 4).translate(0, 0.05, 0) : plate(starPoints(0.049, 5, 0.52), 0.016, 0.01, 1.1, 4).translate(0, 0.046, 0)));
+  return g;
+}
+let _spark: THREE.CanvasTexture | null = null;
+/** The burst of a sparkler. */
+export function sparkTexture() {
+  if (_spark) return _spark;
+  const c = document.createElement("canvas"), ctx = c.getContext("2d")!;
+  c.width = c.height = 256;
+  ctx.translate(128, 128);
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 110);
+  glow.addColorStop(0, "rgba(255,246,214,1)"); glow.addColorStop(0.12, "rgba(255,214,130,0.75)"); glow.addColorStop(0.45, "rgba(255,170,80,0.16)"); glow.addColorStop(1, "rgba(255,150,60,0)");
+  ctx.fillStyle = glow; ctx.fillRect(-128, -128, 256, 256);
+  ctx.lineCap = "round";
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.39996, far = 52 + ((i * 37) % 68), near = 14 + ((i * 13) % 22), x = Math.cos(a), y = Math.sin(a);
+    ctx.strokeStyle = i % 3 ? "rgba(255,226,150,0.95)" : "rgba(255,255,240,1)"; ctx.lineWidth = i % 4 ? 1.6 : 2.6;
+    ctx.beginPath(); ctx.moveTo(x * near, y * near); ctx.lineTo(x * far, y * far); ctx.stroke();
+    ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.arc(x * far, y * far, i % 3 ? 2 : 3.4, 0, 7); ctx.fill();
+  }
+  _spark = new THREE.CanvasTexture(c);
+  _spark.colorSpace = THREE.SRGBColorSpace;
+  return _spark;
 }
 
 let _spiral: THREE.BufferGeometry | null = null;
@@ -687,7 +322,7 @@ export function digitTop(ch: string): [number, number] {
 
 let _flame: THREE.BufferGeometry | null = null;
 export function flameGeometry() {
-  if (!_flame) _flame = lathe([[0.001, 0], [0.016, 0.014], [0.019, 0.03], [0.012, 0.055], [0.001, 0.08]], 24);
+  if (!_flame) _flame = new THREE.LatheGeometry([[0.001, 0], [0.016, 0.014], [0.019, 0.03], [0.012, 0.055], [0.001, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 24);
   return _flame;
 }
 
@@ -746,55 +381,47 @@ export function writingTexture(text: string, color: string, font: FontId) {
   return { tex: t, aspect: w / 200 };
 }
 
-function cookiePath(ctx: CanvasRenderingContext2D, shape: CookieShape, w: number, h: number) {
-  ctx.beginPath();
-  if (shape === "heart") {
-    heartPoints(Math.min(w, h * 1.1) * 0.5, 60).forEach(([x, y], i) => (i ? ctx.lineTo(w / 2 + x, h / 2 - y + 8) : ctx.moveTo(w / 2 + x, h / 2 - y + 8)));
-  } else if (shape === "star") {
-    starPoints(Math.min(w, h) * 0.52, 5, 0.55).forEach(([x, y], i) => (i ? ctx.lineTo(w / 2 + x, h / 2 - y + 6) : ctx.moveTo(w / 2 + x, h / 2 - y + 6)));
-  } else if (shape === "cloud") {
-    const r = h * 0.28;
-    for (let i = 0; i < 5; i++) ctx.arc(w * 0.2 + i * w * 0.15, h * 0.5 + (i % 2 ? -r * 0.5 : r * 0.2), r, 0, Math.PI * 2);
-  } else {
-    ctx.roundRect(8, 8, w - 16, h - 16, h * 0.32);
+/** Outlines of the standing cookie, one unit wide (x right, y up). */
+const COOKIE: Record<CookieShape, () => [number, number][]> = {
+  plaque: () => round4(0.485, 0.2, 0.135), arch: () => [...Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * Math.PI; return [Math.cos(a) * 0.46, 0.02 + Math.sin(a) * 0.33] as [number, number]; }), [-0.46, -0.24], [0.46, -0.24]],
+  heart: () => heartPoints(0.5, 64).map(([x, y]) => [x, y - 0.02]), star: () => starPoints(0.5, 5, 0.57).map(([x, y]) => [x, y - 0.03]),
+  round: () => polar(() => 0.44), flower: () => polar((a) => 0.39 + 0.075 * Math.abs(Math.cos(a * 4)) ** 0.6, 160),
+  cloud: () => polar((a) => 0.43 + 0.045 * Math.abs(Math.sin(a * 3.5 + 0.6)) ** 0.7).map(([x, y]) => [x * 1.05, Math.max(-0.19, y * 0.52)]),
+  bear: () => polar((a) => { const ear = Math.exp(-(((a - 0.93) / 0.25) ** 4)) + Math.exp(-(((a - Math.PI + 0.93) / 0.25) ** 4)); return 0.38 + 0.12 * ear; }).map(([x, y]) => [x * 1.05, y * 0.95 - 0.03]),
+};
+const polar = (r: (a: number) => number, n = 96) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * r(a), Math.sin(a) * r(a)] as [number, number]; });
+const round4 = (w: number, h: number, r: number) => [[w - r, h - r, 0], [r - w, h - r, 1], [r - w, r - h, 2], [w - r, r - h, 3]].flatMap(([x, y, q]) => Array.from({ length: 9 }, (_, i) => { const a = (q + i / 8) * (Math.PI / 2); return [x + Math.cos(a) * r, y + Math.sin(a) * r] as [number, number]; }));
+
+const cookies = new Map<CookieShape, { base: THREE.BufferGeometry; icing: THREE.BufferGeometry; bottom: number; top: number }>();
+/** Baked base and icing of the standing cookie, one unit wide and centred. */
+export function cookieGeometry(shape: CookieShape) {
+  let made = cookies.get(shape);
+  if (!made) {
+    const pts = COOKIE[shape](), ys = pts.map((p) => p[1]);
+    const base = plate(pts.map(([x, y]) => [x * 0.985, y * 0.985]), 0.032, 0.012, 0.7);
+    made = { base, icing: plate(pts.map(([x, y]) => [x * 0.87, y * (shape === "plaque" || shape === "cloud" ? 0.8 : 0.87)]), 0.012, 0.008, 0.9).translate(0, 0, 0.032), bottom: Math.min(...ys), top: Math.max(...ys) };
+    cookies.set(shape, made);
   }
-  ctx.closePath();
+  return made;
 }
 
-/** The cookie plaque standing on top: cookie base + icing + text. back=true draws the plain back. */
-export function cookieTexture(text: string, shape: CookieShape, color: string, back = false) {
+/** The words on the cookie, on a transparent 512×256 canvas one unit wide. */
+export function cookieText(text: string, shape: CookieShape) {
   const c = document.createElement("canvas");
-  const W = shape === "plaque" || shape === "cloud" ? 512 : 360, H = shape === "plaque" || shape === "cloud" ? 220 : 340;
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d")!;
-  cookiePath(ctx, shape, W, H);
-  ctx.fillStyle = "#D9A066";
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = "#A8743F";
-  ctx.stroke();
-  if (!back) {
-    ctx.save();
-    ctx.translate(W * 0.06, H * 0.06);
-    ctx.scale(0.88, 0.88);
-    cookiePath(ctx, shape, W, H);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.restore();
-    const { fam, weight } = cssFont("mali");
-    let size = 86;
-    ctx.font = `${weight} ${size}px ${fam}`;
-    while (ctx.measureText(text).width > W * 0.72 && size > 30) ctx.font = `${weight} ${(size -= 4)}px ${fam}`;
-    ctx.fillStyle = "#3B2F4A";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, W / 2, H / 2 + (shape === "heart" ? -6 : 4));
-  }
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext("2d")!, { fam, weight } = cssFont("mali"), room = shape === "plaque" || shape === "cloud" || shape === "arch" ? 372 : shape === "star" ? 250 : 300;
+  let size = shape === "plaque" || shape === "cloud" || shape === "arch" ? 88 : 132;
+  ctx.font = `${weight} ${size}px ${fam}`;
+  while (ctx.measureText(text).width > room && size > 26) ctx.font = `${weight} ${(size -= 4)}px ${fam}`;
+  ctx.fillStyle = "#3B2F4A";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 256, 130);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return { tex: t, aspect: W / H };
+  return t;
 }
 
 /** Edible photo print: the image cover-fitted into the tier's outline with a soft cream rim. */

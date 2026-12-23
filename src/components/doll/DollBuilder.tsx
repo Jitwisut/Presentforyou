@@ -2,19 +2,21 @@
 import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { DollSceneHandle } from "./DollScene";
+import { Scene as DollScene } from "./LazyScene";
+import SceneField from "../SceneField";
+import Tabs from "../Tabs";
 import AnimalPicker from "./AnimalPicker";
 import { isDollPlan } from "@/lib/dollPlans";
 import type { GiftRow } from "@/lib/gifts";
 import DollSend from "./DollSend";
 import {
-  ANIMAL_BY_ID, POSES, BACKS, CHEEK_COLORS, DOLL_BGS, EYES, EYE_COLORS, GLASSES, HEADS, HOLDS, MOUTHS, NECKS, STUFFINGS, TEMPLATES, TOPS, YARN,
+  ANIMAL_BY_ID, BACKS, BASES, HEAD_GROUPS, HOLD_GROUPS, MARKS, PATTERNED, PATTERNS, POSES, SHOES, TOP_GROUPS, CHEEK_COLORS, DOLL_BGS, EYES, EYE_COLORS, GLASSES, HEADS, HOLDS, MOUTHS, NECKS, STUFFINGS, TEMPLATES, TOPS, YARN,
   newDoll, normalizeDoll, randomDoll, withAnimal,
-  type DollDoc, type ItemDef,
+  type BaseKind, type DollDoc, type ItemDef, type ItemGroups, type MarkKind, type PatternKind, type ShoeKind,
 } from "@/lib/doll";
 import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
@@ -22,23 +24,20 @@ import { useGiftDraft } from "@/lib/useGiftDraft";
 import { GiftEditorPending } from "../GiftSendControls";
 import { resizeImage } from "@/lib/media";
 
-const DollScene = dynamic(() => import("./DollScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังม้วนไหมพรม…</div>,
-});
 
 const DRAFT_KEY = "pfy:doll-draft";
 const STEPS = ["ถักตุ๊กตา", "การ์ดและเสียง", "ส่ง"] as const;
-type Tab = "body" | "face" | "clothes" | "head" | "hold";
+type Tab = "body" | "face" | "clothes" | "head" | "hold" | "scene";
 const TABS: [Tab, string][] = [
-  ["body", "ตัว"], ["face", "หน้า"], ["clothes", "เสื้อผ้า"], ["head", "หัว"], ["hold", "ถือ/หลัง"],
+  ["body", "ตัว"], ["face", "หน้า"], ["clothes", "เสื้อผ้า"], ["head", "หัว"], ["hold", "ถือ/หลัง"], ["scene", "ฉาก"],
 ];
 const HINT: Record<Tab, string> = {
   body: "เลือกตัวและสีไหมพรม · ลากเพื่อหมุนดูรอบตัว",
   face: "ตา ปาก แก้ม — ปักด้วยไหมทีละเส้น",
-  clothes: "ถักเสื้อผ้าใส่ให้ตุ๊กตา",
+  clothes: "เสื้อผ้า ลายผ้า รองเท้า และของที่คอ",
   head: "หมวก โบว์ มงกุฎ และแว่น",
   hold: "ของในอ้อมกอด และของบนหลัง",
+  scene: "ที่นั่ง แสง และพื้นหลัง",
 };
 
 function restoreDoll(payload: DollDoc, row: GiftRow<DollDoc> | null) {
@@ -133,7 +132,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
     setTab("body");
   });
 
-  const keepWords = (d: DollDoc): DollDoc => ({ ...d, name: docRef.current.name, partner: docRef.current.partner, partnerName: docRef.current.partnerName, card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating, background: docRef.current.background });
+  const keepWords = (d: DollDoc): DollDoc => ({ ...d, name: docRef.current.name, partner: docRef.current.partner, partnerName: docRef.current.partnerName, card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating, background: docRef.current.background, scene: docRef.current.scene });
 
   if (!ready || loadError) return <GiftEditorPending error={loadError} />;
 
@@ -183,7 +182,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && (
               <div className="flex gap-1 overflow-x-auto">
                 {TABS.map(([id, label]) => (
-                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
+                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-13 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
                     {label}
                   </button>
                 ))}
@@ -223,13 +222,13 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
               <>
                 <Title t="หน้าตา" />
                 <Field label="ตา">
-                  <Chips items={EYES} value={doc.face.eyes} onPick={(eyes) => update((d) => ({ ...d, face: { ...d.face, eyes } }))} />
+                  <Pictures slot="eye" items={EYES} value={doc.face.eyes} onPick={(eyes) => update((d) => ({ ...d, face: { ...d.face, eyes } }))} />
                 </Field>
                 <Field label="สีตา">
                   <Swatches colors={EYE_COLORS} value={doc.face.eyeColor} onChange={(eyeColor) => update((d) => ({ ...d, face: { ...d.face, eyeColor } }))} />
                 </Field>
                 <Field label="ปาก">
-                  <Chips items={MOUTHS} value={doc.face.mouth} onPick={(mouth) => update((d) => ({ ...d, face: { ...d.face, mouth } }))} />
+                  <Pictures slot="mouth" items={MOUTHS} value={doc.face.mouth} onPick={(mouth) => update((d) => ({ ...d, face: { ...d.face, mouth } }))} />
                   {(["chick","penguin","duck"].includes(doc.animal)) && <p className="mt-1 text-xs text-ink-soft">ตัวนี้มีจะงอยปากแล้ว</p>}
                 </Field>
                 <Field label="แก้ม">
@@ -238,6 +237,9 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
                     <Swatches colors={CHEEK_COLORS} value={doc.face.cheeks ?? ""} onChange={(cheeks) => update((d) => ({ ...d, face: { ...d.face, cheeks } }))} />
                   </div>
                 </Field>
+                <Field label="ลวดลายบนแก้ม">
+                  <Pictures slot="mark" items={MARKS} value={doc.mark ?? "none"} onPick={(mark) => update((d) => ({ ...d, mark: mark === "none" ? undefined : mark as MarkKind }))} />
+                </Field>
               </>
             )}
 
@@ -245,7 +247,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "clothes" && (
               <>
                 <Title t="เสื้อผ้า" />
-                <Slot title="ตัวเสื้อ" items={TOPS} value={doc.top.kind} color={doc.top.color}
+                <Slot slot="top" title="ตัวเสื้อ" items={TOPS} groups={TOP_GROUPS} value={doc.top.kind} color={doc.top.color}
                   onPick={(it) => update((d) => ({ ...d, top: { ...d.top, kind: it.id, color: d.top.kind === "none" || d.top.kind === it.id ? it.color : d.top.color, color2: it.color2 ?? d.top.color2 } }))}
                   onColor={(color) => update((d) => ({ ...d, top: { ...d.top, color } }))} />
                 {doc.top.kind !== "none" && (
@@ -256,14 +258,24 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
                         ลายทาง
                       </label>
                     )}
-                    <Field label={doc.top.kind === "dress" ? "สีระบายและโบว์เอว" : doc.top.kind === "overalls" ? "สีกระดุมและกระเป๋า" : doc.top.stripes ? "สีลายที่สอง" : "สีลายหัวใจ"}>
+                    {PATTERNED.includes(doc.top.kind) && (
+                      <Field label="ลายผ้า">
+                        <Chips items={[{ id: "none", th: "ไม่มีลาย" }, ...PATTERNS]} value={doc.top.pattern ?? "none"} onPick={(p) => update((d) => ({ ...d, top: { ...d.top, pattern: p === "none" ? undefined : p as PatternKind } }))} />
+                      </Field>
+                    )}
+                    <Field label={doc.top.kind === "dress" ? "สีระบายและโบว์เอว" : doc.top.kind === "overalls" ? "สีกระดุมและกระเป๋า" : doc.top.stripes ? "สีลายที่สอง" : doc.top.pattern ? "สีลายผ้า" : doc.top.kind === "tee" ? "สีลายหัวใจ" : "สีที่สองของชุด"}>
                       <Swatches colors={YARN} value={doc.top.color2} onChange={(color2) => update((d) => ({ ...d, top: { ...d.top, color2 } }))} />
                     </Field>
                   </>
                 )}
-                <Slot title="ที่คอ" items={NECKS} value={doc.neck.kind} color={doc.neck.color}
+                <Slot slot="neck" title="ที่คอ" items={NECKS} value={doc.neck.kind} color={doc.neck.color}
                   onPick={(it) => update((d) => ({ ...d, neck: { kind: it.id, color: d.neck.kind === "none" ? it.color : d.neck.color } }))}
                   onColor={(color) => update((d) => ({ ...d, neck: { ...d.neck, color } }))} />
+                {["seal", "whale", "octopus"].includes(doc.animal) ? <p className="text-sm text-ink-soft">ตัวนี้ไม่มีขา เลยไม่ต้องใส่รองเท้า</p> : (
+                  <Slot slot="shoes" title="รองเท้า" items={SHOES} value={doc.shoes?.kind ?? "none"} color={doc.shoes?.color ?? ""}
+                    onPick={(it) => update((d) => ({ ...d, shoes: it.id === "none" ? undefined : { kind: it.id as ShoeKind, color: d.shoes?.color ?? it.color } }))}
+                    onColor={(color) => update((d) => ({ ...d, shoes: d.shoes && { ...d.shoes, color } }))} />
+                )}
               </>
             )}
 
@@ -271,10 +283,10 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "head" && (
               <>
                 <Title t="บนหัว" />
-                <Slot title="หมวก / ที่คาดผม" items={HEADS} value={doc.head.kind} color={doc.head.color}
+                <Slot slot="head" title="หมวก / ที่คาดผม" items={HEADS} groups={HEAD_GROUPS} value={doc.head.kind} color={doc.head.color}
                   onPick={(it) => update((d) => ({ ...d, head: { kind: it.id, color: it.noColor || d.head.kind === "none" ? it.color : d.head.color } }))}
                   onColor={(color) => update((d) => ({ ...d, head: { ...d.head, color } }))} />
-                <Slot title="แว่น" items={GLASSES} value={doc.glasses.kind} color={doc.glasses.color} palette={["#2B2233", "#FFFFFF", "#FF5C8A", "#FFD166", "#6E8FD8", "#C3A6FF", "#7FC8A9"]}
+                <Slot slot="glasses" title="แว่น" items={GLASSES} value={doc.glasses.kind} color={doc.glasses.color} palette={["#2B2233", "#FFFFFF", "#FF5C8A", "#FFD166", "#6E8FD8", "#C3A6FF", "#7FC8A9"]}
                   onPick={(it) => update((d) => ({ ...d, glasses: { kind: it.id, color: it.color } }))}
                   onColor={(color) => update((d) => ({ ...d, glasses: { ...d.glasses, color } }))} />
               </>
@@ -284,12 +296,28 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "hold" && (
               <>
                 <Title t="ของในอ้อมกอด" />
-                <Slot title="ถืออะไร" items={HOLDS} value={doc.pose === "hug" ? "heart" : doc.hold.kind} color={doc.hold.color}
+                <Slot slot="hold" title="ถืออะไร" items={HOLDS} groups={HOLD_GROUPS} value={doc.pose === "hug" ? "heart" : doc.hold.kind} color={doc.hold.color}
                   onPick={(it) => update((d) => ({ ...d, pose: d.pose === "hug" ? "sit" : d.pose, hold: { kind: it.id, color: it.noColor || d.hold.kind === "none" ? it.color : d.hold.color } }))}
                   onColor={(color) => update((d) => ({ ...d, hold: { ...d.hold, color } }))} />
-                <Slot title="บนหลัง" items={BACKS} value={doc.back.kind} color={doc.back.color}
+                <Slot slot="back" title="บนหลัง" items={BACKS} value={doc.back.kind} color={doc.back.color}
                   onPick={(it) => update((d) => ({ ...d, back: { kind: it.id, color: d.back.kind === "none" ? it.color : d.back.color } }))}
                   onColor={(color) => update((d) => ({ ...d, back: { ...d.back, color } }))} />
+              </>
+            )}
+
+            {/* ======================================== seat, light and background */}
+            {step === 0 && tab === "scene" && (
+              <>
+                <Title t="ฉากของตุ๊กตา" />
+                <Slot slot="base" title="ที่นั่ง" items={BASES} value={doc.base?.kind ?? "none"} color={doc.base?.color ?? ""}
+                  onPick={(it) => update((d) => ({ ...d, base: it.id === "none" ? undefined : { kind: it.id as BaseKind, color: it.color } }))}
+                  onColor={(color) => update((d) => ({ ...d, base: d.base && { ...d.base, color } }))} />
+                <Field label="แสงและบรรยากาศ">
+                  <SceneField scene={doc.scene} background={doc.background} onPick={(scene) => update((d) => ({ ...d, scene: scene === "studio" ? undefined : scene }))} />
+                </Field>
+                <Field label="สีพื้นหลัง">
+                  <Swatches colors={DOLL_BGS} value={doc.background} onChange={(background) => update((d) => ({ ...d, background }))} />
+                </Field>
               </>
             )}
 
@@ -374,9 +402,6 @@ function CardStep({ doc, update, onFocusText, setLive, docRef }: {
           )}
         </div>
       </Field>
-      <Field label="พื้นหลัง">
-        <Swatches colors={DOLL_BGS} value={doc.background} onChange={(background) => update((d) => ({ ...d, background }))} />
-      </Field>
     </>
   );
 }
@@ -420,21 +445,35 @@ function Swatches({ colors, value, onChange }: { colors: string[]; value: string
   );
 }
 
-/** One wardrobe slot: a grid of items, then the colour of the picked one. */
-function Slot<K extends string>({ title, items, value, color, onPick, onColor, palette = YARN }: {
-  title: string; items: ItemDef<K>[]; value: K; color: string; onPick: (it: ItemDef<K>) => void; onColor: (c: string) => void; palette?: string[];
+/** Things to pick from, each with a small picture (public/wardrobe). */
+function Pictures<K extends string>({ slot, items, value, onPick }: { slot: string; items: readonly { id: K; th: string }[]; value: K; onPick: (id: K) => void }) {
+  return (
+    <div className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-3 sm:grid-cols-5">
+      {items.map((it) => (
+        <button key={it.id} aria-pressed={value === it.id} className={`sticker-sm flex min-h-20 flex-col items-center justify-end gap-0.5 px-0.5 py-1.5 text-xs font-bold leading-tight ${value === it.id ? "bg-pink" : "bg-white"}`} onClick={() => onPick(it.id)}>
+          {it.id === "none" ? <span aria-hidden className="grid h-14 w-14 place-items-center text-2xl text-ink-soft">–</span> : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/wardrobe/${slot}-${it.id}.webp`} alt="" width={56} height={56} loading="lazy" className="h-14 w-14" />
+          )}
+          {it.th}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One wardrobe slot: the items (long lists in tabs), then the colour of the picked one. */
+function Slot<K extends string>({ slot, title, items, groups, value, color, onPick, onColor, palette = YARN }: {
+  slot: string; title: string; items: ItemDef<K>[]; groups?: ItemGroups<K>; value: K; color: string; onPick: (it: ItemDef<K>) => void; onColor: (c: string) => void; palette?: string[];
 }) {
+  const [group, setGroup] = useState(() => groups && (Object.keys(groups).find((g) => groups[g].ids.includes(value)) ?? Object.keys(groups)[0]));
   const cur = items.find((i) => i.id === value);
+  const list = groups && group ? items.filter((i) => i.id === "none" || groups[group].ids.includes(i.id)) : items;
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-bold">{title}</h3>
-      <div className="grid grid-cols-4 gap-2 max-[359px]:grid-cols-3 sm:grid-cols-5">
-        {items.map((it) => (
-          <button key={it.id} className={`sticker-sm flex flex-col items-center gap-0.5 px-1 py-2 text-xs font-bold leading-tight ${value === it.id ? "bg-pink" : "bg-white"}`} onClick={() => onPick(it)}>
-            {it.th}
-          </button>
-        ))}
-      </div>
+      {groups && group && <Tabs label={title} items={Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.th]))} value={group} onChange={setGroup} />}
+      <Pictures slot={slot} items={list} value={value} onPick={(id) => onPick(items.find((i) => i.id === id)!)} />
       {cur && cur.id !== "none" && !cur.noColor && <Swatches colors={palette} value={color} onChange={onColor} />}
     </section>
   );

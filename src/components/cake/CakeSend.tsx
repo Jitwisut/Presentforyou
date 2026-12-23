@@ -6,6 +6,8 @@ import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CakeSceneHandle } from "./CakeScene";
+import { Scene as CakeScene } from "./LazyScene";
+import { storySky } from "@/lib/skies";
 import { showcaseDesign, type CakeDoc, type CandleGift } from "@/lib/cake";
 import { giftUrl, joinUrl, ownerContributions, type GiftRow } from "@/lib/gifts";
 import { supabase, uploadMediaPath } from "@/lib/supabase";
@@ -14,7 +16,6 @@ import PlanSection, { usePackage } from "../PlanSection";
 import { GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 
 const CakeReveal = dynamic(() => import("./CakeReveal"), { ssr: false });
-const CakeScene = dynamic(() => import("./CakeScene"), { ssr: false });
 
 interface Props {
   doc: CakeDoc;
@@ -47,7 +48,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("ยังโหลดเค้กไม่เสร็จ");
-    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `สุขสันต์วันเกิด ${doc.card.to}` : "")), "presentmellow-cake.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `สุขสันต์วันเกิด ${doc.card.to}` : ""), storySky(doc)), "presentmellow-cake.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);

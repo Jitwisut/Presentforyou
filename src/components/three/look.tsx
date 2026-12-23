@@ -28,6 +28,7 @@ export type Finish =
   | "wax"       // candles
   | "cookie"    // baked things
   | "gloss"     // lacquered booth body, buttons, cake board
+  | "ceramic"   // thin glazed china seen from both sides
   | "metal"     // gold crown
   | "pearl";    // sugar pearls
 
@@ -55,6 +56,7 @@ const FINISH: Record<Finish, FinishDef> = {
   wax: { roughness: 0.5, clearcoat: 0.19, clearcoatRoughness: 0.4 },
   cookie: { roughness: 0.75 },
   gloss: { roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 },
+  ceramic: { roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25, side: THREE.DoubleSide },
   metal: { roughness: 0.28, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2 },
   pearl: { roughness: 0.22, sheen: 0.7, sheenRoughness: 0.35, sheenColor: "#fff0f8", clearcoat: 1, clearcoatRoughness: 0.1 },
 };
@@ -73,10 +75,12 @@ const opaque = () => {};
 
 /** One material for everything: picks up the finish preset and honours the current clip (cake cutting). */
 export function Mat({
-  color = "#ffffff", map, vertexColors, side, transparent, finish = "matte", emissive, emissiveIntensity, alphaTest, opacity,
+  color = "#ffffff", map, vertexColors, side, transparent, finish = "matte", emissive, emissiveIntensity, alphaTest, opacity, grain, grainDepth = 1,
 }: {
   color?: string; map?: THREE.Texture | null; vertexColors?: boolean; side?: THREE.Side; transparent?: boolean;
   finish?: Finish; emissive?: string; emissiveIntensity?: number; alphaTest?: number; opacity?: number;
+  /** fine surface marks (a normal map) */
+  grain?: THREE.Texture | null; grainDepth?: number;
 }) {
   const clip = useContext(ClipCtx);
   const f = FINISH[finish];
@@ -84,6 +88,8 @@ export function Mat({
     <meshPhysicalMaterial
       color={color}
       map={map ?? null}
+      normalMap={grain ?? null}
+      normalScale={[grainDepth, grainDepth]}
       vertexColors={!!vertexColors}
       side={side ?? f.side ?? THREE.FrontSide}
       transparent={!!transparent}
@@ -294,6 +300,9 @@ const SHADOW_COLOR = new THREE.Color("#4a3a5c");
 
 /** For meshes that should never catch taps (so tapping them still counts as tapping empty space). */
 export const noRaycast = () => null;
+
+/** Layer for small things that never reach the ground shadow: seen by the camera, skipped by SoftShadow. */
+export const NO_SHADOW = 1;
 
 /**
  * Soft contact shadow: the scene is rendered from below into a small map (closer = darker), blurred, and shown

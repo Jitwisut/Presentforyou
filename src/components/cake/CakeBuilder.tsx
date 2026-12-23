@@ -2,28 +2,25 @@
 import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { CakeSceneHandle, Tool } from "./CakeScene";
 import CakeSend from "./CakeSend";
+import { Scene as CakeScene, preload } from "./LazyScene";
+import SceneField from "../SceneField";
+import Tabs from "../Tabs";
 import {
-  BOARD_COLORS, BORDERS, CAKE_BGS, CAKE_FONTS, CANDLES, COOKIE_SHAPES, CREAM_COLORS, DRIP_COLORS, FILLINGS, FLAVORS,
-  FROST_STYLES, LIMITS, PIPE_COLORS, SHAPES, SIDES, SIZES, SPRINKLES, TEMPLATES, TIPS, TOPPERS, TOPPER_BY_ID,
+  BOARD_COLORS, BOARD_STYLES, BORDERS, CAKE_BGS, CAKE_FONTS, CANDLES, COOKIE_SHAPES, CREAM_COLORS, DRIP_COLORS, FILLINGS, FLAVORS,
+  FROST_STYLES, LIMITS, PIPE_COLORS, SHAPES, SIDES, SIZES, SPRINKLES, TEMPLATES, TIPS, TOPPERS, TOPPER_BY_ID, TOPPER_GROUPS,
   normalizeCake, newCake, outlineCache, q, randomCake, tierLayout,
-  type CakeDoc, type CakeShape, type SprinkleKind, type TipKind, type TopperKind,
+  type CakeDoc, type CakeShape, type SprinkleKind, type TipKind, type TopperGroup, type TopperKind,
 } from "@/lib/cake";
 import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { GiftEditorPending } from "../GiftSendControls";
 import { resizeImage } from "@/lib/media";
-
-const CakeScene = dynamic(() => import("./CakeScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังอบเค้ก…</div>,
-});
 
 const DRAFT_KEY = "pfy:cake-draft";
 const STEPS = ["แต่ง", "รูป", "การ์ด", "ส่ง"] as const;
@@ -32,6 +29,10 @@ const TABS: [Tab, string][] = [
   ["cake", "เค้ก"], ["cream", "ครีม"], ["pipe", "บีบ"], ["sprinkle", "โรย"],
   ["topper", "ท็อปปิ้ง"], ["write", "เขียน"], ["candle", "เทียน"],
 ];
+const CREAM_TABS = { spread: "ปาดครีม", drip: "ซอส", border: "ขอบ", side: "ด้านข้าง" } as const;
+const GROUPS = Object.fromEntries(TOPPER_GROUPS.map(({ id, th }) => [id, th])) as Record<TopperGroup, string>;
+/** What the second cream colour does in the styles that use one. */
+const SECOND: Partial<Record<CakeDoc["frost"]["style"], string>> = { ombre: "สีด้านล่าง", stripes: "สีที่สอง", ruffles: "สีด้านล่าง", bands: "สีด้านล่าง", candy: "สีลายเฉียง", marble: "สีลายหิน" };
 const HINT: Record<Tab, string> = {
   cake: "เลือกทรง ขนาด และรสก่อน แล้วค่อยแต่ง · ลากเพื่อหมุนเค้ก",
   cream: "ปาดครีม ขอบ และลายด้านข้าง",
@@ -44,6 +45,8 @@ const HINT: Record<Tab, string> = {
 
 export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const scene = useRef<CakeSceneHandle | null>(null);
+  // fetch the 3D code while the draft is still loading instead of after it
+  useEffect(preload, []);
   const [step, setStep] = useState(0);
   const goStep = useStepHistory(step, setStep, STEPS.length);
   const [tab, setTab] = useState<Tab>("cake");
@@ -55,6 +58,8 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const [tip, setTip] = useState<{ tip: TipKind; color: string }>({ tip: "star", color: "#FFFFFF" });
   const [sprinkle, setSprinkle] = useState<SprinkleKind>("jimmies");
   const [topper, setTopper] = useState<{ kind: TopperKind; color?: string }>({ kind: "strawberry" });
+  const [group, setGroup] = useState<TopperGroup>("fruit");
+  const [creamTab, setCreamTab] = useState<keyof typeof CREAM_TABS>("spread");
   const [selTopper, setSelTopper] = useState<string | null>(null);
   const [manualCandles, setManualCandles] = useState(false);
 
@@ -264,6 +269,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
                   </div>
                 </Field>
                 <Field label="ฐานรองเค้ก">
+                  <div className="mb-3"><Chips items={BOARD_STYLES} value={doc.boardStyle ?? "scallop"} onPick={(boardStyle) => update((d) => ({ ...d, boardStyle }))} /></div>
                   <Swatches colors={BOARD_COLORS} value={doc.board} onChange={(board) => update((d) => ({ ...d, board }))} />
                 </Field>
               </>
@@ -273,23 +279,27 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "cream" && (
               <>
                 <Title t="ครีมรอบเค้ก" />
+                <Tabs label="หมวดครีม" items={CREAM_TABS} value={creamTab} onChange={setCreamTab} />
+                {creamTab === "spread" && <>
                 <Field label="สีครีม">
                   <Swatches colors={CREAM_COLORS} value={doc.frost.color} onChange={(color) => update((d) => ({ ...d, frost: { ...d.frost, color } }))} />
                 </Field>
                 <Field label="แบบปาด">
                   <Chips items={FROST_STYLES} value={doc.frost.style} onPick={(style) => update((d) => ({ ...d, frost: { ...d.frost, style } }))} />
                 </Field>
-                {(doc.frost.style === "ombre" || doc.frost.style === "stripes") && (
-                  <Field label={doc.frost.style === "ombre" ? "สีด้านล่าง" : "สีที่สอง"}>
+                {SECOND[doc.frost.style] && (
+                  <Field label={SECOND[doc.frost.style]!}>
                     <Swatches colors={CREAM_COLORS} value={doc.frost.color2} onChange={(color2) => update((d) => ({ ...d, frost: { ...d.frost, color2 } }))} />
                   </Field>
                 )}
-                <Field label="ซอสไหลเยิ้ม (drip)">
+                </>}
+                {creamTab === "drip" && <Field label="ซอสไหลเยิ้ม (drip)">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button className="chip text-sm" aria-pressed={!doc.drip} onClick={() => update((d) => ({ ...d, drip: null }))}>ไม่มี</button>
                     <Swatches colors={DRIP_COLORS} value={doc.drip ?? ""} onChange={(drip) => update((d) => ({ ...d, drip }))} />
                   </div>
-                </Field>
+                </Field>}
+                {creamTab === "border" && <>
                 <Field label="ขอบบน">
                   <Chips items={BORDERS} value={doc.border.top} onPick={(top) => update((d) => ({ ...d, border: { ...d.border, top } }))} />
                 </Field>
@@ -299,10 +309,11 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
                 <Field label="สีขอบ">
                   <Swatches colors={PIPE_COLORS} value={doc.border.color} onChange={(color) => update((d) => ({ ...d, border: { ...d.border, color } }))} />
                 </Field>
-                <Field label="ระบายข้าง">
+                </>}
+                {creamTab === "side" && <Field label="ลายด้านข้าง">
                   <Chips items={SIDES} value={doc.side.kind} onPick={(kind) => update((d) => ({ ...d, side: { ...d.side, kind } }))} />
                   {doc.side.kind !== "none" && <div className="mt-2"><Swatches colors={PIPE_COLORS} value={doc.side.color} onChange={(color) => update((d) => ({ ...d, side: { ...d.side, color } }))} /></div>}
-                </Field>
+                </Field>}
               </>
             )}
 
@@ -339,10 +350,12 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
             {step === 0 && tab === "topper" && (
               <>
                 <TitleRow t="ผลไม้ ดอกไม้ ของแต่ง" count={`${doc.toppers.length}/${LIMITS.toppers}`} onClear={doc.toppers.length ? () => update((d) => ({ ...d, toppers: [] })) : undefined} />
-                <div className="grid grid-cols-3 gap-2">
-                  {TOPPERS.map((t) => (
-                    <button key={t.id} className={`sticker-sm p-2 text-xs font-bold ${topper.kind === t.id ? "bg-pink" : "bg-white"}`} onClick={() => setTopper({ kind: t.id, color: t.colors?.[0] })}>
-                      {t.colors && <span className="mx-auto mb-1 block h-3 w-3 rounded-full border border-ink" style={{ background: topper.kind === t.id ? topper.color : t.colors[0] }} />}
+                <Tabs label="ประเภทท็อปปิ้ง" items={GROUPS} value={group} onChange={setGroup} />
+                <div className="grid grid-cols-4 gap-2 max-[374px]:grid-cols-3">
+                  {TOPPERS.filter((t) => t.group === group).map((t) => (
+                    <button key={t.id} aria-pressed={topper.kind === t.id} className={`sticker-sm flex flex-col items-center px-0.5 pb-1.5 pt-1 text-center text-xs font-bold ${topper.kind === t.id ? "bg-pink" : "bg-white"}`} onClick={() => setTopper({ kind: t.id, color: t.colors?.[0] })}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/toppers/${t.id}.webp`} alt="" width={56} height={56} loading="lazy" className="h-14 w-14" />
                       {t.th}
                     </button>
                   ))}
@@ -418,7 +431,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
                       onChange={(e) => update((d) => ({ ...d, candles: { ...d.candles, number: e.target.value.replace(/\D/g, "").slice(0, 3) } }))} />
                   </label>
                 )}
-                {(doc.candles.kind === "stick" || doc.candles.kind === "spiral") && (
+                {doc.candles.kind !== "none" && doc.candles.kind !== "number" && (
                   <label className="block text-sm font-bold">จำนวน {doc.candles.count} เล่ม
                     <input type="range" min={1} max={LIMITS.candles} step={1} className="mt-1 w-full accent-[#F48FB1]" value={doc.candles.count} onPointerDown={checkpoint}
                       onChange={(e) => setLive({ ...docRef.current, candles: { ...docRef.current.candles, count: Number(e.target.value), spots: null } })} />
@@ -499,7 +512,10 @@ function PhotoStep({ doc, update }: { doc: CakeDoc; update: (fn: (d: CakeDoc) =>
         )}
         {err && <p className="mt-1 text-xs text-pink-deep">{err}</p>}
       </Field>
-      <Field label="พื้นหลัง">
+      <Field label="แสงและฉาก">
+        <SceneField scene={doc.scene} background={doc.background} onPick={(scene) => update((d) => ({ ...d, scene }))} />
+      </Field>
+      <Field label="สีพื้นหลัง">
         <Swatches colors={CAKE_BGS} value={doc.background} onChange={(background) => update((d) => ({ ...d, background }))} />
       </Field>
     </>

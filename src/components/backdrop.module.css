@@ -3,10 +3,25 @@
   background: linear-gradient(transparent, #7fb5e6); opacity: .75; animation: fall linear infinite; }
 .flake { position: absolute; top: -6%; border-radius: 50%; background: #fff; opacity: .92; animation: drift linear infinite; }
 .star { position: absolute; border-radius: 50%; background: #fff6cf; animation: twinkle ease-in-out infinite; }
+.dust, .petal, .heart, .bubble, .leaf, .paper, .cloud { position: absolute; top: 0; }
+.dust { border-radius: 50%; background: radial-gradient(currentColor, transparent 70%); opacity: .8; animation: lift linear infinite; }
+.petal { background: currentColor; border-radius: 80% 10% 70% 20%; animation: tumble linear infinite; }
+.leaf { background: currentColor; border-radius: 0 85% 5% 85%; animation: tumble linear infinite; }
+.paper { background: currentColor; border-radius: 1px; clip-path: inset(0 25%); animation: tumble linear infinite; }
+.heart { background: currentColor; clip-path: polygon(50% 100%, 10% 56%, 2% 32%, 11% 11%, 30% 6%, 50% 24%, 70% 6%, 89% 11%, 98% 32%, 90% 56%); animation: lift linear infinite; }
+.bubble { border-radius: 50%; border: 1.5px solid #ffffffd9; background: radial-gradient(circle at 32% 30%, #ffffffe6 0 9%, #ffffff1a 14% 60%, #ffffff66); animation: lift linear infinite; }
+.cloud { border-radius: 99px; background: currentColor; opacity: .85; filter: drop-shadow(0 3px 0 #9cc7df33); animation: float ease-in-out infinite alternate; }
+.cloud::before, .cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; aspect-ratio: 1; bottom: 24%; }
+.cloud::before { width: 38%; left: 17%; }
+.cloud::after { width: 50%; left: 40%; }
+@keyframes tumble { from { transform: translate(0, -30px) rotate(0) rotateX(0); } 50% { transform: translate(22px, 300px) rotate(200deg) rotateX(180deg); } to { transform: translate(-8px, 640px) rotate(420deg) rotateX(400deg); } }
+@keyframes lift { from { transform: translate(0, 640px); } 50% { transform: translate(12px, 300px); } to { transform: translate(-5px, -40px); } }
+@keyframes float { from { transform: translateX(-22px); } to { transform: translateX(26px); } }
 @keyframes fall { from { transform: translateY(0); } to { transform: translateY(900px); } }
 @keyframes drift { 0% { transform: translate(0, 0); } 50% { transform: translate(14px, 450px); } 100% { transform: translate(-6px, 900px); } }
 @keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) {
   .drop, .flake { animation: none; opacity: 0; }
   .star { animation: none; opacity: .8; }
+  .dust, .petal, .heart, .bubble, .leaf, .paper, .cloud { animation-play-state: paused; }
 }

@@ -1,6 +1,7 @@
 // The building blocks every flower is made of: flat petals, wrapped petals, stalks and small shapes.
 // Vertex colours are a shading multiplier on top of the colour the sender picked.
 import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const Y = new THREE.Vector3(0, 1, 0);
 export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -418,4 +419,24 @@ export function capPoints(n: number, cap: number) {
 
 export function sepals(count: number, len: number, y = 0) {
   return ring(count, () => petal({ w: len * 0.22, len, cup: 0.35, curl: 0.7, widest: 0.35, base: 0.5, tip: "point", segU: 4, segV: 6, shadeBase: 0.7 }), 1.95, 0.02, y, 0.3);
+}
+
+export function heartPoints(size: number, n = 40): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
+    return [(16 * Math.pow(Math.sin(t), 3) / 17) * size, ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17) * size] as [number, number];
+  });
+}
+export function starPoints(size: number, spikes = 5, inner = 0.48): [number, number][] {
+  return Array.from({ length: spikes * 2 }, (_, i) => {
+    const a = Math.PI / 2 + (i / (spikes * 2)) * Math.PI * 2, r = i % 2 ? size * inner : size;
+    return [Math.cos(a) * r, Math.sin(a) * r] as [number, number];
+  });
+}
+
+/** A flat outline with soft edges, standing in the XY plane. */
+export function plate(points: [number, number][] | THREE.Shape, depth: number, bevel = 0.008, soft = 0.7, segments = 3) {
+  const s = Array.isArray(points) ? new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))) : points;
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: segments, curveSegments: 12, steps: 1 });
+  return toCreasedNormals(g.translate(0, 0, -depth / 2), soft);
 }

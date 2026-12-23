@@ -9,6 +9,16 @@ import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Scene as LazyScene, preload as preloadScene } from "./bouquet/LazyScene";
+import { preload as preloadCakeScene } from "./cake/LazyScene";
+import { preload as preloadDollScene } from "./doll/LazyScene";
+import { preload as preloadTreeScene } from "./christmas/LazyTree";
+import { preload as preloadGlobeScene } from "./globe/LazyGlobe";
+import { preload as preloadBoothScene } from "./booth/LazyBooth";
+import { preload as preloadBook } from "./ask/LazyAsk";
+import { preload as preloadCardScene } from "./card/LazyCard";
+import { preload as preloadJarScene } from "./jar/LazyJar";
+import { preload as preloadPlantScene } from "./grow/LazyPlant";
+import { lazyScene } from "./three/lazyScene";
 import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
@@ -26,16 +36,16 @@ import { friendDolls } from "./doll/friends";
 import { composeStory, shareOrDownload } from "@/lib/media";
 import type { GiftPeek } from "@/lib/supabase-server";
 
-const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
-const CakeReveal = dynamic(() => import("./cake/CakeReveal"), { ssr: false });
-const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
-const GrowReveal = dynamic(() => import("./grow/Reveal"), { ssr: false });
-const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
-const GlobeReveal = dynamic(() => import("./globe/Reveal"), { ssr: false });
-const ChristmasReveal = dynamic(() => import("./christmas/ChristmasReveal"), { ssr: false });
-const CardReveal = dynamic(() => import("./card/CardReveal"), { ssr: false });
+const { Scene: BoothReveal, preload: preloadBooth } = lazyScene(() => import("./booth/BoothReveal"), null);
+const { Scene: CakeReveal, preload: preloadCake } = lazyScene(() => import("./cake/CakeReveal"), null);
+const { Scene: DollReveal, preload: preloadDoll } = lazyScene(() => import("./doll/DollReveal"), null);
+const { Scene: GrowReveal, preload: preloadGrow } = lazyScene(() => import("./grow/Reveal"), null);
+const { Scene: JarReveal, preload: preloadJar } = lazyScene(() => import("./jar/Reveal"), null);
+const { Scene: GlobeReveal, preload: preloadGlobe } = lazyScene(() => import("./globe/Reveal"), null);
+const { Scene: ChristmasReveal, preload: preloadTree } = lazyScene(() => import("./christmas/ChristmasReveal"), null);
+const { Scene: CardReveal, preload: preloadCard } = lazyScene(() => import("./card/CardReveal"), null);
 const CountdownRoom = dynamic(() => import("./countdown/Room"), { ssr: false });
-const AskReveal = dynamic(() => import("./ask/AskReveal"), { ssr: false });
+const { Scene: AskReveal, preload: preloadAsk } = lazyScene(() => import("./ask/AskReveal"), null);
 
 /** The song that goes with an opened gift: a card carries its own (built-in or uploaded), the rest use media.music. */
 function giftSong(g: Opened | null) {
@@ -78,9 +88,38 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   const type = peek && peek !== "unavailable" && !peek.expired ? peek.type : null;
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (type !== "bouquet" || connection?.saveData) return;
-    preloadScene();
-    void import("./bouquet/flowers").then(({ warmUp }) => warmUp(["rose", "tulip", "babysbreath", "eucalyptus"])).catch(() => {});
+    if (connection?.saveData) return;
+    if (type === "bouquet") {
+      preloadScene();
+      void import("./bouquet/flowers").then(({ warmUp }) => warmUp(["rose", "tulip", "babysbreath", "eucalyptus"])).catch(() => {});
+    } else if (type === "cake") {
+      preloadCake();
+      preloadCakeScene();
+    } else if (type === "crochet") {
+      preloadDoll();
+      preloadDollScene();
+    } else if (type === "christmas") {
+      preloadTree();
+      preloadTreeScene();
+    } else if (type === "snowglobe") {
+      preloadGlobe();
+      preloadGlobeScene();
+    } else if (type === "photobooth") {
+      preloadBooth();
+      preloadBoothScene();
+    } else if (type === "ask") {
+      preloadAsk();
+      preloadBook();
+    } else if (type === "card") {
+      preloadCard();
+      preloadCardScene();
+    } else if (type === "grow") {
+      preloadGrow();
+      preloadPlantScene();
+    } else if (type === "jar") {
+      preloadJar();
+      preloadJarScene();
+    }
   }, [type]);
 
   if (peek === "unavailable") return (
