@@ -307,6 +307,9 @@ async function stage3() {
   assert.equal(await score(host), await score(guest));
   await host.waitForTimeout(2500);
   await Promise.all([fits(host, "result"), fits(guest, "result"), shot(host, "23-notes"), shot(guest, "23-notes-guest")]);
+  const [cake] = await Promise.all([host.waitForEvent("download"), button(host, "เก็บรูปเค้ก").click()]);
+  assert.equal(cake.suggestedFilename(), "our-kitchen-cake.png");
+  if (process.env.SHOTS) await cake.saveAs(`${process.env.SHOTS}/23-cake.png`);
   await host.getByText("ดูขวดที่หยิบผิด (2)").click();
   await host.getByText("ที่หยิบ").first().waitFor();
   await host.getByText("ดูครีมทั้ง 3 ชาม").click();

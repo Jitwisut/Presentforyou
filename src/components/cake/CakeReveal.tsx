@@ -4,6 +4,7 @@ import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
+import Watermark from "../Watermark";
 import { candleList } from "./CakeModel";
 import type { BoxStage, CakeSceneHandle, CutStage } from "./CakeScene";
 import { fillingOf, flavorOf, type CakeDoc, type CandleGift } from "@/lib/cake";
@@ -205,6 +206,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
           className="h-full w-full"
         />
         {party > 0 && <Confetti key={party} />}
+        <Watermark />
         {floaters.layer}
 
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
@@ -221,7 +223,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
           {served && <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">ข้างในเป็น {flavorOf(doc.flavor).th} · ไส้{fillingOf(doc.filling).th}</p>}
         </div>
 
-        <div className="absolute inset-x-0 bottom-5 flex flex-wrap items-center justify-center gap-2 px-4">
+        <div className="absolute inset-x-0 bottom-8 flex flex-wrap items-center justify-center gap-2 px-4">
           {stage === "wish" && (
             <>
               <button

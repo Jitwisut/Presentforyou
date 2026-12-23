@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LAYOUT_BY_ID, itemId, type StripDoc, type StripItem } from "@/lib/strip";
 import { ensureDecoded, itemBox, renderStrip } from "@/lib/stripRender";
 import { stickerDataUrl } from "@/lib/stickers";
+import { loadMark } from "@/lib/watermark";
 
 export type Tool = { kind: "select" } | { kind: "stamp"; key: string; color: string } | { kind: "erase" };
 
@@ -38,7 +39,7 @@ export default function StripEditor({ doc, onLive, onCheckpoint, onCommit, selec
   );
   useEffect(() => {
     let alive = true;
-    ensureDecoded(srcs).then(() => alive && setTick((t) => t + 1));
+    void Promise.all([ensureDecoded(srcs), loadMark()]).then(() => alive && setTick((t) => t + 1));
     document.fonts?.ready.then(() => alive && setTick((t) => t + 1));
     return () => {
       alive = false;

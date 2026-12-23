@@ -1,4 +1,5 @@
 "use client";
+import { drawMark, loadMark } from "./watermark";
 
 /** Downscale a photo to max `max` px on the long edge, JPEG — keeps uploads small for LINE users on mobile data. */
 export async function resizeImage(file: File, max = 1280, matte?: string): Promise<Blob> {
@@ -63,8 +64,8 @@ export async function composeStory(render: Blob, bg: string, line: string): Prom
     ctx.font = `700 64px ${display}`;
     ctx.fillText(line.slice(0, 28), W / 2, 200);
   }
-  ctx.font = "600 40px sans-serif";
-  ctx.fillText("presentmellow", W / 2, H - 110);
+  await loadMark();
+  drawMark(ctx, W / 2, H - 120, 340);
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("compose failed"))), "image/png"));
 }
 

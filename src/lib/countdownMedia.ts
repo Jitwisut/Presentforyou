@@ -1,6 +1,7 @@
 "use client";
 import { buildShow, drawSky, makeBackdrop, random, type Burst } from "./fireworks";
 import { recordScene } from "./video";
+import { drawMark, loadMark } from "./watermark";
 import type { CountdownDoc, Wish } from "./countdown";
 
 const displayFont = () => getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
@@ -53,7 +54,8 @@ export async function countdownImage(doc: Pick<CountdownDoc, "headline" | "title
   }
   names.push(line);
   names.slice(0, 6).forEach((text, i) => write(g, i === 5 && names.length > 6 ? "และทุกคนในห้องนี้" : text, 1090 + i * 62, 40, 600));
-  write(g, "presentmellow", 1810, 42);
+  await loadMark();
+  drawMark(g, 540, 1800, 340);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("compose failed"))), "image/png"));
 }
 

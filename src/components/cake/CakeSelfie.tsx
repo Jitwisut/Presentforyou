@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import CakeScene, { type CakeSceneHandle } from "./CakeScene";
 import type { CakeDoc, CandleGift } from "@/lib/cake";
 import { shareOrDownload } from "@/lib/media";
+import { drawMark, loadMark } from "@/lib/watermark";
 
 /** "Photo with the cake": front camera behind, the 3D cake (transparent canvas) in front. */
 export default function CakeSelfie({ doc, friends, lit, onClose }: {
@@ -64,10 +65,8 @@ export default function CakeSelfie({ doc, friends, lit, onClose }: {
       const w = W * 0.78, h = (img.height / img.width) * w;
       ctx.drawImage(img, (W - w) / 2, H - h - 40, w, h);
     }
-    ctx.font = "600 34px sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
-    ctx.textAlign = "right";
-    ctx.fillText("presentmellow", W - 36, H - 30);
+    await loadMark();
+    drawMark(ctx, W - 24, H - 44, 270, "right");
     setFlash(true);
     setTimeout(() => setFlash(false), 180);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.92));

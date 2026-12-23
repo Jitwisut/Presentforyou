@@ -3,9 +3,10 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BOWLS, BREATH, PICKS, slips, startBlow, stopBlow, tendBlow, themeFor, whiskedFor, whiskStart, type KitchenState, type Seat } from "@/lib/kitchen";
 import { kitchenCake, kitchenPieces, placed } from "@/lib/kitchenCake";
-import { shareOrDownload } from "@/lib/media";
+import { composeStory, shareOrDownload } from "@/lib/media";
 import type { CakeSceneHandle } from "../cake/CakeScene";
 import SceneLoading from "../three/SceneLoading";
+import Watermark from "../Watermark";
 import HoldPad from "./HoldPad";
 import SlipNote from "./SlipNote";
 import { WhiskNote } from "./Whisk";
@@ -45,7 +46,7 @@ export default function Finale({ room, state, seat, now, open, done, note, updat
     setSaving(true);
     try {
       const picture = await scene.current?.snapshot();
-      if (picture) await shareOrDownload(picture, "our-kitchen-cake.png");
+      if (picture) await shareOrDownload(await composeStory(picture, doc.background, "เค้กของเราสองคน"), "our-kitchen-cake.png");
     } finally {
       setSaving(false);
     }
@@ -53,8 +54,9 @@ export default function Finale({ room, state, seat, now, open, done, note, updat
 
   return (
     <>
-      <div className="sticker h-[42dvh] min-h-64 shrink-0 overflow-hidden bg-peach">
+      <div className="sticker relative h-[42dvh] min-h-64 shrink-0 overflow-hidden bg-peach">
         <CakeScene handle={scene} doc={doc} lit={done ? UNLIT : null} blow={wind} autoRotate={done} className="h-full w-full" />
+        <Watermark />
       </div>
       {!done ? <Blow state={state} seat={seat} now={now} open={open} wind={wind} theme={themeFor(room, game)} update={update} /> : (
         <>

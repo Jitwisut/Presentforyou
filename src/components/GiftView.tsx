@@ -12,6 +12,7 @@ import LazyScene from "./bouquet/LazyScene";
 import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
 import ReplyPanel, { useFloaters } from "./ReplyPanel";
+import Watermark from "./Watermark";
 import { musicTrack } from "@/lib/music";
 import { supabase } from "@/lib/supabase";
 import { contributionStems, type Contribution } from "@/lib/gifts";
@@ -314,6 +315,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
         {p.floating && (
           <p className="font-display pop-in absolute inset-x-0 top-6 max-h-[35%] overflow-y-auto pointer-events-auto px-4 text-center text-2xl sm:text-3xl font-bold drop-shadow-[0_2px_0_white]">{p.floating}</p>
         )}
+        <Watermark />
         {floaters.layer}
       </section>
 
