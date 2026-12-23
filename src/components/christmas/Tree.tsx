@@ -1,29 +1,27 @@
 "use client";
-import dynamic from "next/dynamic";
-import SceneLoading from "@/components/three/SceneLoading";
 import { useCallback, useState, useRef } from "react";
 import { lights } from "@/lib/ornaments";
 import { project } from "./orbit";
 import Charm from "./Charm";
 import Boundary from "./SceneBoundary";
+import { Scene as TreeScene } from "./LazyTree";
 import { Decals, type Editor } from "./Decor";
+import Backdrop, { Weather } from "./Backdrop";
 import Watermark from "../Watermark";
-import { colors, newTree, spots, themes, type TreeDoc } from "@/lib/christmas";
+import { colors, newTree, spots, themes, toppers, type TreeDoc } from "@/lib/christmas";
 import styles from "./tree.module.css";
 
-const TreeScene = dynamic(() => import("./TreeScene"), {
-  ssr: false,
-  loading: () => <SceneLoading label="กำลังตั้งต้นคริสต์มาส…" />,
-});
 type Props = {
   editor?: Editor;
+  /** pinned above the choices on a phone: no room for the buttons under it */
+  pinned?: boolean;
   doc?: TreeDoc;
   className?: string;
   active?: number;
   opened?: number[];
   onPick?: (i: number) => void;
 };
-export default function Tree({ editor, doc = newTree(), className, active, opened, onPick }: Props) {
+export default function Tree({ editor, pinned, doc = newTree(), className, active, opened, onPick }: Props) {
   const [model, setModel] = useState("loading");
   const ready = useCallback(() => setModel("ready"), []);
   const lost = useCallback(() => setModel("failed"), []);
@@ -66,21 +64,7 @@ export default function Tree({ editor, doc = newTree(), className, active, opene
         }}
       >
         <svg viewBox="0 0 360 410" className="h-full w-full" aria-hidden="true">
-          <circle cx="180" cy="205" r="157" fill="#a5ecde" opacity=".055" />
-          <path d="M46 37a24 24 0 1 0 30 30A28 28 0 0 1 46 37" fill="#ffe9b9" />
-          {Array.from({ length: 72 }, (_, i) => (
-            <circle
-              key={i}
-              cx={(i * 139) % 360}
-              cy={(i * i * 17 + i * 23) % 390}
-              r={i % 4 === 0 ? 2 : 1}
-              fill="white"
-              opacity=".7"
-            />
-          ))}
-          <path d="M0 349Q72 328 183 361T360 342V410H0" fill="#b6d6ec" />
-          <path d="M0 367Q107 385 222 355T360 365V410H0" fill="#f3faff" />
-          <ellipse cx="180" cy="384" rx="116" ry="11" fill="#d9e6ee" />
+          <Backdrop view={doc.view} shade={theme.shade} />
           {model !== "ready" && (
             <>
               <path d="M147 339H213L206 384H154Z" fill="#b85440" stroke="#733f38" strokeWidth="4" />
@@ -103,25 +87,25 @@ export default function Tree({ editor, doc = newTree(), className, active, opene
                 />
                 <path
                   d="M-122 147Q-94 151 -74 136Q-74 161 -32 145Q0 177 32 145Q74 161 74 136Q94 151 122 147"
-                  stroke={doc.frost === 2 ? "none" : "#d6f0e5"}
-                  strokeWidth={doc.frost === 1 ? 12 : 6}
+                  stroke={doc.frost === 2 ? "none" : doc.frost === 3 ? "#ffc4da" : "#d6f0e5"}
+                  strokeWidth={doc.frost === 1 || doc.frost === 4 ? 12 : 6}
                   strokeLinecap="round"
                   fill="none"
                 />
               </g>
             ))}
         </svg>
+        <Weather kind={doc.weather} />
         {(onPick || opened || editor || active !== undefined) && model !== "failed" && (
           <div className="absolute inset-0 pointer-events-none">
             <Boundary lost={lost}>
               <TreeScene
                 angle={angle}
                 lit={lit}
-                palette={doc.lights}
+                look={doc}
                 ready={ready}
                 lost={lost}
                 color={theme.tree}
-                frost={doc.frost}
               />
             </Boundary>
           </div>
@@ -157,8 +141,8 @@ export default function Tree({ editor, doc = newTree(), className, active, opene
           )}
           <g transform="translate(180 48) scale(1.38)" className={lit ? styles.lights : ""}>
             <Charm
-              kind={[2, 4, 1, 6][doc.topper]}
-              color={lit ? ["#ffcf57", "#ea4660", "#ff88ad", "#d6faff"][doc.topper] : "#c1ccda"}
+              kind={toppers[doc.topper].kind}
+              color={lit ? toppers[doc.topper].color : "#c1ccda"}
             />
           </g>
         </svg>
@@ -205,7 +189,7 @@ export default function Tree({ editor, doc = newTree(), className, active, opene
           )}
       </div>
       {canTurn && (
-        <div className="mt-2 flex justify-center gap-2 items-center text-xs font-bold">
+        <div className={`mt-2 flex justify-center gap-2 items-center text-xs font-bold ${pinned ? "max-md:hidden" : ""}`}>
           <span className="text-ink-soft font-normal">
             {targets.some((t) => t.visible) ? "ลากซ้ายขวา" : "ด้านหลังต้นไม้"}
           </span>

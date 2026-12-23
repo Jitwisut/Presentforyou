@@ -7,7 +7,7 @@ import { canopy } from "./botany";
 import { grain } from "../three/grain";
 import { profile } from "../three/profile";
 import { StudioLights } from "../three/look";
-import { glow } from "../christmas/Pine";
+import { glow } from "../christmas/glow";
 import { pots, species } from "@/lib/grow";
 
 interface Props {
