@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import "./ts-imports.mjs";
 import { project } from "../src/components/christmas/orbit.ts";
 import { colorNames, colors, fit, lightNames, lights, limit, pieces, placePiece, ornaments, shelves } from "../src/lib/ornaments.ts";
-const C = await import("../src/lib/christmas.ts");
+const C = await import("../src/lib/christmas.ts"), G = await import("../src/lib/globe.ts");
 
 assert.deepEqual(pieces(undefined, false), []);
 assert.equal(pieces(Array(100).fill({}), true).length, limit);
@@ -46,18 +46,23 @@ starts(ornaments, "ลูกแก้ว หัวใจ ดาว ของข�
 starts(colors, ["#e94c59", "#ffbf47", "#95dced", "#f698c8", "#ae96ee", "#62d8ac", "#fff6de", "#4274cf", "#b72f68", "#fa8947"]);
 starts(C.themes.map((t) => t.tree), ["#197562", "#378c99", "#be627e", "#92caca", "#34866c"]);
 starts(C.toppers.map((t) => t.kind), [2, 4, 1, 6]);
+starts(G.skies.map((t) => t.sky), ["#16345e", "#722f58", "#063f42", "#403775", "#663238"]);
+starts(G.options.friend, ["มนุษย์หิมะ", "หมีน้ำผึ้ง", "กระต่ายหิมะ"]);
+starts(G.options.stand, ["ไม้", "ทับทิม", "มรกต", "อเมทิสต์"]);
 assert.equal(ornaments.length, shelves.length * 10);
 assert.equal(colorNames.length, colors.length);
 assert.equal(lightNames.length, lights.length);
-for (const list of [ornaments, colors, colorNames, lightNames, ...Object.values(C.options)]) assert.equal(new Set(list).size, list.length);
+for (const list of [ornaments, colors, colorNames, lightNames, ...Object.values(C.options), ...Object.values(G.options)]) assert.equal(new Set(list).size, list.length);
 
 // A gift saved before these choices existed keeps the look it had: every new field reads as 0.
-const oldTree = C.normalizeTree({ frost: 2, lights: 3, topper: 3, theme: 4, wishes: [] });
+const oldTree = C.normalizeTree({ frost: 2, lights: 3, topper: 3, theme: 4, wishes: [] }), oldGlobe = G.normalizeGlobe({ friend: 2, stand: 3, snow: 2, accent: 10, theme: 4 });
 for (const key of ["style", "garland", "balls", "pot", "floor", "view", "weather"]) assert.equal(oldTree[key], 0);
+for (const key of ["place", "pine", "toy"]) assert.equal(oldGlobe[key], 0);
 assert.deepEqual([oldTree.frost, oldTree.lights, oldTree.topper, oldTree.theme], [2, 3, 3, 4]);
+assert.deepEqual([oldGlobe.friend, oldGlobe.stand, oldGlobe.snow, oldGlobe.accent, oldGlobe.theme], [2, 3, 2, 10, 4]);
 // The editors compare saved and current gifts as text, so both must write their fields in one order.
-for (const [fresh, tidy] of [[C.newTree, C.normalizeTree]]) assert.equal(JSON.stringify(tidy(fresh())), JSON.stringify(fresh()));
-for (const [options, tidy] of [[C.options, C.normalizeTree]]) for (const [key, names] of Object.entries(options)) {
+for (const [fresh, tidy] of [[C.newTree, C.normalizeTree], [G.newGlobe, G.normalizeGlobe]]) assert.equal(JSON.stringify(tidy(fresh())), JSON.stringify(fresh()));
+for (const [options, tidy] of [[C.options, C.normalizeTree], [G.options, G.normalizeGlobe]]) for (const [key, names] of Object.entries(options)) {
   assert.equal(tidy({ [key]: names.length - 1 })[key], names.length - 1);
   assert.equal(tidy({ [key]: names.length })[key], 0);
 }
