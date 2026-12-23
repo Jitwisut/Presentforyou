@@ -6,7 +6,9 @@ import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../Gift
 import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
 import Plant from "./Plant";
-import { SceneChips } from "../Backdrop";
+import PlantLook from "./PlantLook";
+import { preload } from "./LazyPlant";
+import Tabs from "../Tabs";
 import Reveal from "./Reveal";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
@@ -14,7 +16,7 @@ import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { paidPackage, unlockedWord } from "@/lib/packages";
-import { GROW_NEED, MESSAGE_MAX, NAME_MAX, decorOf, grownOfStage, newGrow, normalizeGrow, pots, species, type GrowDoc } from "@/lib/grow";
+import { GROW_NEED, MESSAGE_MAX, NAME_MAX, decorOf, decorSets, grownOfStage, newGrow, normalizeGrow, stageNames, type GrowDoc } from "@/lib/grow";
 
 export default function Builder({ editId }: { editId: string | null }) {
   const [doc, setDoc] = useState(newGrow);
@@ -23,6 +25,9 @@ export default function Builder({ editId }: { editId: string | null }) {
     docRef.current = doc;
   });
   const [preview, setPreview] = useState(false);
+  const [pane, setPane] = useState<"look" | "words">("look");
+  useEffect(preload, []);
+  const dressing = pane === "look";
   const [step, setStep] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [warning, setWarning] = useState("");
@@ -82,40 +87,23 @@ export default function Builder({ editId }: { editId: string | null }) {
         </p>
         <PaidOnlyNotice unlocked={!!paid} what="ต้นไม้" />
         <div className="grid items-start gap-5 md:grid-cols-2">
-          <div className="mx-auto w-full max-w-[min(100%,44svh)] md:sticky md:top-4 md:max-w-full">
-            <Plant species={doc.species} pot={doc.pot} stage={shownStage} burst={burst} scene={doc.scene} decor={decorOf(grownOfStage(shownStage))} />
-            <label className="mt-3 block text-center text-sm font-bold">
-              ดูตัวอย่างการเติบโต · ระยะ {shownStage + 1} จาก 5
-              <input type="range" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage+1} จาก 5`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className="mt-1 block w-full" />
+          <div className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 max-w-[min(100%,36svh)]" : "max-w-[min(100%,44svh)]"}`}>
+            <Plant look={doc} pinned={dressing} stage={shownStage} burst={burst} decor={decorOf(grownOfStage(shownStage))} />
+            <label className={dressing ? "absolute inset-x-0 bottom-1.5 mx-auto flex h-7 w-60 max-w-[92%] items-center gap-2 rounded-full bg-white/85 px-3 text-xs font-bold text-ink md:bottom-3" : "mx-auto mt-2 block w-fit max-w-full text-center text-sm font-bold"}>
+              <span className={dressing ? "w-20 shrink-0 truncate" : ""}>{!dressing && "ลองดูการเติบโต · "}{stageNames[shownStage]}</span>
+              <input type="range" aria-label="ลองดูการเติบโต" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage + 1} จาก 5 ${stageNames[shownStage]}`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className={`block w-full min-w-0 ${dressing ? "h-7" : "h-9"}`} />
             </label>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button className="chip" disabled={shownStage === 0} onClick={() => setShownStage(shownStage - 1)}>ระยะก่อนหน้า</button>
-              <button className="chip" disabled={shownStage === 4} onClick={() => setShownStage(shownStage + 1)}>ระยะถัดไป</button>
-            </div>
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             <fieldset className="min-w-0 space-y-4" disabled={!!busy}>
-              <legend className="mb-2 font-display text-xl font-bold">เลือกต้นไม้</legend>
-              <div className="flex flex-wrap gap-2">
-                {species.map((s, i) => (
-                  <button key={s.name} type="button" className="chip inline-flex min-h-11 flex-col items-start text-left text-sm" aria-pressed={doc.species === i} onClick={() => setDoc({ ...doc, species: i })}>
-                    <span className="font-bold">{s.name}</span>
-                    <span className="text-xs font-normal">{s.note}</span>
-                  </button>
-                ))}
-              </div>
-              <div>
-                <p className="mb-1 font-bold">กระถาง</p>
-                <div className="flex flex-wrap gap-2">
-                  {pots.map((p, i) => (
-                    <button key={p.name} type="button" className="chip inline-flex min-h-11 items-center gap-1 text-sm" aria-pressed={doc.pot === i} onClick={() => setDoc({ ...doc, pot: i })}>
-                      <span className="size-4 rounded-full border border-ink" style={{ background: p.color }} />
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <SceneChips value={doc.scene} onChange={(scene) => setDoc({ ...doc, scene })} />
+              <legend className="mb-2 font-display text-xl font-bold">แต่งต้นไม้</legend>
+              <Tabs label="ส่วนที่แต่ง" items={{ look: "หน้าตาต้นไม้", words: `ข้อความ${doc.message.trim() ? " ✓" : ""}` }} value={pane} onChange={setPane} />
+              {pane === "look" ? (
+                <>
+                  <PlantLook doc={doc} set={(p) => setDoc((d) => ({ ...d, ...p }))} />
+                  {!doc.message.trim() && <button type="button" className="btn btn-ghost w-full" onClick={() => setPane("words")}>เขียนข้อความที่จะซ่อนไว้</button>}
+                </>
+              ) : (<>
               <label className="block font-bold">
                 ชื่อต้นไม้ (ไม่บังคับ)
                 <input className="field mt-1 font-normal" maxLength={NAME_MAX} value={doc.name} onChange={(e) => setDoc({ ...doc, name: e.target.value })} placeholder="เช่น ต้นรักของเรา" />
@@ -158,10 +146,14 @@ export default function Builder({ editId }: { editId: string | null }) {
                 <p className="mt-2 text-xs text-ink-soft">รูปอัปโหลดไปยังพื้นที่สาธารณะ ผู้ที่มี URL เปิดดูได้ แต่ลิงก์รูปจะไม่ถูกส่งให้ผู้รับจนกว่าต้นไม้จะออกดอก</p>
                 {warning && <p role="alert" className="text-sm">{warning}</p>}
               </div>
+              </>)}
               <div className="rounded-2xl bg-butter p-3 text-sm">
-                ต้นไม้โตเมื่อ <b>คุณและผู้รับรดน้ำในวันเดียวกัน</b> หลังรดน้ำแต่ละครั้งฝากข้อความสั้น ๆ ในใบไม้ได้ ครบ {GROW_NEED} วันจึงออกดอก ทุกวันที่โตจะปลดล็อกของตกแต่งใหม่ (เห็ด ผีเสื้อ ไฟประดับ นกน้อย ป้ายหัวใจ หิ่งห้อย) และตอนออกดอกกลีบดอกไม้จะโปรยลงมา ลิงก์ต้องอยู่นานพอ แพ็ก Lover อยู่ 15 วัน Forever อยู่ 30 วัน
+                ต้นไม้โตเมื่อ <b>คุณและผู้รับรดน้ำในวันเดียวกัน</b> หลังรดน้ำแต่ละครั้งฝากข้อความสั้น ๆ ในใบไม้ได้ ครบ {GROW_NEED} วันจึงออกดอก ทุกวันที่โตจะปลดล็อกของตกแต่งใหม่ ({decorSets[doc.set].items.join(" · ")}) และตอนออกดอกกลีบดอกไม้จะโปรยลงมา ลิงก์ต้องอยู่นานพอ แพ็ก Lover อยู่ 15 วัน Forever อยู่ 30 วัน
               </div>
-              <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => setPreview(true)}>
+              <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => {
+                setPreview(true);
+                window.scrollTo(0, 0);
+              }}>
                 ดูแบบที่ผู้รับจะเห็น
               </button>
               {paid && !sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}

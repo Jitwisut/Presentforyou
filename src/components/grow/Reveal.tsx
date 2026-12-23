@@ -6,7 +6,7 @@ import Watermark from "../Watermark";
 import { Leaves, NoteForm } from "./Leaves";
 import { saveCard, saveReminder } from "./keepsakes";
 import Plant from "./Plant";
-import { GROW_NEED, decorNames, decorOf, grownOfStage, normalizeGrow, species, stageNames, stageOf, type GrowDoc, type GrowState, type LeafNote } from "@/lib/grow";
+import { GROW_NEED, decorOf, decorSets, grownOfStage, normalizeGrow, species, stageNames, stageOf, type GrowDoc, type GrowState, type LeafNote } from "@/lib/grow";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -34,7 +34,7 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
   const burst = useRef(0);
 
   const grown = preview ? grownOfStage(demo) : (grow?.grown ?? 0);
-  const decor = decorOf(grown);
+  const decor = decorOf(grown), decorNames = decorSets[doc.set].items;
   const need = grow?.need ?? GROW_NEED;
   const stage = preview ? demo : stageOf(grown, need);
   const bloomed = stage >= 4;
@@ -115,7 +115,7 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
         {doc.to ? `${label} ของ ${doc.to}` : label}
       </h1>
       <div className="relative">
-        <Plant capture={capture} species={doc.species} pot={doc.pot} stage={stage} burst={burst} scene={doc.scene} decor={decor} />
+        <Plant capture={capture} look={doc} stage={stage} burst={burst} decor={decor} />
         <Watermark className="bottom-2 right-3 w-24" />
         <Leaves notes={notes} role={role} doc={doc} bloomed={bloomed} slug={slug} />
       </div>
