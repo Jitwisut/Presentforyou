@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { bowGeometry, merge } from "../bouquet/geometry";
-import { heartPoints, starPoints } from "../cake/parts";
+import { heartPoints, starPoints } from "../three/shapes";
 import type { AnimalId, DollDoc } from "@/lib/doll";
 
 export type MatKind = "yarn" | "felt" | "gloss" | "metal" | "satin" | "plastic" | "clear";

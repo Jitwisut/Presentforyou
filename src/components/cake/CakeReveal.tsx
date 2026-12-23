@@ -5,16 +5,13 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
 import Watermark from "../Watermark";
-import { candleList } from "./CakeModel";
+import { Scene as CakeScene, preload } from "./LazyScene";
 import type { BoxStage, CakeSceneHandle, CutStage } from "./CakeScene";
-import { fillingOf, flavorOf, type CakeDoc, type CandleGift } from "@/lib/cake";
+import { candleList, fillingOf, flavorOf, type CakeDoc, type CandleGift } from "@/lib/cake";
 import { chime, useBlow } from "@/lib/useBlow";
+import { sceneOf, storySky } from "@/lib/skies";
 import { composeStory, shareOrDownload } from "@/lib/media";
 
-const CakeScene = dynamic(() => import("./CakeScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังจัดกล่อง…</div>,
-});
 const CakeSelfie = dynamic(() => import("./CakeSelfie"), { ssr: false });
 
 type Stage = "card" | "box" | "wish" | "blown" | "cut" | "served";
@@ -74,6 +71,9 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
   const [selfie, setSelfie] = useState(false);
   const [party, setParty] = useState(0);
   const floaters = useFloaters();
+  const heading = sceneOf(doc).dark ? "text-white drop-shadow-[0_2px_4px_rgba(32,38,79,.6)]" : "drop-shadow-[0_2px_0_white]";
+  // fetch the 3D code while the card is being read
+  useEffect(preload, []);
   const melt = useMelt(expiresAt, unlockAt, serverNow);
   const candles = useMemo(() => candleList(doc, friends), [doc, friends]);
   const [lit, setLit] = useState<Set<string>>(() => new Set(candles.map((c) => c.id)));
@@ -150,7 +150,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
       if (kind === "image") {
         const png = await scene.current?.snapshot();
         if (!png) throw new Error("capture");
-        await shareOrDownload(await composeStory(png, doc.background, doc.floating || (senderName ? `เค้กจาก ${senderName}` : "")), "my-cake.png");
+        await shareOrDownload(await composeStory(png, doc.background, doc.floating || (senderName ? `เค้กจาก ${senderName}` : ""), storySky(doc)), "my-cake.png");
       } else {
         const v = await scene.current?.recordSpin(4);
         if (!v) throw new Error("capture");
@@ -212,14 +212,14 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
           {stage === "box" && (
             <>
-              <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">{BOX_STEP[box][0]}</h1>
+              <h1 className={`font-display text-2xl font-bold ${heading}`}>{BOX_STEP[box][0]}</h1>
               {BOX_STEP[box][1] && <button className="btn btn-primary pointer-events-auto" onClick={tapBox}>{BOX_STEP[box][1]}</button>}
             </>
           )}
-          {stage !== "box" && doc.floating && <p className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">{doc.floating}</p>}
-          {stage === "wish" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">อธิษฐานแล้วเป่าเทียนเลย</h1>}
-          {stage === "blown" && <h1 className="font-display pop-in text-3xl font-bold drop-shadow-[0_2px_0_white]">สุขสันต์วันเกิด!</h1>}
-          {stage === "cut" && <h1 className="font-display text-2xl font-bold drop-shadow-[0_2px_0_white]">ตัดชิ้นนี้นะ?</h1>}
+          {stage !== "box" && doc.floating && <p className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.floating}</p>}
+          {stage === "wish" && <h1 className={`font-display text-2xl font-bold ${heading}`}>อธิษฐานแล้วเป่าเทียนเลย</h1>}
+          {stage === "blown" && <h1 className={`font-display pop-in text-3xl font-bold ${heading}`}>สุขสันต์วันเกิด!</h1>}
+          {stage === "cut" && <h1 className={`font-display text-2xl font-bold ${heading}`}>ตัดชิ้นนี้นะ?</h1>}
           {served && <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">ข้างในเป็น {flavorOf(doc.flavor).th} · ไส้{fillingOf(doc.filling).th}</p>}
         </div>
 

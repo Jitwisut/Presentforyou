@@ -9,6 +9,8 @@ import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Scene as LazyScene, preload as preloadScene } from "./bouquet/LazyScene";
+import { preload as preloadCakeScene } from "./cake/LazyScene";
+import { lazyScene } from "./three/lazyScene";
 import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
@@ -27,7 +29,7 @@ import { composeStory, shareOrDownload } from "@/lib/media";
 import type { GiftPeek } from "@/lib/supabase-server";
 
 const BoothReveal = dynamic(() => import("./booth/BoothReveal"), { ssr: false });
-const CakeReveal = dynamic(() => import("./cake/CakeReveal"), { ssr: false });
+const { Scene: CakeReveal, preload: preloadCake } = lazyScene(() => import("./cake/CakeReveal"), null);
 const DollReveal = dynamic(() => import("./doll/DollReveal"), { ssr: false });
 const GrowReveal = dynamic(() => import("./grow/Reveal"), { ssr: false });
 const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
@@ -78,9 +80,14 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   const type = peek && peek !== "unavailable" && !peek.expired ? peek.type : null;
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (type !== "bouquet" || connection?.saveData) return;
-    preloadScene();
-    void import("./bouquet/flowers").then(({ warmUp }) => warmUp(["rose", "tulip", "babysbreath", "eucalyptus"])).catch(() => {});
+    if (connection?.saveData) return;
+    if (type === "bouquet") {
+      preloadScene();
+      void import("./bouquet/flowers").then(({ warmUp }) => warmUp(["rose", "tulip", "babysbreath", "eucalyptus"])).catch(() => {});
+    } else if (type === "cake") {
+      preloadCake();
+      preloadCakeScene();
+    }
   }, [type]);
 
   if (peek === "unavailable") return (

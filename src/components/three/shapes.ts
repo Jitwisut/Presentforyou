@@ -419,3 +419,16 @@ export function capPoints(n: number, cap: number) {
 export function sepals(count: number, len: number, y = 0) {
   return ring(count, () => petal({ w: len * 0.22, len, cup: 0.35, curl: 0.7, widest: 0.35, base: 0.5, tip: "point", segU: 4, segV: 6, shadeBase: 0.7 }), 1.95, 0.02, y, 0.3);
 }
+
+export function heartPoints(size: number, n = 40): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2;
+    return [(16 * Math.pow(Math.sin(t), 3) / 17) * size, ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17) * size] as [number, number];
+  });
+}
+export function starPoints(size: number, spikes = 5, inner = 0.48): [number, number][] {
+  return Array.from({ length: spikes * 2 }, (_, i) => {
+    const a = Math.PI / 2 + (i / (spikes * 2)) * Math.PI * 2, r = i % 2 ? size * inner : size;
+    return [Math.cos(a) * r, Math.sin(a) * r] as [number, number];
+  });
+}
