@@ -12,14 +12,18 @@ import Link from "@/components/FeedbackLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
-import LazyScene from "./LazyScene";
+import { Scene as LazyScene, preload as preloadScene } from "./LazyScene";
+import SceneField from "../SceneField";
+import { sceneOf, storySky, type SceneKey } from "@/lib/skies";
 import type { SceneHandle } from "./BouquetScene";
 import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import {
-  BG_COLORS, BOUQUET_SHAPES, COMBOS, FLOWERS, FLOWER_BY_KIND, PAPER_COLORS, RIBBON_COLORS, SIZE_LABEL, SIZE_LIMIT,
-  autoArrange, bouquetSample, emptyBouquet, makeStem, randomBouquet, slotFor,
-  type BouquetPayload, type BouquetSize, type FlowerKind, type Stem, type WrapStyle,
+  BG_COLORS, BOUQUET_SHAPES, COMBOS, FLOWERS, FLOWER_BY_KIND, FLOWER_GROUPS, PAPER_COLORS, PAPER_PATTERNS, PICK_LIMIT,
+  RIBBON_COLORS, RIBBON_STYLES, SIZE_LABEL, SIZE_LIMIT,
+  autoArrange, bouquetSample, emptyBouquet, flowerCount, isPick, makeStem, normalizeBouquet, pickSlot, randomBouquet, slotFor,
+  type BouquetPayload, type BouquetSize, type FlowerGroup, type FlowerKind, type PaperPattern, type RibbonStyle,
+  type Stem, type WrapStyle,
 } from "@/lib/bouquet";
 import {
   contributionStems, giftUrl, joinUrl, ownerContributions, saveErrorText, saveGift, sendGift,
@@ -71,6 +75,8 @@ export default function Builder() {
 function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGroup: boolean }) {
   const router = useRouter();
   const scene = useRef<SceneHandle | null>(null);
+  // Fetch the 3D code while the draft is still loading instead of after it.
+  useEffect(() => { preloadScene(); }, []);
 
   const [payload, setPayloadState] = useState<BouquetPayload>(emptyBouquet);
   // the latest bouquet, readable right after an await (a save that waited for an upload must not use a stale copy)
@@ -129,7 +135,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
 
       if (row && (editId || changed)) {
         const local = !row.opened_at && (keepLocal || draft?.version === row.updated_at) && draft?.giftId === row.id ? draft : null;
-        setPayload({ ...emptyBouquet(), ...(local?.payload ?? row.payload) });
+        setPayload(normalizeBouquet(local?.payload ?? row.payload));
         setGiftId(row.id);
         setGift(row);
         setGroupMode(local?.groupMode ?? row.group_mode);
@@ -140,7 +146,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
         removeSentDraft(storage.current, row.id);
       } else if (draft && (!id || row || lookupFailed)) {
         setStep(draft.step ?? 0);
-        setPayload({ ...emptyBouquet(), ...draft.payload });
+        setPayload(normalizeBouquet(draft.payload));
         setGiftId(row?.id ?? (lookupFailed ? draft.giftId : null));
         setGift(row);
         setGroupMode(startGroup || draft.groupMode);
@@ -176,18 +182,25 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const setWrap = (patch: Partial<BouquetPayload["wrap"]>) =>
     update((p) => {
       const wrap = { ...p.wrap, ...patch };
-      let stems = wrap.size === p.wrap.size ? p.stems : p.stems.slice(0, SIZE_LIMIT[wrap.size]);
+      let room = SIZE_LIMIT[wrap.size];
+      let stems = wrap.size === p.wrap.size ? p.stems : p.stems.filter((s) => isPick(s) || room-- > 0);
       if (wrap.style !== p.wrap.style) stems = autoArrange(stems, wrap.style);
       return { ...p, wrap, stems };
     });
   const setStems = (fn: (s: Stem[]) => Stem[]) => update((p) => ({ ...p, stems: fn(p.stems) }));
 
   const countOf = (kind: FlowerKind) => payload.stems.filter((s) => s.kind === kind).length;
-  const addFlower = (kind: FlowerKind, color?: string) => {
-    if (payload.stems.length >= limit) return;
-    const c = color ?? pickColor[kind] ?? FLOWER_BY_KIND[kind].colors[0];
-    setStems((s) => [...s, slotFor(makeStem(kind, c), s.length, limit, payload.wrap.style)]);
-  };
+  /** Put flowers and decorations in their next free places, as far as there is room. */
+  const addStems = (list: Stem[]) => setStems((s) => {
+    const out = [...s], { style } = payload.wrap;
+    for (const stem of list) {
+      const flowers = flowerCount(out), picks = out.length - flowers;
+      if (isPick(stem) ? picks < PICK_LIMIT : flowers < limit) out.push(isPick(stem) ? pickSlot(stem, picks, style) : slotFor(stem, flowers, limit, style));
+    }
+    return out;
+  });
+  const addFlower = (kind: FlowerKind, color?: string) =>
+    addStems([makeStem(kind, color ?? pickColor[kind] ?? FLOWER_BY_KIND[kind].colors[0])]);
   const removeFlower = (kind: FlowerKind) =>
     setStems((s) => {
       const i = s.map((x) => x.kind).lastIndexOf(kind);
@@ -207,7 +220,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
     () => {
       if (showSample) return { ...payload, stems: bouquetSample(payload.wrap.size, payload.wrap.style) };
       if (!contribs.length) return payload;
-      return { ...payload, stems: [...payload.stems, ...contributionStems(contribs, payload.stems.length, payload.wrap)] };
+      return { ...payload, stems: [...payload.stems, ...contributionStems(contribs, flowerCount(payload.stems), payload.wrap)] };
     },
     [payload, contribs, showSample],
   );
@@ -288,7 +301,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
             className="h-full w-full touch-none"
           />
           {payload.floating && (
-            <p className="font-display pointer-events-none absolute inset-x-0 top-4 text-center text-2xl font-bold drop-shadow-[0_2px_0_white]">
+            <p className={`font-display pointer-events-none absolute inset-x-0 top-4 text-center text-2xl font-bold ${sceneOf(payload).dark ? "text-white" : "drop-shadow-[0_2px_0_white]"}`}>
               {payload.floating}
             </p>
           )}
@@ -357,7 +370,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
           </nav>
 
           <div className="space-y-6 p-4 sm:p-5">
-            {step === 0 && <WrapStep payload={payload} setWrap={setWrap} setBg={(c) => update((p) => ({ ...p, background: c }))} />}
+            {step === 0 && <WrapStep payload={payload} setWrap={setWrap} setBg={(c) => update((p) => ({ ...p, background: c }))} setScene={(scene) => update((p) => ({ ...p, scene }))} />}
 
             {step === 1 && (
               <FlowerStep
@@ -368,14 +381,10 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
                 removeFlower={removeFlower}
                 pickColor={pickColor}
                 setPickColor={(k, c) => setPickColor((p) => ({ ...p, [k]: c }))}
-                random={() => setStems(() => randomBouquet(payload.wrap.size, payload.wrap.style))}
+                random={() => setStems((s) => [...randomBouquet(payload.wrap.size, payload.wrap.style), ...s.filter(isPick)])}
                 arrange={() => setStems((s) => autoArrange(s, payload.wrap.style))}
                 clear={() => { if (confirm("นำดอกไม้ทุกก้านออกจากช่อนี้?")) setStems(() => []); }}
-                addCombo={(kinds) => {
-                  const room = limit - payload.stems.length;
-                  const add = kinds.flatMap((k) => [k, k]).slice(0, room).map((k) => makeStem(k, FLOWER_BY_KIND[k].colors[0]));
-                  setStems((s) => [...s, ...add.map((st, j) => slotFor(st, s.length + j, limit, payload.wrap.style))]);
-                }}
+                addCombo={(kinds) => addStems(kinds.flatMap((k) => (FLOWER_BY_KIND[k].group === "pick" ? [k] : [k, k])).map((k) => makeStem(k, FLOWER_BY_KIND[k].colors[0])))}
               />
             )}
 
@@ -430,9 +439,32 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
 }
 
 /* ========================================================== step 1: wrap */
-function WrapStep({ payload, setWrap, setBg }: {
+const WRAP_TABS = { shape: "ทรง", paper: "กระดาษ", ribbon: "ริบบิ้น", scene: "บรรยากาศ" } as const;
+type WrapTab = keyof typeof WRAP_TABS;
+
+/** A row of tabs that all fit across a 390 px screen. */
+function Tabs<T extends string>({ label, items, value, onChange }: { label: string; items: Record<T, string>; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full border-2 border-ink bg-white p-1">
+      {(Object.entries(items) as [T, string][]).map(([key, text]) => (
+        <button key={key} aria-pressed={value === key} className={`min-h-11 rounded-full px-1 text-sm font-bold ${value === key ? "bg-ink text-white" : ""}`} onClick={() => onChange(key)}>{text}</button>
+      ))}
+    </div>
+  );
+}
+function Chips<T extends string>({ items, value, onChange }: { items: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map(([key, text]) => <button key={key} className="chip min-h-11" aria-pressed={value === key} onClick={() => onChange(key)}>{text}</button>)}
+    </div>
+  );
+}
+
+function WrapStep({ payload, setWrap, setBg, setScene }: {
   payload: BouquetPayload; setWrap: (p: Partial<BouquetPayload["wrap"]>) => void; setBg: (c: string) => void;
+  setScene: (scene: SceneKey) => void;
 }) {
+  const [tab, setTab] = useState<WrapTab>("shape");
   const w = payload.wrap;
   const styles = Object.entries(BOUQUET_SHAPES) as [WrapStyle, (typeof BOUQUET_SHAPES)[WrapStyle]][];
   return (
@@ -441,6 +473,8 @@ function WrapStep({ payload, setWrap, setBg }: {
         <h2 className="font-display text-2xl font-bold">เลือกทรงช่อ</h2>
         <p className="text-sm text-ink-soft">สลับทรงเพื่อจัดดอกไม้ที่เลือกไว้ให้เข้าทรงใหม่</p>
       </div>
+      <Tabs label="หมวดการห่อ" items={WRAP_TABS} value={tab} onChange={setTab} />
+      {tab === "shape" && <>
       <Group title="ทรง">
         <div className="grid grid-cols-2 gap-2">
           {styles.map(([style, { label, detail }]) => (
@@ -468,26 +502,39 @@ function WrapStep({ payload, setWrap, setBg }: {
           ))}
         </div>
       </Group>
-      {w.style !== "handTied" && (
-        <Group title={w.style === "bag" ? "สีตะกร้า" : "สีกระดาษ"}>
+      </>}
+      {tab === "paper" && (w.style === "handTied" ? (
+        <p className="sticker-sm bg-white p-4 text-sm">ช่อมัดมือไม่ใช้กระดาษห่อ เลือกทรงอื่นเพื่อแต่งกระดาษ</p>
+      ) : <>
+        <Group title={w.style === "bag" ? "สีตะกร้า" : "สีกระดาษด้านนอก"}>
           <Swatches colors={PAPER_COLORS} value={w.paper} onChange={(paper) => setWrap({ paper })} />
         </Group>
-      )}
-      {w.style !== "handTied" && w.style !== "bag" && (
-        <Group title="ลายกระดาษ">
-          <div className="flex gap-2">
-            {([["plain", "เรียบ"], ["dots", "จุด"], ["stripes", "ทาง"]] as const).map(([v, l]) => (
-              <button key={v} className="chip" aria-pressed={w.pattern === v} onClick={() => setWrap({ pattern: v })}>{l}</button>
-            ))}
-          </div>
+        {w.style !== "bag" && (
+          <Group title="ลายกระดาษ">
+            <Chips<PaperPattern> items={Object.entries(PAPER_PATTERNS) as [PaperPattern, string][]} value={w.pattern} onChange={(pattern) => setWrap({ pattern })} />
+          </Group>
+        )}
+        <Group title={w.style === "bag" ? "สีผ้ารองในตะกร้า" : "สีกระดาษด้านใน"}>
+          <button className="chip mb-2 min-h-11" aria-pressed={!w.inner} onClick={() => setWrap({ inner: undefined })}>เข้ากับด้านนอก</button>
+          <Swatches colors={PAPER_COLORS} value={w.inner ?? ""} onChange={(inner) => setWrap({ inner })} />
         </Group>
-      )}
-      <Group title="สีริบบิ้น">
-        <Swatches colors={RIBBON_COLORS} value={w.ribbon} onChange={(ribbon) => setWrap({ ribbon })} />
-      </Group>
-      <Group title="พื้นหลัง">
-        <Swatches colors={BG_COLORS} value={payload.background} onChange={setBg} />
-      </Group>
+      </>)}
+      {tab === "ribbon" && <>
+        <Group title="แบบโบ">
+          <Chips<RibbonStyle> items={Object.entries(RIBBON_STYLES) as [RibbonStyle, string][]} value={w.bow ?? "bow"} onChange={(bow) => setWrap({ bow })} />
+        </Group>
+        <Group title="สีริบบิ้น">
+          <Swatches colors={RIBBON_COLORS} value={w.ribbon} onChange={(ribbon) => setWrap({ ribbon })} />
+        </Group>
+      </>}
+      {tab === "scene" && <>
+        <Group title="แสงและฉาก">
+          <SceneField scene={payload.scene} background={payload.background} onPick={setScene} />
+        </Group>
+        <Group title="สีพื้นหลัง">
+          <Swatches colors={BG_COLORS} value={payload.background} onChange={setBg} />
+        </Group>
+      </>}
     </>
   );
 }
@@ -500,9 +547,10 @@ function FlowerStep(props: {
   random: () => void; arrange: () => void; clear: () => void; addCombo: (k: FlowerKind[]) => void;
 }) {
   const { payload, limit } = props;
-  const n = payload.stems.length;
-  const [tab, setTab] = useState<"bloom" | "green">("bloom");
-  const list = FLOWERS.filter((f) => (tab === "green" ? f.green : !f.green));
+  const n = flowerCount(payload.stems), picks = payload.stems.length - n;
+  const [tab, setTab] = useState<FlowerGroup>("main");
+  const list = FLOWERS.filter((f) => f.group === tab);
+  const full = tab === "pick" ? picks >= PICK_LIMIT : n >= limit;
   return (
     <>
       <div className="flex items-end justify-between">
@@ -517,8 +565,8 @@ function FlowerStep(props: {
       </div>
       <div className="flex flex-wrap gap-2">
         <button className="chip bg-butter" onClick={props.random}>สุ่มช่อให้หน่อย</button>
-        <button className="chip" onClick={props.arrange} disabled={!n}>จัดเรียงใหม่</button>
-        <button className="chip btn-danger" onClick={props.clear} disabled={!n}>ล้าง</button>
+        <button className="chip" onClick={props.arrange} disabled={!payload.stems.length}>จัดเรียงใหม่</button>
+        <button className="chip btn-danger" onClick={props.clear} disabled={!payload.stems.length}>ล้าง</button>
       </div>
 
       <Group title="ดอกไม้บอกความหมาย">
@@ -532,34 +580,35 @@ function FlowerStep(props: {
         </div>
       </Group>
 
-      <div className="grid grid-cols-2 gap-2 rounded-full border-2 border-ink bg-white p-1">
-        <button className={`rounded-full py-1.5 font-bold ${tab === "bloom" ? "bg-ink text-white" : ""}`} onClick={() => setTab("bloom")}>ดอกไม้</button>
-        <button className={`rounded-full py-1.5 font-bold ${tab === "green" ? "bg-ink text-white" : ""}`} onClick={() => setTab("green")}>ใบไม้</button>
-      </div>
+      <Tabs label="ประเภทดอกไม้" items={FLOWER_GROUPS} value={tab} onChange={setTab} />
+      {tab === "pick" && <p className="text-sm text-ink-soft">ปักเพิ่มได้ {PICK_LIMIT} ชิ้น ไม่นับรวมกับดอกไม้ · ใส่แล้ว {picks}/{PICK_LIMIT}</p>}
 
       <ul className="space-y-2">
         {list.map((f) => {
           const c = props.countOf(f.kind);
           const color = props.pickColor[f.kind] ?? f.colors[0];
           return (
-            <li key={f.kind} className="sticker-sm flex items-center gap-3 bg-white p-3">
-              <span className="h-5 w-5 shrink-0 rounded-full border-2 border-ink" style={{ background: color }} />
+            <li key={f.kind} className="sticker-sm bg-white p-2.5">
+              <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/flowers/${f.kind}.webp`} alt="" width={64} height={64} loading="lazy" className="h-16 w-16 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="font-bold">{f.th}</div>
                 <div className="truncate text-xs text-ink-soft">{f.meaning}</div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button className="grid h-8 w-8 place-items-center rounded-full border-2 border-ink bg-white font-bold disabled:opacity-30" disabled={!c} onClick={() => props.removeFlower(f.kind)} aria-label={`ลด${f.th}`}>−</button>
+                <span className="w-5 text-center font-bold">{c}</span>
+                <button className="grid h-8 w-8 place-items-center rounded-full border-2 border-ink bg-ink font-bold text-white disabled:opacity-30" disabled={full} onClick={() => props.addFlower(f.kind, color)} aria-label={`เพิ่ม${f.th}`}>+</button>
+              </div>
+              </div>
                 {f.colors.length > 1 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <div className="mt-2 flex flex-wrap gap-1">
                     {f.colors.map((col) => (
                       <button key={col} aria-label={`${f.th} สี${colorName(col)}`} aria-pressed={color === col} className="swatch h-6 w-6 shrink-0 border-[1.5px]" style={{ background: col }} onClick={() => props.setPickColor(f.kind, col)} />
                     ))}
                   </div>
                 )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button className="grid h-8 w-8 place-items-center rounded-full border-2 border-ink bg-white font-bold disabled:opacity-30" disabled={!c} onClick={() => props.removeFlower(f.kind)} aria-label={`ลด${f.th}`}>−</button>
-                <span className="w-5 text-center font-bold">{c}</span>
-                <button className="grid h-8 w-8 place-items-center rounded-full border-2 border-ink bg-ink font-bold text-white disabled:opacity-30" disabled={n >= limit} onClick={() => props.addFlower(f.kind, color)} aria-label={`เพิ่ม${f.th}`}>+</button>
-              </div>
             </li>
           );
         })}
@@ -724,7 +773,7 @@ function SendStep(props: {
     props.run("image", async () => {
       const png = await props.scene.current?.snapshot();
       if (!png) throw new Error("ยังโหลดช่อไม่เสร็จ");
-      const story = await composeStory(png, props.payload.background, props.payload.floating || (props.payload.card.to ? `ถึง ${props.payload.card.to}` : ""));
+      const story = await composeStory(png, props.payload.background, props.payload.floating || (props.payload.card.to ? `ถึง ${props.payload.card.to}` : ""), storySky(props.payload));
       await shareOrDownload(story, "presentmellow-bouquet.png");
     });
   const saveVideo = () =>

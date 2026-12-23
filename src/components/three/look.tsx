@@ -4,8 +4,7 @@
 // soft contact shadows and a post-processing chain (ambient occlusion + bloom + anti-aliasing).
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
-import { lazy, memo, Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
@@ -41,11 +40,13 @@ interface FinishDef {
   clearcoat?: number;
   clearcoatRoughness?: number;
   side?: THREE.Side;
+  /** thin enough for the key light to shine through from behind */
+  translucent?: boolean;
 }
 
 const FINISH: Record<Finish, FinishDef> = {
   matte: { roughness: 0.62 },
-  petal: { roughness: 0.62, sheen: 0.38, sheenRoughness: 0.58, sheenColor: "#fff0ef", side: THREE.DoubleSide },
+  petal: { roughness: 0.62, sheen: 0.38, sheenRoughness: 0.58, sheenColor: "#fff0ef", side: THREE.DoubleSide, translucent: true },
   leaf: { roughness: 0.53, clearcoat: 0.32, clearcoatRoughness: 0.36, side: THREE.DoubleSide },
   paper: { roughness: 0.88, sheen: 0.12, sheenRoughness: 0.8, sheenColor: "#ffffff", side: THREE.DoubleSide },
   satin: { roughness: 0.31, sheen: 0.85, sheenRoughness: 0.38, sheenColor: "#ffffff" },
@@ -59,6 +60,16 @@ const FINISH: Record<Finish, FinishDef> = {
 };
 
 export const SELECT_GLOW = "#FF5C8A";
+
+/** Petals lit from behind glow in a deeper shade of their own colour instead of turning grey. */
+function shineThrough(shader: { fragmentShader: string }) {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+  reflectedLight.directDiffuse += directionalLights[ 0 ].color * saturate( dot( -geometryNormal, directionalLights[ 0 ].direction ) )
+    * diffuseColor.rgb * mix( diffuseColor.rgb, vec3( 1.0 ), 0.35 ) * 0.16;
+#endif`);
+}
+const opaque = () => {};
 
 /** One material for everything: picks up the finish preset and honours the current clip (cake cutting). */
 export function Mat({
@@ -88,6 +99,7 @@ export function Mat({
       clearcoatRoughness={f.clearcoatRoughness ?? 0}
       emissive={emissive ?? "#000000"}
       emissiveIntensity={emissiveIntensity ?? 1}
+      onBeforeCompile={f.translucent ? shineThrough : opaque}
       clippingPlanes={clip?.planes ?? null}
       clipIntersection={clip?.intersection ?? false}
     />
@@ -104,16 +116,42 @@ export function Glow({ color, glow = 1, transparent, opacity, map }: {
 
 /* ------------------------------------------------------------------ device tier */
 
+// Phones start sharp (2x). One that cannot keep up while a scene is moving drops to 1.5x for the rest of the visit.
+let phoneRatio = 2;
+const ratioListeners = new Set<() => void>();
+const watchRatio = (listener: () => void) => {
+  ratioListeners.add(listener);
+  return () => void ratioListeners.delete(listener);
+};
+const isPhone = () => typeof window !== "undefined"
+  && ((window.matchMedia?.("(pointer: coarse)").matches ?? false) || (navigator.hardwareConcurrency ?? 8) <= 4);
+
+/** Lowers the phone ratio when frames keep taking longer than 26 ms. Still scenes are not judged. */
+function KeepSmooth() {
+  const gaps = useRef<number[]>([]);
+  const warm = useRef(0);
+  useFrame((_, dt) => {
+    if (phoneRatio === 1.5 || !isPhone()) return;
+    // the first second includes shader compilation; long gaps are pauses, not slow frames
+    if ((warm.current += dt) < 1 || dt > 0.2) return;
+    gaps.current.push(dt);
+    if (gaps.current.length < 45) return;
+    const typical = gaps.current.sort((a, b) => a - b)[22];
+    gaps.current = [];
+    if (typical > 0.026) {
+      phoneRatio = 1.5;
+      ratioListeners.forEach((listener) => listener());
+    }
+  });
+  return null;
+}
+
 /** Size the drawing buffer to the scene, including inline editors and full-screen previews. */
 export function useSceneQuality() {
-  const [low] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    const cores = navigator.hardwareConcurrency ?? 8;
-    return coarse || cores <= 4;
-  });
+  const [low] = useState(isPhone);
+  const phoneMax = useSyncExternalStore(watchRatio, () => phoneRatio, () => 2);
   const ref = useRef<HTMLCanvasElement>(null);
-  const [dpr, setDpr] = useState<[number, number]>([1, low ? 1.5 : 2]);
+  const [fit, setFit] = useState(2);
   useLayoutEffect(() => {
     const container = ref.current?.parentElement;
     if (!container) return;
@@ -123,15 +161,15 @@ export function useSceneQuality() {
       // Round down to quarter steps so small browser toolbar changes don't
       // churn render targets. Desktop also needs room for full-screen effects.
       const budget = low ? 900_000 : 2_000_000;
-      const ratio = Math.floor(Math.sqrt(budget / area) * 4) / 4;
-      const max = THREE.MathUtils.clamp(ratio, 1, low ? 1.5 : 2);
-      setDpr(prev => prev[1] === max ? prev : [1, max]);
+      setFit(THREE.MathUtils.clamp(Math.floor(Math.sqrt(budget / area) * 4) / 4, 1, 2));
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(container);
     return () => observer.disconnect();
   }, [low]);
+  const max = low ? Math.min(fit, phoneMax) : fit;
+  const dpr = useMemo<[number, number]>(() => [1, max], [max]);
   return { low, ref, dpr };
 }
 
@@ -149,36 +187,105 @@ export function canvasGl(opts: { fx: boolean; alpha?: boolean }): Partial<THREE.
 
 /* ------------------------------------------------------------------ lighting */
 
+/** The big soft boxes of the studio: [shape, intensity, colour, position, scale]. */
+const PANELS: ["rect" | "ring", number, string, [number, number, number], [number, number]][] = [
+  ["rect", 1.3, "#ffffff", [0, 7, 0], [14, 14]],
+  ["rect", 1.4, "#ffffff", [2, 2, 8], [9, 6]],
+  ["rect", 0.8, "#ffe7f0", [-8, 2, 1], [8, 6]],
+  ["rect", 0.6, "#e7efff", [8, 1, -2], [8, 6]],
+  ["rect", 0.9, "#f6edff", [0, 3, -8], [10, 5]],
+  ["rect", 0.6, "#ffeef3", [0, -6, 0], [14, 14]],
+  ["ring", 2.2, "#ffffff", [3, 4, 6], [1.6, 1.6]],
+];
+
+/**
+ * Renders the soft boxes once into a small reflection map. drei's <Environment> does the same but brings
+ * HDR, EXR and gain-map loaders with it, which no scene here uses.
+ */
+function StudioReflections({ intensity }: { intensity: number }) {
+  const { gl, scene, invalidate } = useThree();
+  /* eslint-disable react-hooks/immutability -- the renderer and scene are three.js objects */
+  useLayoutEffect(() => {
+    // Checking every shader stalls the first frame. The photobooth keeps the check: its fallback depends on it.
+    if (process.env.NODE_ENV === "production" && !gl.debug.onShaderError) gl.debug.checkShaderErrors = false;
+    const room = new THREE.Scene();
+    const shapes = { rect: new THREE.PlaneGeometry(), ring: new THREE.RingGeometry(0.25, 0.5, 64) };
+    const materials = PANELS.map(([shape, power, color, position, [w, h]]) => {
+      const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide, toneMapped: false });
+      const panel = new THREE.Mesh(shapes[shape], material);
+      panel.position.set(...position);
+      panel.scale.set(w, h, 1);
+      panel.lookAt(0, 0, 0);
+      room.add(panel);
+      return material;
+    });
+    const baker = new THREE.PMREMGenerator(gl);
+    const map = baker.fromScene(room, 0, 0.1, 100, { size: 64 });
+    baker.dispose();
+    materials.forEach((m) => m.dispose());
+    Object.values(shapes).forEach((g) => g.dispose());
+    scene.environment = map.texture;
+    invalidate();
+    return () => {
+      scene.environment = null;
+      map.dispose();
+    };
+  }, [gl, scene, invalidate]);
+  useLayoutEffect(() => {
+    scene.environmentIntensity = intensity;
+    invalidate();
+  }, [scene, intensity, invalidate]);
+  /* eslint-enable react-hooks/immutability */
+  return null;
+}
+
+/**
+ * Put this last in a scene. It hands every shader to the graphics driver at once, so they compile side by side;
+ * otherwise the first frame asks for them one at a time and waits for each.
+ */
+export function Precompile({ fx }: { fx: boolean }) {
+  const { gl, scene, camera } = useThree();
+  useLayoutEffect(() => {
+    // Effects draw into an off-screen target, which needs its own flavour of each shader.
+    const target = fx ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;
+    const before = gl.getRenderTarget();
+    gl.setRenderTarget(target);
+    gl.compile(scene, camera);
+    gl.setRenderTarget(before);
+    target?.dispose();
+  }, [gl, scene, camera, fx]);
+  return null;
+}
+
+/** Colours of the light itself, for scenes set at another time of day. */
+export interface Mood { key: string; sky: string; ground: string; rim: string; fill: string }
+const STUDIO: Mood = { key: "#fff4e6", sky: "#fffaff", ground: "#efcfcb", rim: "#e5edff", fill: "#ffeef5" };
+
 /**
  * Studio rig: a warm key light, a cool rim from behind, sky/ground fill and a procedural environment
  * (big soft boxes rendered once into a cube map) so glossy and velvety surfaces have something to reflect.
  */
-export const StudioLights = memo(function StudioLights({ strength = 0.76, shadowSize }: { strength?: number; shadowSize?: number }) {
+export const StudioLights = memo(function StudioLights({ strength = 0.76, shadowSize, fill = 0.94, mood = STUDIO }: {
+  strength?: number; shadowSize?: number; fill?: number; mood?: Mood;
+}) {
   const s = strength;
   return (
     <>
-      <hemisphereLight args={["#fffaff", "#efcfcb", 0.46 * s]} />
+      <KeepSmooth />
+      <hemisphereLight args={[mood.sky, mood.ground, 0.46 * s]} />
       <directionalLight
-        position={[-3.8, 6, 3.4]} intensity={3.05 * s} color="#fff4e6"
+        position={[-3.8, 6, 3.4]} intensity={3.05 * s} color={mood.key}
         castShadow={!!shadowSize}
         shadow-mapSize-width={shadowSize ?? 512} shadow-mapSize-height={shadowSize ?? 512}
-        shadow-camera-left={-2.25} shadow-camera-right={2.25}
-        shadow-camera-bottom={-2.25} shadow-camera-top={2.25}
+        shadow-camera-left={-2.05} shadow-camera-right={2.05}
+        shadow-camera-bottom={-2.05} shadow-camera-top={2.05}
         shadow-camera-near={4} shadow-camera-far={12}
-        shadow-normalBias={0.008} shadow-bias={-0.00085}
-        shadow-radius={shadowSize === 1024 ? 3 : 1.5} shadow-intensity={0.72}
+        shadow-normalBias={0.02} shadow-bias={-0.0008}
+        shadow-radius={shadowSize && shadowSize > 1024 ? 5 : 3.5} shadow-intensity={0.6}
       />
-      <directionalLight position={[3, 3, -5]} intensity={1.55 * s} color="#e5edff" />
-      <directionalLight position={[2, -1.5, 5]} intensity={0.94 * s} color="#ffeef5" />
-      <Environment resolution={64} frames={1} environmentIntensity={0.55 * s}>
-        <Lightformer form="rect" intensity={1.3} color="#ffffff" position={[0, 7, 0]} scale={[14, 14, 1]} />
-        <Lightformer form="rect" intensity={1.4} color="#ffffff" position={[2, 2, 8]} scale={[9, 6, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#ffe7f0" position={[-8, 2, 1]} scale={[8, 6, 1]} />
-        <Lightformer form="rect" intensity={0.6} color="#e7efff" position={[8, 1, -2]} scale={[8, 6, 1]} />
-        <Lightformer form="rect" intensity={0.9} color="#f6edff" position={[0, 3, -8]} scale={[10, 5, 1]} />
-        <Lightformer form="rect" intensity={0.6} color="#ffeef3" position={[0, -6, 0]} scale={[14, 14, 1]} />
-        <Lightformer form="ring" intensity={2.2} color="#ffffff" position={[3, 4, 6]} scale={1.6} />
-      </Environment>
+      <directionalLight position={[3, 3, -5]} intensity={1.55 * s} color={mood.rim} />
+      <directionalLight position={[2, -1.5, 5]} intensity={fill * s} color={mood.fill} />
+      <StudioReflections intensity={0.55 * s} />
     </>
   );
 });

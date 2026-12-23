@@ -4,13 +4,14 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { memo, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { BouquetPayload, Stem } from "@/lib/bouquet";
-import { Mat, PostFX, SELECT_GLOW, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
-import {
-  basketGeometry, bowGeometry, exposedStemGeometry, wrappedStemGeometry, flowerParts, frontWrapGeometry, paperTexture, wrapGeometry,
-} from "./geometry";
+import type { BouquetPayload, FlowerKind, RibbonStyle, Stem } from "@/lib/bouquet";
+import { Mat, PostFX, Precompile, SELECT_GLOW, StudioLights, canvasGl, noRaycast, useSceneQuality } from "../three/look";
+import Air, { MOODS } from "../three/Air";
+import { castingParts } from "./flowers";
+import { basketGeometry, frontWrapGeometry, paperTexture, stemsGeometry, wrapGeometry } from "./geometry";
+import { bandGeometry, bowGeometry } from "./ribbon";
 import { BOUQUET_RADIUS, LAYOUT, flowerPose, type BouquetLayout } from "./layout";
 
 export interface SceneHandle {
@@ -35,105 +36,146 @@ interface Props {
   handle?: React.RefObject<SceneHandle | null>;
 }
 
-const Flower = memo(function Flower({
-  stem, size, layout, selected, editable, onDown, onDrag, onEnd, appearDelay,
-}: {
-  stem: Stem; size: number; layout: BouquetLayout; selected: boolean; editable: boolean;
-  onDown: (e: ThreeEvent<PointerEvent>, stem: Stem, position: THREE.Vector3) => void;
-  onDrag: (e: ThreeEvent<PointerEvent>) => void;
-  onEnd: (e: ThreeEvent<PointerEvent>) => void;
-  appearDelay: number | null;
-}) {
-  const group = useRef<THREE.Group>(null);
-  const t0 = useRef<number | null>(null);
-  const { pos, quat, green, scale } = useMemo(() => flowerPose(stem, layout, size), [stem, layout, size]);
-  const parts = flowerParts(stem.kind);
-  const exposed = layout.plane === "front";
+interface Placed extends ReturnType<typeof flowerPose> {
+  stem: Stem;
+  /** seconds before it pops up; null = already there */
+  delay: number | null;
+}
 
-  const stemGeo = useMemo(() => {
-    if (exposed) return exposedStemGeometry(stem, pos, green, layout.tieY, layout.bottomY);
-    return wrappedStemGeometry(stem, pos, green, layout.tieY);
-  }, [stem, pos, layout, exposed, green]);
-  useEffect(() => () => stemGeo.dispose(), [stemGeo]);
+const matrix = new THREE.Matrix4(), size3 = new THREE.Vector3(), tone = new THREE.Color(), glow = new THREE.Color(SELECT_GLOW);
+
+/** Every flower of one kind, drawn together. */
+const Blooms = memo(function Blooms({ kind, items, selectedId }: { kind: FlowerKind; items: Placed[]; selectedId: string | null }) {
+  const parts = castingParts(kind);
+  const room = Math.ceil(items.length / 8) * 8;
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const born = useRef(new Map<string, number>());
+  const settled = useRef(false);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    settled.current = false;
+    invalidate();
+  }, [items, selectedId, room, invalidate]);
 
   useFrame((state) => {
-    if (!group.current) return;
-    if (t0.current === null) t0.current = state.clock.elapsedTime;
-    const t = appearDelay === null ? 1 : Math.min(1, Math.max(0, (state.clock.elapsedTime - t0.current - appearDelay) / 0.6));
-    if (t < 1 || selected) state.invalidate();
-    const ease = 1 - Math.pow(1 - t, 3);
-    const pop = selected ? 1.12 + Math.sin(state.clock.elapsedTime * 6) * 0.02 : 1;
-    group.current.scale.setScalar(stem.scale * scale * ease * pop);
+    if (settled.current) return;
+    const now = state.clock.elapsedTime, seen = born.current;
+    let moving = false;
+    items.forEach(({ stem, pos, quat, scale, delay }, i) => {
+      if (!seen.has(stem.id)) seen.set(stem.id, now);
+      const t = delay === null ? 1 : THREE.MathUtils.clamp((now - seen.get(stem.id)! - delay) / 0.6, 0, 1);
+      const selected = stem.id === selectedId;
+      if (t < 1 || selected) moving = true;
+      const pop = selected ? 1.12 + Math.sin(now * 6) * 0.02 : 1;
+      matrix.compose(pos, quat, size3.setScalar(Math.max(1e-4, stem.scale * scale * (1 - Math.pow(1 - t, 3)) * pop)));
+      tone.set(stem.color);
+      if (selected) tone.lerp(glow, 0.3);
+      meshes.current.forEach((mesh, k) => {
+        mesh?.setMatrixAt(i, matrix);
+        if (parts[k]?.role === "petal") mesh?.setColorAt(i, tone);
+      });
+    });
+    for (const id of seen.keys()) if (!items.some((item) => item.stem.id === id)) seen.delete(id);
+    for (const mesh of meshes.current) {
+      if (!mesh) continue;
+      mesh.count = items.length;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    settled.current = !moving;
+    if (moving) state.invalidate();
   });
 
-  return (
-    <>
-      <mesh castShadow receiveShadow key={exposed ? "exposed" : "covered"} geometry={stemGeo} raycast={noRaycast}>
-        <Mat color={green ? "#76AE83" : "#7DB98A"} vertexColors={!exposed || !green} finish="leaf" />
-      </mesh>
-      <group
-        ref={group}
-        position={pos}
-        quaternion={quat}
-        scale={0}
-        onPointerDown={editable ? (e) => onDown(e, stem, pos) : undefined}
-        onPointerMove={editable ? onDrag : undefined}
-        onPointerUp={editable ? onEnd : undefined}
-        onLostPointerCapture={editable ? onEnd : undefined}
-      >
-        {editable && (
-          <mesh visible={false} position={[0, 0.08, 0]}>
-            <sphereGeometry args={[0.21, 12, 8]} />
-          </mesh>
-        )}
-        {parts.map((p, i) => (
-          <mesh castShadow receiveShadow key={i} geometry={p.geo}>
-            <Mat
-              color={p.role === "petal" ? stem.color : p.color ?? stem.color}
-              vertexColors
-              finish={p.finish ?? (green ? "leaf" : "petal")}
-              emissive={selected && p.role === "petal" ? SELECT_GLOW : undefined}
-              emissiveIntensity={0.3}
-            />
-          </mesh>
-        ))}
-      </group>
-    </>
+  return parts.map((p, k) => (
+    <instancedMesh
+      key={`${k}:${room}`}
+      ref={(mesh) => {
+        meshes.current[k] = mesh;
+        // there from the start, because meshes with and without it use different shaders
+        if (mesh && p.role === "petal") mesh.instanceColor ??= new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3);
+      }}
+      args={[p.geo, undefined, room]}
+      count={0}
+      castShadow={!!p.shadow}
+      receiveShadow
+      frustumCulled={false}
+      raycast={noRaycast}
+      onBeforeShadow={(_gl, _object, _camera, _light, geometry) => { if (p.shadow) geometry.setDrawRange(p.drawn!, p.shadow); }}
+      onAfterShadow={(_gl, _object, _camera, _light, geometry) => { if (p.shadow) geometry.setDrawRange(0, p.drawn!); }}
+    >
+      <Mat color={p.role === "petal" ? "#ffffff" : p.color} vertexColors finish={p.finish ?? "petal"} side={THREE.DoubleSide} />
+    </instancedMesh>
+  ));
+});
+
+// An invisible egg around each kind of flower takes the taps: far cheaper to hit-test than its petals.
+const eggs = new Map<FlowerKind, { center: THREE.Vector3; radius: THREE.Vector3 }>();
+const eggGeometry = new THREE.SphereGeometry(1, 14, 10);
+function eggOf(kind: FlowerKind) {
+  let egg = eggs.get(kind);
+  if (!egg) {
+    const box = new THREE.Box3();
+    for (const { geo } of castingParts(kind)) {
+      geo.computeBoundingBox();
+      box.union(geo.boundingBox!);
+    }
+    egg = { center: box.getCenter(new THREE.Vector3()), radius: box.getSize(new THREE.Vector3()).multiplyScalar(0.46).max(new THREE.Vector3(0.12, 0.12, 0.12)) };
+    eggs.set(kind, egg);
+  }
+  return egg;
+}
+
+const Stems = memo(function Stems({ placed, layout }: { placed: Placed[]; layout: BouquetLayout }) {
+  const geometry = useMemo(() => stemsGeometry(placed, layout), [placed, layout]);
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  return geometry && (
+    <mesh castShadow receiveShadow geometry={geometry} raycast={noRaycast}>
+      <Mat vertexColors finish="leaf" />
+    </mesh>
   );
 });
 
 const BAND_HEIGHT = 0.075;
 
-function Ribbon({ color, y, top, bottom }: { color: string; y: number; top: number; bottom: number }) {
+function Bow({ color, style, position, scale }: { color: string; style: RibbonStyle; position: [number, number, number]; scale: number }) {
+  return (
+    <mesh castShadow receiveShadow geometry={bowGeometry(style)} scale={scale} position={position} raycast={noRaycast}>
+      <Mat color={color} finish={style === "twine" ? "cookie" : "satin"} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+function Ribbon({ color, style = "bow", y, top, bottom }: { color: string; style?: RibbonStyle; y: number; top: number; bottom: number }) {
+  const band = useMemo(() => bandGeometry(style, top, bottom, BAND_HEIGHT), [style, top, bottom]);
+  useEffect(() => () => band.dispose(), [band]);
   return (
     <>
-      <mesh castShadow receiveShadow position={[0, y, 0]}>
-        <cylinderGeometry args={[top, bottom, BAND_HEIGHT, 72, 1, true]} />
-        <Mat color={color} finish="satin" side={THREE.DoubleSide} />
+      <mesh castShadow receiveShadow geometry={band} position={[0, y, 0]} raycast={noRaycast}>
+        <Mat color={color} finish={style === "twine" ? "cookie" : "satin"} side={THREE.DoubleSide} />
       </mesh>
-      <mesh castShadow receiveShadow geometry={bowGeometry()} scale={1.5} position={[0, y + 0.01, (top + bottom) / 2 + 0.065]}>
-        <Mat color={color} finish="satin" side={THREE.DoubleSide} />
-      </mesh>
+      <Bow color={color} style={style} scale={1.5} position={[0, y + 0.01, (top + bottom) / 2 + 0.065]} />
     </>
   );
 }
 
+const blend = (from: string, to: string, k: number) => "#" + new THREE.Color(from).lerp(new THREE.Color(to), k).getHexString();
+
 function Wrap({ wrap, filled }: { wrap: BouquetPayload["wrap"]; filled: boolean }) {
-  const { style, paper, pattern, ribbon, size } = wrap;
+  const { style, paper, pattern, ribbon, size, inner, bow = "bow" } = wrap;
   const radius = BOUQUET_RADIUS[size];
   const { tieY } = LAYOUT[style];
-  if (style === "handTied") return <Ribbon color={ribbon} y={tieY} top={0.115} bottom={0.105} />;
+  if (style === "handTied") return <Ribbon color={ribbon} style={bow} y={tieY} top={0.115} bottom={0.105} />;
 
   if (style === "bag") {
     const { body, liner, rim, handle, bowY, bowZ, foliage } = basketGeometry(radius);
-    const fiber = "#" + new THREE.Color(paper).lerp(new THREE.Color("#B68A66"), 0.29).getHexString();
+    const fiber = blend(paper, "#B68A66", 0.29);
     return (
       <>
         <mesh castShadow receiveShadow geometry={body} raycast={noRaycast}>
           <Mat color={fiber} vertexColors finish="paper" />
         </mesh>
         <mesh castShadow receiveShadow geometry={liner} raycast={noRaycast}>
-          <Mat color={paper} finish="paper" />
+          <Mat color={inner ?? paper} finish="paper" />
         </mesh>
         {filled && (
           <mesh castShadow receiveShadow geometry={foliage} raycast={noRaycast}>
@@ -146,9 +188,7 @@ function Wrap({ wrap, filled }: { wrap: BouquetPayload["wrap"]; filled: boolean 
         <mesh castShadow receiveShadow geometry={handle} raycast={noRaycast}>
           <Mat color={fiber} vertexColors finish="matte" />
         </mesh>
-        <mesh castShadow receiveShadow geometry={bowGeometry()} position={[0, bowY, bowZ]} scale={1.3} raycast={noRaycast}>
-          <Mat color={ribbon} finish="satin" side={THREE.DoubleSide} />
-        </mesh>
+        <Bow color={ribbon} style={bow} position={[0, bowY, bowZ]} scale={1.3} />
       </>
     );
   }
@@ -156,24 +196,23 @@ function Wrap({ wrap, filled }: { wrap: BouquetPayload["wrap"]; filled: boolean 
   const tex = paperTexture(paper, pattern);
   if (style === "cone" || style === "round") {
     const { outer, liner, bed, foliage, bandY, bandR } = wrapGeometry(style, radius);
-    const linerColor = "#" + new THREE.Color(paper).lerp(new THREE.Color("#FFFFFF"), 0.56).getHexString();
     return (
       <>
         <mesh castShadow receiveShadow geometry={outer} raycast={noRaycast}>
           <Mat map={tex} vertexColors finish="paper" />
         </mesh>
         <mesh castShadow receiveShadow geometry={liner} raycast={noRaycast}>
-          <Mat color={linerColor} finish="paper" />
+          <Mat color={inner ?? blend(paper, "#FFFFFF", 0.56)} finish="paper" />
         </mesh>
         <mesh receiveShadow geometry={bed} raycast={noRaycast}>
-          <Mat color={paper} vertexColors finish="paper" />
+          <Mat color={inner ?? paper} vertexColors finish="paper" />
         </mesh>
         {filled && (
           <mesh castShadow receiveShadow geometry={foliage} raycast={noRaycast}>
             <Mat color="#76A574" vertexColors finish="leaf" />
           </mesh>
         )}
-        <Ribbon color={ribbon} y={bandY} top={bandR(bandY + BAND_HEIGHT / 2) + 0.024} bottom={bandR(bandY - BAND_HEIGHT / 2) + 0.024} />
+        <Ribbon color={ribbon} style={bow} y={bandY} top={bandR(bandY + BAND_HEIGHT / 2) + 0.024} bottom={bandR(bandY - BAND_HEIGHT / 2) + 0.024} />
       </>
     );
   }
@@ -182,13 +221,13 @@ function Wrap({ wrap, filled }: { wrap: BouquetPayload["wrap"]; filled: boolean 
   return (
     <>
       <mesh castShadow receiveShadow geometry={outer} raycast={noRaycast}>
-        <Mat color="#E9CCD9" map={tex} vertexColors finish="paper" />
+        <Mat color="#F3E6EA" map={tex} vertexColors finish="paper" />
       </mesh>
       <mesh castShadow receiveShadow geometry={liner} raycast={noRaycast}>
-        <Mat color={paper} vertexColors finish="paper" />
+        <Mat color={inner ?? paper} vertexColors finish="paper" />
       </mesh>
       {folds && <mesh castShadow receiveShadow geometry={folds} raycast={noRaycast}><Mat map={tex} vertexColors finish="paper" /></mesh>}
-      <Ribbon color={ribbon} y={tieY} top={0.128} bottom={0.116} />
+      <Ribbon color={ribbon} style={bow} y={tieY} top={0.128} bottom={0.116} />
     </>
   );
 }
@@ -251,6 +290,17 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
   const scale = BOUQUET_RADIUS[size] / 0.65;
   const group = useRef<THREE.Group>(null);
   const drag = useRef<FlowerDrag | null>(null);
+  const reduced = useReducedMotion();
+  const pops = !reduced && (bloomIn ? "all" : editable ? "new" : null);
+
+  const placed = useMemo<Placed[]>(() => bouquet.stems.map((stem, i) => ({
+    stem, ...flowerPose(stem, layout, scale), delay: pops === "all" ? 0.4 + i * 0.07 : pops ? 0 : null,
+  })), [bouquet.stems, layout, scale, pops]);
+  const kinds = useMemo(() => {
+    const map = new Map<FlowerKind, Placed[]>();
+    for (const item of placed) map.set(item.stem.kind, [...(map.get(item.stem.kind) ?? []), item]);
+    return [...map];
+  }, [placed]);
 
   const startDrag = (e: ThreeEvent<PointerEvent>, stem: Stem, pos: THREE.Vector3) => {
     if (e.button !== 0 || !group.current || drag.current) return;
@@ -290,7 +340,6 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     onMove?.(current.stem.id, Math.atan2(v, u), Math.min(1, Math.hypot(u, v)));
   };
 
-  const reduced = useReducedMotion();
   const endDrag = (e: ThreeEvent<PointerEvent>) => {
     if (drag.current?.pointer !== e.pointerId) return;
     drag.current = null;
@@ -313,22 +362,21 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
     <group onPointerMissed={() => editable && onSelect?.(null)}>
       <group ref={group} position={[0, 0.05, 0]}>
         <Wrap key={style} wrap={bouquet.wrap} filled={bouquet.stems.length > 0} />
-        {bouquet.stems.map((s, i) => (
-          <Flower
-            key={s.id}
-            stem={s}
-            size={scale}
-            layout={layout}
-            selected={s.id === selectedId}
-            editable={!!editable && !s.by}
-            appearDelay={bloomIn ? 0.4 + i * 0.07 : editable ? 0 : null}
-            onDown={startDrag}
-            onDrag={moveDrag}
-            onEnd={endDrag}
-          />
-        ))}
+        <Stems placed={placed} layout={layout} />
+        {kinds.map(([kind, items]) => <Blooms key={kind} kind={kind} items={items} selectedId={selectedId ?? null} />)}
+        {editable && placed.map(({ stem, pos, quat, scale: k }) => {
+          if (stem.by) return null;
+          const { center, radius } = eggOf(stem.kind);
+          return (
+            <group key={stem.id} position={pos} quaternion={quat} scale={k * stem.scale}>
+              <mesh visible={false} geometry={eggGeometry} position={center} scale={radius}
+                onPointerDown={(e) => startDrag(e, stem, pos)} onPointerMove={moveDrag} onPointerUp={endDrag} onLostPointerCapture={endDrag} />
+            </group>
+          );
+        })}
       </group>
       <GroundShadow y={layout.bottomY - 0.08} size={scale} wide={style === "bag"} />
+      {bouquet.scene && <Air scene={bouquet.scene} background={bouquet.background} moving={!!autoRotate && !reduced} />}
     </group>
   );
 }
@@ -372,7 +420,7 @@ export default function BouquetScene(props: Props) {
     >
       <color attach="background" args={[props.bouquet.background]} />
       <FitCamera layout={layout} radius={BOUQUET_RADIUS[size]} />
-      <StudioLights shadowSize={low ? 512 : 1024} />
+      <StudioLights strength={0.84} fill={2.5} shadowSize={low ? 1024 : 2048} mood={props.bouquet.scene && MOODS[props.bouquet.scene]} />
       <Bouquet {...props} spin={spin} />
       <OrbitControls
         enabled={!props.selectedId}
@@ -384,6 +432,7 @@ export default function BouquetScene(props: Props) {
         target={[0, layout.targetY, 0]}
       />
       {!low && <PostFX />}
+      <Precompile fx={!low} />
     </Canvas>
   );
 }

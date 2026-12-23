@@ -82,12 +82,25 @@ export async function composeCover(source: HTMLCanvasElement, type: string): Pro
   if (!ctx) return null;
   // scenes with their own background colour: continue it to the edges instead of leaving pastel bars
   const corner = scene.getContext("2d")?.getImageData(2, 2, 1, 1).data;
-  ctx.fillStyle = corner && corner[3] > 250 ? `rgb(${corner[0]},${corner[1]},${corner[2]})` : (BACKDROP[type] ?? "#fff9f4");
-  ctx.fillRect(0, 0, COVER_W, COVER_H);
+  const rgb = (c: Uint8ClampedArray) => `rgb(${c[0]},${c[1]},${c[2]})`;
   // contain, so a tall bouquet or cake is never cut off
   const scale = Math.min(COVER_W / scene.width, COVER_H / scene.height);
   const w = scene.width * scale;
   const h = scene.height * scale;
+  const opaque = corner && corner[3] > 250;
+  ctx.fillStyle = opaque ? rgb(corner) : (BACKDROP[type] ?? "#fff9f4");
+  if (opaque && type === "bouquet") {
+    // bouquet scenes have a sky that fades downwards (see bouquet/Air): read it off the left edge
+    const sky = ctx.createLinearGradient(0, (COVER_H - h) / 2, 0, (COVER_H + h) / 2);
+    for (let i = 0; i <= 50; i++) {
+      const row = scene.getContext("2d")!.getImageData(0, Math.round((scene.height - 1) * (i / 50)), 24, 1).data;
+      // the middle value, so a petal drifting past the edge does not colour the whole band
+      const middle = [0, 1, 2].map((k) => Array.from({ length: 24 }, (_, x) => row[x * 4 + k]).sort((a, b) => a - b)[12]);
+      sky.addColorStop(i / 50, `rgb(${middle})`);
+    }
+    ctx.fillStyle = sky;
+  }
+  ctx.fillRect(0, 0, COVER_W, COVER_H);
   ctx.drawImage(scene, (COVER_W - w) / 2, (COVER_H - h) / 2, w, h);
   return new Promise((resolve) => out.toBlob((b) => resolve(b), "image/jpeg", 0.86));
 }
