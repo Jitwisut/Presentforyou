@@ -6,7 +6,8 @@ import Watermark from "../Watermark";
 import styles from "./reveal.module.css";
 import type { StarPositions } from "./JarScene";
 import Jar from "./Jar";
-import { isLocked, letterColors, normalizeJar, untilText, type JarDoc, type Letter } from "@/lib/jar";
+import { foldStyle } from "./folds";
+import { foldNoun, isLocked, letterColors, normalizeJar, untilText, type JarDoc, type Letter } from "@/lib/jar";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -94,14 +95,13 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
       </h1>
       {doc.intro && <p className="mx-auto max-w-sm whitespace-pre-wrap break-words text-sm">{doc.intro}</p>}
       <div className="relative mx-auto mb-6 max-w-[min(100%,44svh)]">
-        <Jar positions={positions} stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag}
-          scene={doc.scene} selected={waiting ? null : selected ?? null} onPick={choose} />
+        <Jar positions={positions} stars={stars} doc={doc} selected={waiting ? null : selected ?? null} onPick={choose} />
         <Watermark className="right-3 top-2.5 w-24" />
       </div>
 
       <section aria-labelledby="mood-heading">
         <h2 id="mood-heading" className="font-display text-xl font-bold">วันนี้รู้สึกยังไงบ้าง?</h2>
-        <p className="mb-3 mt-1 text-sm text-ink-soft">เลือกด้านล่างหรือแตะดาวในขวด</p>
+        <p className="mb-3 mt-1 text-sm text-ink-soft">เลือกด้านล่างหรือแตะ{foldNoun(doc.fold)}ในขวด</p>
         <div className="grid grid-cols-2 gap-2">
           {letters.map((l, index) => {
             const locked = lockedNow(l);
@@ -110,7 +110,7 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
             return (
               <button key={l.id} type="button" aria-haspopup="dialog"
                 className={styles.mood} onClick={(event) => choose(l.id, event.currentTarget)}
-                style={{ "--tint": locked ? "#cfc7dd" : letterColors[l.color] } as CSSProperties}>
+                style={{ "--tint": locked ? "#cfc7dd" : letterColors[l.color], ...foldStyle(doc.fold, index) } as CSSProperties}>
                 <span className={styles.icon} aria-hidden="true" />
                 <span className="min-w-0 break-words">
                   <span className="block font-bold">{l.label}{repeated && ` · ใบที่ ${index + 1}`}</span>
@@ -129,14 +129,14 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
           onClose={dismiss} onClick={(event) => {
             if (event.target === event.currentTarget) dialog.current?.close();
           }}
-          style={{ "--tint": letterColors[current.color], "--x": selection.x + "px", "--y": selection.y + "px" } as CSSProperties}>
+          style={{ "--tint": letterColors[current.color], "--x": selection.x + "px", "--y": selection.y + "px", ...foldStyle(doc.fold, letters.indexOf(current)) } as CSSProperties}>
           <div className={waiting ? undefined : styles.open}>
             {!waiting && <div className={styles.flight} aria-hidden="true"><span /></div>}
             <article className={styles.paper}>
               <header>
                 <span className={styles.icon} aria-hidden="true" />
                 <button type="button" className="chip min-h-11 text-sm" onClick={() => dialog.current?.close()}>
-                  กลับไปเลือกดาว
+                  กลับไปเลือก{foldNoun(doc.fold)}
                 </button>
               </header>
               <Paper letter={current} locked={lockedNow(current)} preview={preview} now={now} from={doc.from} />

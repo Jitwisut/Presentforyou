@@ -38,7 +38,7 @@ jobs:
         run: npm run build
       - name: Unit and API regression tests
         run: |
-          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip}-test.mjs
+          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar}-test.mjs
           node scripts/release-recovery-test.mjs
       - name: Browser dependencies
         run: npx playwright install --with-deps chromium webkit

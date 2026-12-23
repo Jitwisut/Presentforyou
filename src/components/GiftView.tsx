@@ -16,6 +16,7 @@ import { preload as preloadGlobeScene } from "./globe/LazyGlobe";
 import { preload as preloadBoothScene } from "./booth/LazyBooth";
 import { preload as preloadBook } from "./ask/LazyAsk";
 import { preload as preloadCardScene } from "./card/LazyCard";
+import { preload as preloadJarScene } from "./jar/LazyJar";
 import { lazyScene } from "./three/lazyScene";
 import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
@@ -38,7 +39,7 @@ const { Scene: BoothReveal, preload: preloadBooth } = lazyScene(() => import("./
 const { Scene: CakeReveal, preload: preloadCake } = lazyScene(() => import("./cake/CakeReveal"), null);
 const { Scene: DollReveal, preload: preloadDoll } = lazyScene(() => import("./doll/DollReveal"), null);
 const GrowReveal = dynamic(() => import("./grow/Reveal"), { ssr: false });
-const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
+const { Scene: JarReveal, preload: preloadJar } = lazyScene(() => import("./jar/Reveal"), null);
 const { Scene: GlobeReveal, preload: preloadGlobe } = lazyScene(() => import("./globe/Reveal"), null);
 const { Scene: ChristmasReveal, preload: preloadTree } = lazyScene(() => import("./christmas/ChristmasReveal"), null);
 const { Scene: CardReveal, preload: preloadCard } = lazyScene(() => import("./card/CardReveal"), null);
@@ -111,6 +112,9 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     } else if (type === "card") {
       preloadCard();
       preloadCardScene();
+    } else if (type === "jar") {
+      preloadJar();
+      preloadJarScene();
     }
   }, [type]);
 

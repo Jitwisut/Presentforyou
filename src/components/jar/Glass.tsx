@@ -1,19 +1,6 @@
 import * as T from "three";
-import { profile } from "../three/profile";
-
-// One uninterrupted surface from the underside to the rolled lip.
-const glassProfile = profile([
-  [0, -0.84],
-  [0.57, -0.84, 0.09],
-  [0.67, -0.76, 0.09],
-  [0.68, 0.46, 0.16],
-  [0.48, 0.64, 0.09],
-  [0.48, 0.77, 0.02],
-  [0.515, 0.78, 0.025],
-  [0.515, 0.86, 0.035],
-  [0.405, 0.86, 0.03],
-  [0.405, 0.78],
-]);
+import { useEffect, useMemo } from "react";
+import { glassShape } from "./models";
 
 // The background lives in CSS. Blend the tint over it and reflect two
 // studio strips in view space without sampling an opaque scene buffer.
@@ -56,19 +43,8 @@ const fragmentShader = `
   }
 `;
 
-export default function Glass({ tint, dim }: { tint: string; dim: boolean }) {
-  return (
-    <mesh renderOrder={2}>
-      <latheGeometry args={[glassProfile, 112]} />
-      <shaderMaterial
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-        uniforms={{ tint: { value: new T.Color(tint) }, brightness: { value: dim ? 0.58 : 1 } }}
-        transparent
-        side={T.DoubleSide}
-        forceSinglePass={false}
-        depthWrite={false}
-      />
-    </mesh>
-  );
+export default function Glass({ tint, dim, shape }: { tint: string; dim: boolean; shape: number }) {
+  const material = useMemo(() => new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { tint: { value: new T.Color(tint) }, brightness: { value: dim ? 0.58 : 1 } }, transparent: true, side: T.DoubleSide, forceSinglePass: false, depthWrite: false }), [tint, dim]);
+  useEffect(() => () => material.dispose(), [material]);
+  return <mesh renderOrder={2} geometry={glassShape(shape)} material={material} dispose={null} />;
 }
