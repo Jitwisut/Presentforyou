@@ -10,13 +10,13 @@ import {
 import { loadImage } from "@/lib/stripRender";
 import { bowGeometry } from "../bouquet/ribbon";
 import { ClipCtx, Glow, Mat, NO_SHADOW, SELECT_GLOW, type Clip, type Finish } from "../three/look";
-import { ball, heartPoints, merge, petal, starPoints } from "../three/shapes";
+import { ball, heartPoints, merge, petal, plate, starPoints } from "../three/shapes";
 import { creamStrokes, dollop, dripGeometry, dropFlower, paintTier, tierGeometry } from "./cream";
 import {
   CANDLE_H, CHARM_H, SPRINKLE_FINISH, boardParts, candleCharm, candleStripes, cookieGeometry, cookieText, digitGeometry, digitTop, flameGeometry, glowTexture,
   perimeter, photoTexture, placeMatrix, sparkTexture, spiralCandle, sprinkleGeometry, stickCandle, surface, taperCandle, writingTexture, type TierInfo,
 } from "./parts";
-import { plate, topperParts } from "./toppers";
+import { topperParts } from "./toppers";
 
 export { ClipCtx, type Clip };
 

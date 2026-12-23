@@ -6,7 +6,7 @@ import type { TopperKind } from "@/lib/cake";
 import type { FlowerKind, PickKind } from "@/lib/bouquet";
 import { smallFlower } from "../bouquet/flowers";
 import { bowGeometry } from "../bouquet/ribbon";
-import { GOLDEN, ball, heartPoints, lerp, merge, petal, seeded, shade, smooth, stalk, starPoints, v3 } from "../three/shapes";
+import { GOLDEN, ball, heartPoints, lerp, merge, petal, plate, seeded, shade, smooth, stalk, starPoints, v3 } from "../three/shapes";
 import type { Finish } from "../three/look";
 import { dollop, dropFlower } from "./cream";
 
@@ -24,12 +24,6 @@ function bend(g: THREE.BufferGeometry, fn: (p: THREE.Vector3) => void) {
   for (let i = 0; i < a.count; i++) { fn(p.fromBufferAttribute(a, i)); a.setXYZ(i, p.x, p.y, p.z); }
   g.computeVertexNormals();
   return g;
-}
-/** A flat outline with soft edges, standing in the XY plane. */
-export function plate(points: [number, number][] | THREE.Shape, depth: number, bevel = 0.008, soft = 0.7, segments = 3) {
-  const s = Array.isArray(points) ? new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))) : points;
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: segments, curveSegments: 12, steps: 1 });
-  return toCreasedNormals(g.translate(0, 0, -depth / 2), soft);
 }
 /** The star with its tips and corners rounded off. */
 function softStar(size: number, inner = 0.52) {

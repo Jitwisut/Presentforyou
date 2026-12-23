@@ -3,17 +3,18 @@ import Modal from "@/components/Modal";
 
 import { PreviewMusic } from "../MediaFields";
 import Link from "@/components/FeedbackLink";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import type { DollSceneHandle } from "./DollScene";
 import PlanSection, { usePackage } from "../PlanSection";
 import type { DollDoc } from "@/lib/doll";
+import { storySky } from "@/lib/skies";
 import { friendDolls, type FriendDoll } from "./friends";
 import { giftUrl, joinUrl, ownerContributions, type GiftRow } from "@/lib/gifts";
 import { composeStory, shareOrDownload } from "@/lib/media";
+import { lazyScene } from "../three/lazyScene";
 import { GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 
-const DollReveal = dynamic(() => import("./DollReveal"), { ssr: false });
+const { Scene: DollReveal } = lazyScene(() => import("./DollReveal"), null);
 
 interface Props {
   preview: boolean;
@@ -44,7 +45,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
   const saveImage = () => run("image", async () => {
     const png = await scene.current?.snapshot();
     if (!png) throw new Error("ยังถักไม่เสร็จ");
-    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `ถักให้ ${doc.card.to}` : "")), "presentmellow-doll.png");
+    await shareOrDownload(await composeStory(png, doc.background, doc.floating || (doc.card.to ? `ถักให้ ${doc.card.to}` : ""), storySky(doc)), "presentmellow-doll.png");
   });
   const saveVideo = () => run("video", async () => {
     const v = await scene.current?.recordSpin(4);

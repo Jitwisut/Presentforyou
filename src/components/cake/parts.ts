@@ -7,9 +7,8 @@ import {
   type BoardStyle, type CakeDoc, type CakeShape, type CookieShape, type FontId, type SprinkleKind,
 } from "@/lib/cake";
 import type { Finish } from "../three/look";
-import { heartPoints, merge, petal, shade, starPoints } from "../three/shapes";
+import { heartPoints, merge, petal, plate, shade, starPoints } from "../three/shapes";
 import { dropFlower } from "./cream";
-import { plate } from "./toppers";
 
 const Y = new THREE.Vector3(0, 1, 0);
 
