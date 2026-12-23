@@ -89,8 +89,8 @@ export async function composeCover(source: HTMLCanvasElement, type: string): Pro
   const h = scene.height * scale;
   const opaque = corner && corner[3] > 250;
   ctx.fillStyle = opaque ? rgb(corner) : (BACKDROP[type] ?? "#fff9f4");
-  if (opaque && type === "bouquet") {
-    // bouquet scenes have a sky that fades downwards (see bouquet/Air): read it off the left edge
+  if (opaque && (type === "bouquet" || type === "cake")) {
+    // these scenes have a sky that fades downwards (see three/Air): read it off the left edge
     const sky = ctx.createLinearGradient(0, (COVER_H - h) / 2, 0, (COVER_H + h) / 2);
     for (let i = 0; i <= 50; i++) {
       const row = scene.getContext("2d")!.getImageData(0, Math.round((scene.height - 1) * (i / 50)), 24, 1).data;

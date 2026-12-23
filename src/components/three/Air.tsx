@@ -41,7 +41,8 @@ const DRIFT: Partial<Record<SceneKey, Drift>> = {
 const TOP = 2.3, SPAN = 4.4;
 const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s3 = new THREE.Vector3();
 
-export default function Air({ scene: key, background, moving }: { scene: SceneKey; background: string; moving: boolean }) {
+/** `size` and `y` fit the drifting shapes around things larger or lower than a bouquet; `behind` keeps them out of the front. */
+export default function Air({ scene: key, background, moving, size = 1, y = 0, behind }: { scene: SceneKey; background: string; moving: boolean; size?: number; y?: number; behind?: boolean }) {
   const { scene, invalidate, camera } = useThree();
   /* eslint-disable react-hooks/immutability -- scene is a three.js object */
   useLayoutEffect(() => {
@@ -75,11 +76,11 @@ export default function Air({ scene: key, background, moving }: { scene: SceneKe
       geometry: drift.shape(),
       bits: Array.from({ length: drift.count }, (_, i) => {
         // a ring around the bouquet, thinner in front so nothing covers the flowers
-        const a = rnd() * Math.PI * 2, back = Math.sin(a) < 0.25, r = back ? 1.3 + rnd() * 1.5 : 1.75 + rnd() * 0.6;
+        const turn = rnd() * Math.PI * 2, a = behind && Math.sin(turn) > 0.1 ? -turn : turn, back = Math.sin(a) < 0.25, r = back ? 1.3 + rnd() * 1.5 : 1.75 + rnd() * 0.6;
         return { x: Math.cos(a) * r, y: rnd() * SPAN, z: Math.sin(a) * r, size: THREE.MathUtils.lerp(...drift.size, rnd() ** 1.6), phase: rnd() * 6.3, color: drift.colors[i % drift.colors.length] };
       }),
     };
-  }, [drift, key]);
+  }, [drift, key, behind]);
   useEffect(() => () => kit?.geometry.dispose(), [kit]);
   useLayoutEffect(() => {
     kit?.bits.forEach((b, i) => mesh.current?.setColorAt(i, new THREE.Color(b.color).multiplyScalar(drift?.glow ?? 1)));
@@ -102,7 +103,7 @@ export default function Air({ scene: key, background, moving }: { scene: SceneKe
   });
   if (!kit || !drift) return null;
   return (
-    <instancedMesh key={key} ref={mesh} args={[kit.geometry, undefined, drift.count]} frustumCulled={false} raycast={noRaycast}>
+    <instancedMesh key={key} ref={mesh} args={[kit.geometry, undefined, drift.count]} scale={size} position={[0, y, 0]} frustumCulled={false} raycast={noRaycast}>
       <meshBasicMaterial side={THREE.DoubleSide} transparent={drift.opacity !== undefined} opacity={drift.opacity ?? 1} depthWrite={drift.opacity === undefined} toneMapped={false} />
     </instancedMesh>
   );

@@ -2,16 +2,12 @@
 import Modal from "@/components/Modal";
 
 import Link from "@/components/FeedbackLink";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "../Header";
+import { Scene as CakeScene } from "./LazyScene";
 import { ensureUser, publicMediaUrl, supabase } from "@/lib/supabase";
 import { normalizeCake, type CakeDoc } from "@/lib/cake";
 
-const CakeScene = dynamic(() => import("./CakeScene"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-ink-soft">กำลังหยิบเค้กออกจากตู้…</div>,
-});
 
 /** thumb is a storage path inside the gift-media bucket */
 interface Entry { id: string; title: string; thumb: string; likes: number; liked: boolean; mine: boolean }

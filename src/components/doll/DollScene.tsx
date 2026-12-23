@@ -8,7 +8,7 @@ import { OrbitControls, Sparkles } from "@react-three/drei";
 import { useContext, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
-import { heartPoints } from "../cake/parts";
+import { heartPoints } from "../three/shapes";
 import { ANIMAL_BY_ID, withAnimal, miniDoc, type DollDoc, type DollFriend } from "@/lib/doll";
 import { ClipCtx, PostFX, SoftShadow, StudioLights, canvasGl, noRaycast, useSceneQuality, type Clip } from "../three/look";
 import { buildDoll, disposeBuild, stitchTextures, type DollBuild, type Geos, type MatKind } from "./parts";
