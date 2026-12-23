@@ -25,3 +25,9 @@ export const skyStops = (look: SceneLook, background: string): [number, string][
 
 /** What the story picture needs to continue the sky around the render. */
 export const storySky = (p: { scene?: SceneKey; background: string }) => ({ dark: sceneOf(p).dark, sky: skyStops(sceneOf(p), p.background) });
+
+/** The same sky for a page or a button; nothing for the plain studio. */
+export const skyCss = (scene: SceneKey | undefined, background: string) => {
+  const stops = skyStops(sceneOf({ scene }), background);
+  return stops.length ? `linear-gradient(${stops.map(([at, c]) => `${c} ${at * 100}%`).join()})` : undefined;
+};

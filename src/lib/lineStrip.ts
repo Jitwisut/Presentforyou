@@ -28,7 +28,7 @@ const jobs = new Map<string, Promise<void>>();
 
 /** Everything that changes the rendered pictures: an edit after a send makes a fresh upload, a re-send reuses it. */
 const fingerprint = (doc: StripDoc) =>
-  JSON.stringify([doc.layout, doc.filter, doc.paper, doc.slots, doc.items, doc.caption]);
+  JSON.stringify([doc.layout, doc.filter, doc.paper, doc.slots, doc.items, doc.caption, doc.frame, doc.trim, doc.light]);
 
 /** Render and upload the strip assets for `slug` (reused while the strip is unchanged). */
 export function prepareStripForLine(slug: string, doc: StripDoc): Promise<void> {
