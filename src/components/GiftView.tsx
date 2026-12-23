@@ -15,6 +15,7 @@ import { preload as preloadTreeScene } from "./christmas/LazyTree";
 import { preload as preloadGlobeScene } from "./globe/LazyGlobe";
 import { preload as preloadBoothScene } from "./booth/LazyBooth";
 import { preload as preloadBook } from "./ask/LazyAsk";
+import { preload as preloadCardScene } from "./card/LazyCard";
 import { lazyScene } from "./three/lazyScene";
 import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
@@ -40,7 +41,7 @@ const GrowReveal = dynamic(() => import("./grow/Reveal"), { ssr: false });
 const JarReveal = dynamic(() => import("./jar/Reveal"), { ssr: false });
 const { Scene: GlobeReveal, preload: preloadGlobe } = lazyScene(() => import("./globe/Reveal"), null);
 const { Scene: ChristmasReveal, preload: preloadTree } = lazyScene(() => import("./christmas/ChristmasReveal"), null);
-const CardReveal = dynamic(() => import("./card/CardReveal"), { ssr: false });
+const { Scene: CardReveal, preload: preloadCard } = lazyScene(() => import("./card/CardReveal"), null);
 const CountdownRoom = dynamic(() => import("./countdown/Room"), { ssr: false });
 const { Scene: AskReveal, preload: preloadAsk } = lazyScene(() => import("./ask/AskReveal"), null);
 
@@ -107,6 +108,9 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     } else if (type === "ask") {
       preloadAsk();
       preloadBook();
+    } else if (type === "card") {
+      preloadCard();
+      preloadCardScene();
     }
   }, [type]);
 
