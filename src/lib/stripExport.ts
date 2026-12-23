@@ -1,6 +1,7 @@
 "use client";
 
 import { drawVideoCredit } from "./video";
+import { drawMark, loadMark } from "./watermark";
 import { LAYOUT_BY_ID, type StripDoc } from "./strip";
 import { applyFilter, fontFamily, loadImage, readyDoc, renderStrip } from "./stripRender";
 
@@ -59,6 +60,7 @@ export async function exportStory(doc: StripDoc) {
     } catch { /* keep colour */ }
   }
   placeStrip(ctx, strip, W, H, W * 0.78, H * 0.82, H / 2, -0.03);
+  drawMark(ctx, W / 2, H - 84, 300); // the one on the strip is too small to read in a story
   return toBlob(c);
 }
 
@@ -87,6 +89,7 @@ export async function exportVideo(doc: StripDoc, onProgress?: (p: number) => voi
   const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
   if (!mime) return null;
 
+  await loadMark();
   const strip = await stripCanvas(doc, 1.2);
   const photos = await Promise.all(
     doc.slots.filter((s) => s.photo).map(async (s) => {

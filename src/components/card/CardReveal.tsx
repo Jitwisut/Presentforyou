@@ -5,7 +5,10 @@ import { FACE_ASPECT, OCCASIONS, cardSong, normalizeSignature, type CardDoc } fr
 import { preloadFace, preloadImages, renderFace } from "@/lib/cardRender";
 import { shareOrDownload } from "@/lib/media";
 import { fontFamily } from "@/lib/stripRender";
+import { drawMark, loadMark } from "@/lib/watermark";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
+import Watermark from "../Watermark";
 
 const CardScene = dynamic(() => import("./CardScene"), {
   ssr: false,
@@ -15,10 +18,10 @@ const CardScene = dynamic(() => import("./CardScene"), {
 export interface Signed { name: string; message?: string; flower: Record<string, unknown> }
 
 async function exportImage(doc: CardDoc) {
-  const W = 720, H = W * FACE_ASPECT, gap = 24;
+  const W = 720, H = W * FACE_ASPECT, gap = 24, foot = 88;
   const c = document.createElement("canvas");
   c.width = W * 3 + gap * 4;
-  c.height = H + gap * 2;
+  c.height = H + gap + foot;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#FFF9F4";
   ctx.fillRect(0, 0, c.width, c.height);
@@ -30,6 +33,8 @@ async function exportImage(doc: CardDoc) {
     renderFace(face.getContext("2d")!, W, doc.faces[key]);
     ctx.drawImage(face, gap + n * (W + gap), gap);
   }
+  await loadMark();
+  drawMark(ctx, c.width / 2, c.height - foot / 2, 300);
   return new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("export failed"))), "image/png"));
 }
 
@@ -44,12 +49,15 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
   // On the real gift page GiftView owns the audio element; the builder preview plays its own.
   const song = close ? cardSong(doc.song) : null;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 py-5 text-center">
+    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-20 text-center">
       {close && <button className="chip self-center" onClick={close}>กลับไปแต่งต่อ</button>}
       <h1 className="font-display break-words text-2xl font-bold">
         {occasion?.emoji} {doc.to ? `ถึง ${doc.to}` : "มีการ์ดมาถึงคุณ"}
       </h1>
-      <CardScene doc={doc} open={open} onToggle={() => setOpen((o) => !o)} className="h-[62dvh] min-h-[380px] w-full" />
+      <div className="relative">
+        <CardScene doc={doc} open={open} onToggle={() => setOpen((o) => !o)} className="h-[62dvh] min-h-[380px] w-full" />
+        <Watermark className="bottom-0 right-0 w-24" />
+      </div>
       <button className="btn btn-primary mx-auto px-8" onClick={() => setOpen((o) => !o)}>
         {open ? "ปิดการ์ด" : "แตะเพื่อเปิดการ์ด"}
       </button>
@@ -94,6 +102,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
         {saving ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}
       </button>
       {slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {slug && <Link href="/card" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
     </main>
   );

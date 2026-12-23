@@ -5,6 +5,7 @@ import {
   type EdgeId, type FilterId, type FontId, type PatternId, type ShapeId, type SlotDef, type StripDoc, type StripItem,
 } from "./strip";
 import { STICKERS, stickerDataUrl } from "./stickers";
+import { drawMark, loadMark } from "./watermark";
 
 /* ------------------------------------------------------------------ assets */
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -351,14 +352,8 @@ export function renderStrip(canvas: HTMLCanvasElement, doc: StripDoc, opts: Rend
   doc.items.forEach((it) => drawItem(ctx, it, W, H));
   ctx.restore();
 
-  // brand mark (tiny, on the paper)
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.fillStyle = isDark(doc.paper.color) || L.film ? "#FFFFFF" : "#3B2F4A";
-  ctx.font = "600 16px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("presentmellow", W / 2, H - 14);
-  ctx.restore();
+  // brand mark, small, on the paper's bottom edge
+  drawMark(ctx, W / 2, H - 24, W > 700 ? 160 : 140);
 }
 
 function drawSlot(ctx: CanvasRenderingContext2D, def: SlotDef, doc: StripDoc, i: number, highlight: boolean) {
@@ -416,17 +411,13 @@ function drawSlot(ctx: CanvasRenderingContext2D, def: SlotDef, doc: StripDoc, i:
   ctx.restore();
 }
 
-function isDark(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 < 110;
-}
-
 export function filmDate(d = new Date()) {
   return `'${String(d.getFullYear()).slice(2)} ${d.getMonth() + 1} ${d.getDate()}`;
 }
 
 /** Load everything the doc references so renderStrip draws it fully. */
 export async function readyDoc(doc: StripDoc) {
+  await loadMark();
   await ensureDecoded([
     ...(doc.slots.map((s) => s.photo).filter(Boolean) as string[]),
     ...doc.items.filter((i) => i.kind === "sticker" && STICKERS[i.key]).map((i) => stickerDataUrl(i.key)),

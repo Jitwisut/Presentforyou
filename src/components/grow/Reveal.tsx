@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
+import Watermark from "../Watermark";
 import { Leaves, NoteForm } from "./Leaves";
 import { saveCard, saveReminder } from "./keepsakes";
 import Plant from "./Plant";
@@ -114,6 +116,7 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
       </h1>
       <div className="relative">
         <Plant capture={capture} species={doc.species} pot={doc.pot} stage={stage} burst={burst} scene={doc.scene} decor={decor} />
+        <Watermark className="bottom-2 right-3 w-24" />
         <Leaves notes={notes} role={role} doc={doc} bloomed={bloomed} slug={slug} />
       </div>
 
@@ -162,10 +165,10 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
         </div>
       )}
       {bloomed && (
-        <button className="btn btn-primary" onClick={() => {
+        <button className="btn btn-primary" onClick={async () => {
           try {
             if (!capture.current) throw new Error();
-            saveCard(capture.current(), doc, label);
+            await saveCard(capture.current(), doc, label);
             setError("");
           } catch { setError("ยังสร้างภาพไม่ได้ ลองอีกครั้งเมื่อภาพ 3D พร้อมนะ"); }
         }}>บันทึกภาพต้นไม้ของเรา</button>
@@ -204,6 +207,8 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
       </div>
 
       {slug && bloomed && role === "recipient" && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {/* they come back every day: watering today comes first */}
+      {slug && role === "recipient" && (bloomed || mine) && <Link href="/grow" className="btn btn-primary w-full">ปลูกต้นไม้ให้คนอื่นบ้าง</Link>}
     </main>
   );
 }

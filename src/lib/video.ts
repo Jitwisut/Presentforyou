@@ -1,18 +1,10 @@
+import { drawMark, loadMark } from "./watermark";
+
+/** The brand mark at the bottom of a video frame. Await loadMark() before the first frame. */
 export function drawVideoCredit(ctx: CanvasRenderingContext2D) {
   const { width, height } = ctx.canvas;
-  const size = Math.min(width, height) * 0.036;
-  ctx.save();
-  ctx.font = `bold ${size}px sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.lineWidth = size * 0.18;
-  ctx.strokeStyle = "rgba(32,20,34,0.78)";
-  ctx.fillStyle = "white";
-  const y = height - size * 1.6;
-  ctx.strokeText("presentmellow", width / 2, y);
-  ctx.fillText("presentmellow", width / 2, y);
-  ctx.restore();
+  const w = Math.min(width, height) * 0.3;
+  drawMark(ctx, width / 2, height - w * 0.17, w);
 }
 
 /** Composite onto a separate, fixed-size canvas so the live WebGL view stays clean. */
@@ -26,6 +18,7 @@ export async function recordScene(source: HTMLCanvasElement | null, seconds: num
   canvas.height = source.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
+  await loadMark();
   const stream = canvas.captureStream(30);
   let timer: number | undefined;
   try {

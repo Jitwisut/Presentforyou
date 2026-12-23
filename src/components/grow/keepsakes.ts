@@ -1,5 +1,6 @@
 import type { GrowDoc } from "@/lib/grow";
 import { resolveScene, scenes } from "@/lib/scenes";
+import { drawMark, loadMark } from "@/lib/watermark";
 
 function download(href: string, filename: string) {
   const link = document.createElement("a");
@@ -8,7 +9,7 @@ function download(href: string, filename: string) {
   link.click();
 }
 
-export function saveCard(plant: HTMLCanvasElement, doc: GrowDoc, name: string) {
+export async function saveCard(plant: HTMLCanvasElement, doc: GrowDoc, name: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1350;
@@ -28,6 +29,8 @@ export function saveCard(plant: HTMLCanvasElement, doc: GrowDoc, name: string) {
   ctx.fillText(name, 540, 138, 940);
   ctx.font = "bold 40px sans-serif";
   ctx.fillText([doc.from, doc.to].filter(Boolean).join("  ♥  ") || "ต้นไม้ของเรา", 540, 1230, 950);
+  await loadMark();
+  drawMark(ctx, 540, 1298, 260);
   download(canvas.toDataURL("image/png"), "our-tree.png");
 }
 

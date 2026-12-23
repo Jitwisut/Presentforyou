@@ -1,6 +1,8 @@
 "use client";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "@/components/FeedbackLink";
 import ReplyPanel from "../ReplyPanel";
+import Watermark from "../Watermark";
 import styles from "./reveal.module.css";
 import type { StarPositions } from "./JarScene";
 import Jar from "./Jar";
@@ -91,9 +93,10 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
         {doc.to ? `ขวดโหลถึง ${doc.to}` : "ขวดโหลเปิดเมื่อ…"}
       </h1>
       {doc.intro && <p className="mx-auto max-w-sm whitespace-pre-wrap break-words text-sm">{doc.intro}</p>}
-      <div className="mx-auto mb-6 max-w-[min(100%,44svh)]">
+      <div className="relative mx-auto mb-6 max-w-[min(100%,44svh)]">
         <Jar positions={positions} stars={stars} glass={doc.glass} lid={doc.lid} ribbon={doc.ribbon} tag={doc.tag}
           scene={doc.scene} selected={waiting ? null : selected ?? null} onPick={choose} />
+        <Watermark className="right-3 top-2.5 w-24" />
       </div>
 
       <section aria-labelledby="mood-heading">
@@ -149,6 +152,7 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
           moment={{ kind: "letters", details: [`อ่านแล้ว ${read.size} จาก ${letters.length} ใบ`, ...letters.filter((l) => read.has(l.id) && l.label.trim()).slice(0, 2).map((l) => `⭐ เปิดเมื่อ${l.label.trim()}`)] }}
         />
       )}
+      {slug && read.size > 0 && <Link href="/jar" className="btn btn-primary w-full">ทำขวดโหลให้คนอื่นบ้าง</Link>}
     </main>
   );
 }

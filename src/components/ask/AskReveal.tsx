@@ -6,12 +6,14 @@ import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
+import Watermark from "../Watermark";
 import type { BookHandle } from "./BookScene";
 import { drawTicket, loadFont } from "./paper";
 import { DATE_OPTIONS, hasDatePreference, isPaidPlan, type AskPlan } from "@/lib/askPlans";
 import type { AskDoc } from "@/lib/ask";
 import { ensureUser, supabase } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
+import { drawMark, loadMark } from "@/lib/watermark";
 
 const AskExtras = dynamic(() => import("./AskExtras"), { ssr: false });
 const SimpleBook = dynamic(() => import("./BookScene").then(module => module.SimpleBook), { ssr: false });
@@ -212,11 +214,12 @@ function TicketCard({ doc, senderName, slug }: { doc: AskDoc; senderName: string
   useEffect(() => {
     let on = true;
     (async () => {
-      await loadFont(doc.font);
+      await Promise.all([loadFont(doc.font), loadMark()]);
       const c = document.createElement("canvas");
       c.width = 1200;
       c.height = 576;
       drawTicket(c.getContext("2d")!, c.width, c.height, doc, { to: doc.card.to.trim(), from: (doc.card.from || senderName || "").trim() });
+      drawMark(c.getContext("2d")!, c.width * 0.87, c.height * 0.91, 230); // foot of the stub
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
       if (on && blob) setImg({ url: URL.createObjectURL(blob), blob });
     })();
@@ -487,6 +490,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
           celebrate={party}
           className="h-full w-full"
         />
+        <Watermark />
         {floaters.layer}
         {cam.stream && cam.state === "recording" && <LiveBubble stream={cam.stream} />}
 
@@ -502,7 +506,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
         </div>
 
         {spread >= 0 && (
-          <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 px-4">
+          <div className="absolute inset-x-0 bottom-8 flex items-center justify-center gap-3 px-4">
             <button className="btn btn-ghost bg-white px-4" onClick={prev} aria-label="หน้าก่อน">‹</button>
             <div className="flex min-w-0 flex-wrap justify-center gap-1.5" aria-hidden>
               {Array.from({ length: last + 1 }, (_, i) => (

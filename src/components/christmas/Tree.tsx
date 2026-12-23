@@ -7,6 +7,7 @@ import { project } from "./orbit";
 import Charm from "./Charm";
 import Boundary from "./SceneBoundary";
 import { Decals, type Editor } from "./Decor";
+import Watermark from "../Watermark";
 import { colors, newTree, spots, themes, type TreeDoc } from "@/lib/christmas";
 import styles from "./tree.module.css";
 
@@ -186,6 +187,7 @@ export default function Tree({ editor, doc = newTree(), className, active, opene
               ),
           )}
         </svg>
+        {!editor && <Watermark className="bottom-2 right-3 w-24" />}
         {onPick &&
           targets.map(
             ({ x, y, visible }, i) =>

@@ -2,6 +2,7 @@
 import Boundary from "../christmas/SceneBoundary";
 import SceneLoading from "@/components/three/SceneLoading";
 import { Decals, type Editor } from "../christmas/Decor";
+import Watermark from "../Watermark";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
@@ -96,6 +97,7 @@ export default function Globe({
         style={{ background: `radial-gradient(ellipse at 50% 54%, ${theme.glow}, ${theme.sky} 76%)` }}
       >
         <div aria-hidden="true" className={css.stars} />
+        {!editor && <Watermark className="bottom-px right-6 w-[4.75rem]" />}
         <div
           className={css.orb}
           role="group"

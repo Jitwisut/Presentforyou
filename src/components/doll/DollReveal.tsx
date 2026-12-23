@@ -5,6 +5,7 @@ import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
+import Watermark from "../Watermark";
 import type { DollSceneHandle } from "./DollScene";
 import type { FriendDoll } from "./friends";
 import { ANIMAL_BY_ID, type DollDoc } from "@/lib/doll";
@@ -217,6 +218,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
           className="h-full w-full"
         />
         {party > 0 && <Confetti key={party} />}
+        <Watermark />
         {floaters.layer}
 
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
@@ -240,7 +242,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
           )}
         </div>
 
-        <div className="absolute inset-x-0 bottom-5 flex flex-wrap items-center justify-center gap-2 px-4">
+        <div className="absolute inset-x-0 bottom-8 flex flex-wrap items-center justify-center gap-2 px-4">
           {(stage === "knit" || stage === "dress") && <button className="btn btn-ghost bg-white" onClick={skip}>ข้าม</button>}
           {done && (
             <>
