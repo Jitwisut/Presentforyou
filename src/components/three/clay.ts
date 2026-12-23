@@ -5,7 +5,7 @@ import * as THREE from "three";
 export const MATTE = 0, SATIN = 0.6, GLOSS = 1, METAL = 2, LIT = 3, NEEDLES = 4, CORK = 5, WOOD = 6;
 
 type V3 = [number, number, number];
-interface Part { g: THREE.BufferGeometry; color: string; finish: number; m: THREE.Matrix4 }
+interface Part { g: THREE.BufferGeometry; color: string; finish: number; m: THREE.Matrix4; bud?: THREE.Vector3 }
 const euler = new THREE.Euler(), quat = new THREE.Quaternion(), tint = new THREE.Color(), normalM = new THREE.Matrix3();
 
 /** Collects painted parts and joins them into one geometry. Shapes are only read, so they can be shared. */
@@ -27,6 +27,13 @@ export class Clay {
     const s = typeof scale === "number" ? [scale, scale, scale] as V3 : scale;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), quat.setFromEuler(euler.set(...turn)), new THREE.Vector3(...s));
     for (const p of other.parts) this.parts.push({ ...p, m: m.clone().multiply(p.m) });
+    return this;
+  }
+  /** Like `take`, but the whole set can fold away into its own middle: see `bud` of clayMaterial. */
+  bloom(other: Clay, at: V3, scale: number | V3 = 1, turn: V3 = [0, 0, 0]) {
+    const from = this.parts.length;
+    this.take(other, at, scale, turn);
+    for (const p of this.parts.slice(from)) p.bud = new THREE.Vector3(...at);
     return this;
   }
   build() {
@@ -60,7 +67,14 @@ export class Clay {
       else for (let i = 0; i < n; i++) idx[c++] = i + v;
       v += n;
     }
-    return geometry(pos, nor, col, uv, idx, fin);
+    const made = geometry(pos, nor, col, uv, idx, fin);
+    if (this.parts.some((p) => p.bud)) {
+      const bud = new Float32Array(pos);
+      let at = 0;
+      for (const p of this.parts) { const n = p.g.attributes.position.count; if (p.bud) for (let i = 0; i < n; i++) p.bud.toArray(bud, (at + i) * 3); at += n; }
+      made.setAttribute("bud", new THREE.BufferAttribute(bud, 3));
+    }
+    return made;
   }
 }
 
@@ -139,6 +153,9 @@ export const wire = (key: string, points: V3[], r: number, seg = 24, closed = fa
 
 const vertexShader = `
 attribute float finish;
+#ifdef BUD
+attribute vec3 bud; uniform float open;
+#endif
 varying vec3 vN; varying vec3 vC; varying vec2 vUv; varying float vF; varying vec3 vP;
 void main() {
   vP = position;
@@ -146,7 +163,11 @@ void main() {
   #ifdef USE_COLOR
     vC = color;
   #endif
-  vec4 p = vec4(position, 1.0);
+  #ifdef BUD
+    vec4 p = vec4(mix(bud, position, open), 1.0);
+  #else
+    vec4 p = vec4(position, 1.0);
+  #endif
   vec3 n = normal;
   #ifdef USE_INSTANCING
     mat3 m = mat3(instanceMatrix);
@@ -208,17 +229,18 @@ void main() {
 
 /** Bright, warm shade for things standing in front of a pastel page. */
 export const DAY = { sky: "#fff6ea", ground: "#cdb9d2", rim: "#fff1f6" };
-/** `tint` colours the whole mesh; `sky` and `rim` let the time of day fall on everything. `night` turns the light down but leaves lamps and flames bright. */
-export function clayMaterial(o: { tint?: string; sky?: string; ground?: string; rim?: string; side?: THREE.Side; night?: boolean } = {}) {
+/** `tint` colours the whole mesh; `sky` and `rim` let the time of day fall on everything. `night` turns the light down but leaves lamps and flames bright. `bud` adds the uniform `open`: 0 folds everything added with `bloom` into its middle. */
+export function clayMaterial(o: { tint?: string; sky?: string; ground?: string; rim?: string; side?: THREE.Side; night?: boolean; bud?: boolean } = {}) {
   if (o.night) o = { tint: "#d3c9c9", sky: "#efe8ff", ground: "#938bb0", rim: "#c9c2ff", ...o };
   return new THREE.ShaderMaterial({
-    vertexShader, fragmentShader, vertexColors: true, side: o.side ?? THREE.FrontSide,
+    vertexShader, fragmentShader, vertexColors: true, defines: o.bud ? { BUD: "" } : {}, side: o.side ?? THREE.FrontSide,
     uniforms: {
       tint: { value: new THREE.Color(o.tint ?? "#ffffff") },
       sky: { value: new THREE.Color(o.sky ?? "#fff1dc") },
       ground: { value: new THREE.Color(o.ground ?? "#8199c6") },
       rim: { value: new THREE.Color(o.rim ?? "#9aeaff") },
       lamps: { value: o.night ? 1 : 0 },
+      open: { value: 1 },
     },
   });
 }

@@ -1,7 +1,7 @@
 // The jar's glass, lids, neckwear, letters and fillings. The jar stands from y = -0.84 to 0.86; every shape shares one neck, so all lids fit all jars.
 import * as T from "three";
 import { Clay, CORK, GLOSS, LIT, METAL, SATIN, block, cushion, hoop, once, spin, tube, wire } from "../three/clay";
-import { profile } from "../three/profile";
+import { profile, radiusAt } from "../three/profile";
 import { seeded } from "../three/shapes";
 import { cone, daisy, heart, star } from "../nook/models";
 import { foldAt } from "@/lib/jar";
@@ -40,12 +40,7 @@ export function glassShape(shape: number) {
   });
 }
 /** Radius of the glass at a height and angle, below the neck. */
-export function girth(shape: number, y: number, a = 0) {
-  const line = lines[shape];
-  for (let i = 1; i < line.length; i++) if (line[i].y >= y && line[i].x > 0.2 && line[i].y > line[i - 1].y) return T.MathUtils.mapLinear(y, line[i - 1].y, line[i].y, line[i - 1].x, line[i].x) * bend(shape, a, y);
-  return 0.5;
-}
-export const widest = (shape: number) => Math.max(...lines[shape].map((p) => p.x));
+export const girth = (shape: number, y: number, a = 0) => radiusAt(lines[shape], y) * bend(shape, a, y);
 
 /** Where the n-th letter rests: a loose heap, the same for the sender and the recipient. A filling lifts them a little. */
 export function rest(i: number, shape = 0, filled = false, upright = false): { pos: P; rot: P } {

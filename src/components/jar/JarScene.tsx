@@ -6,6 +6,7 @@ import Glass from "./Glass";
 import { filling, lampString, letter, lid as lidOf, neckwear, rest, stickered } from "./models";
 import { glow } from "../christmas/glow";
 import Nook from "../nook/Nook";
+import Halos from "../three/Halos";
 import { Clay, DAY, clayMaterial } from "../three/clay";
 import { glasses, letterColors, ribbons, type JarLook } from "@/lib/jar";
 
@@ -117,31 +118,6 @@ function Glitter({ stars, selected, look, reduced }: { stars: JarStar[]; selecte
   );
 }
 
-/** Soft halos around the small lamps, breathing slowly; fireflies wander as well. */
-function Halos({ spots, wander, night, reduced }: { spots: { at: P; color: string }[]; wander: boolean; night: boolean; reduced: boolean }) {
-  const ref = useRef<T.Points>(null);
-  const [at, rgb] = useMemo(() => [new Float32Array(spots.flatMap((s) => s.at)), new Float32Array(spots.flatMap((s) => new T.Color(s.color).toArray()))], [spots]);
-  useFrame(({ clock }) => {
-    const p = ref.current;
-    if (!p || reduced) return;
-    const t = clock.elapsedTime;
-    (p.material as T.PointsMaterial).opacity = (night ? 0.8 : 0.6) + Math.sin(t * 1.7) * 0.15;
-    if (!wander) return;
-    const pos = p.geometry.attributes.position as T.BufferAttribute;
-    spots.forEach((s, i) => pos.setXYZ(i, s.at[0] + Math.sin(t * 0.5 + i * 2) * 0.09, s.at[1] + Math.sin(t * 0.7 + i) * 0.08, s.at[2] + Math.cos(t * 0.4 + i * 3) * 0.09));
-    pos.needsUpdate = true;
-  });
-  return (
-    <points ref={ref} renderOrder={1} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[at, 3]} />
-        <bufferAttribute attach="attributes-color" args={[rgb, 3]} />
-      </bufferGeometry>
-      <pointsMaterial map={glow} transparent opacity={0.9} depthWrite={false} size={wander ? 0.5 : night ? 0.75 : 0.5} vertexColors blending={night || wander ? T.AdditiveBlending : T.NormalBlending} toneMapped={false} />
-    </points>
-  );
-}
-
 function Stage({ positions, stars, look, dim, selected, onPick, angle, reduced }: Props) {
   const spin = useRef<T.Group>(null);
   useFrame(({ clock }) => {
@@ -184,7 +160,7 @@ function Stage({ positions, stars, look, dim, selected, onPick, angle, reduced }
             <Star positions={positions} key={s.id} star={s} index={i} selected={s.id === selected} look={look} clay={clay} lit={lit} onPick={onPick} reduced={reduced} />
           ))}
           <mesh geometry={fixed} material={clay} />
-          {spots && <Halos key={`${lamp}/${shape}`} spots={spots} wander={lamp === 3} night={dim} reduced={reduced} />}
+          {spots && <Halos key={`${lamp}/${shape}`} spots={spots} wander={lamp === 3 ? 0.09 : 0} night={dim} reduced={reduced} />}
           <Glass tint={glasses[look.glass].tint} dim={dim} shape={shape} />
           {!positions && <Glitter stars={stars} selected={selected} look={look} reduced={reduced} />}
         </group>
