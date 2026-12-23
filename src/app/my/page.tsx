@@ -12,7 +12,7 @@ import { colors as fireworkColors } from "@/lib/countdown";
 import { choice } from "@/lib/ornaments";
 import { giftStatus, giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
-import { FLOWER_BY_KIND, type FlowerKind } from "@/lib/bouquet";
+import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
@@ -135,7 +135,7 @@ export default function MyGifts() {
         <ul className="space-y-4">
           {rows?.map((g) => {
             const st = giftStatus(g);
-            const n = g.payload?.stems?.length ?? 0;
+            const n = flowerCount(g.payload?.stems ?? []);
             const ans = oneAnswer(g.answers);
             const newCount = g.replies.filter((r) => !r.seen).length + (ans && !ans.seen ? 1 : 0);
             return (

@@ -8,7 +8,8 @@ import { cardSong, normalizeCard, type CardDoc } from "@/lib/card";
 import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import LazyScene from "./bouquet/LazyScene";
+import { Scene as LazyScene, preload as preloadScene } from "./bouquet/LazyScene";
+import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
 import ReplyPanel, { useFloaters } from "./ReplyPanel";
@@ -16,7 +17,7 @@ import Watermark from "./Watermark";
 import { musicTrack } from "@/lib/music";
 import { supabase } from "@/lib/supabase";
 import { contributionStems, type Contribution } from "@/lib/gifts";
-import { FLOWER_BY_KIND, emptyBouquet, type BouquetPayload } from "@/lib/bouquet";
+import { FLOWER_BY_KIND, flowerCount, normalizeBouquet, type BouquetPayload } from "@/lib/bouquet";
 import type { StripDoc } from "@/lib/strip";
 import { normalizeCake, type CakeDoc, type CandleGift } from "@/lib/cake";
 import { normalizeDoll, type DollDoc } from "@/lib/doll";
@@ -73,6 +74,15 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   );
   const [expired, setExpired] = useState(peek !== "unavailable" && !!peek?.expired);
 
+  // The envelope is a good moment to fetch the 3D code behind it.
+  const type = peek && peek !== "unavailable" && !peek.expired ? peek.type : null;
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (type !== "bouquet" || connection?.saveData) return;
+    preloadScene();
+    void import("./bouquet/flowers").then(({ warmUp }) => warmUp(["rose", "tulip", "babysbreath", "eucalyptus"])).catch(() => {});
+  }, [type]);
+
   if (peek === "unavailable") return (
     <Shell>
       <div className="space-y-4 text-center">
@@ -105,7 +115,11 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         return;
       }
       if (g.expired) return setExpired(true);
-      if (g.type === "bouquet") g.payload = { ...emptyBouquet(), ...(g.payload as BouquetPayload) };
+      if (g.type === "bouquet") {
+        const bouquet = (g.payload = normalizeBouquet(g.payload as Partial<BouquetPayload>));
+        // while the card is being read
+        if (bouquet.card.text) void import("./bouquet/flowers").then(({ warmUp }) => warmUp(bouquet.stems.map((s) => s.kind))).catch(() => {});
+      }
       const track = giftSong(g);
       if (track && audio) {
         audio.src = track.src;
@@ -277,7 +291,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
   const contributions = gift.contributions as unknown as Contribution[];
 
   const bouquet = useMemo<BouquetPayload>(
-    () => ({ ...p, stems: [...p.stems, ...contributionStems(contributions ?? [], p.stems.length, p.wrap)] }),
+    () => ({ ...p, stems: [...p.stems, ...contributionStems(contributions ?? [], flowerCount(p.stems), p.wrap)] }),
     [p, contributions],
   );
 
@@ -287,7 +301,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
     try {
       const png = await scene.current?.snapshot();
       if (!png) throw new Error("capture");
-      await shareOrDownload(await composeStory(png, p.background, p.floating || (gift.sender_name ? `จาก ${gift.sender_name}` : "")), "my-bouquet.png");
+      await shareOrDownload(await composeStory(png, p.background, p.floating || (gift.sender_name ? `จาก ${gift.sender_name}` : ""), storySky(p)), "my-bouquet.png");
     } catch {
       setSaveError("บันทึกไฟล์ไม่ได้ ลองอีกครั้งหรือเปิดในเบราว์เซอร์อื่น");
     } finally {
@@ -313,7 +327,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
       <section className="relative h-[68dvh] min-h-[380px]">
         <LazyScene handle={scene} bouquet={bouquet} autoRotate bloomIn className="h-full w-full" />
         {p.floating && (
-          <p className="font-display pop-in absolute inset-x-0 top-6 max-h-[35%] overflow-y-auto pointer-events-auto px-4 text-center text-2xl sm:text-3xl font-bold drop-shadow-[0_2px_0_white]">{p.floating}</p>
+          <p className={`font-display pop-in absolute inset-x-0 top-6 max-h-[35%] overflow-y-auto pointer-events-auto px-4 text-center text-2xl sm:text-3xl font-bold ${sceneOf(p).dark ? "text-white" : "drop-shadow-[0_2px_0_white]"}`}>{p.floating}</p>
         )}
         <Watermark />
         {floaters.layer}

@@ -52,6 +52,11 @@ export function flowerPose(stem: Stem, layout: BouquetLayout, size: number) {
   const pos = new THREE.Vector3(x, y, z);
   const normal = new THREE.Vector3(x * (green ? 1 : 0.56), 1, layout.plane === "front" ? (green ? 0.5 : 1.42) : 0.64 + z * 1.25);
   const quat = new THREE.Quaternion().setFromUnitVectors(UP, normal.normalize());
+  if (FLOWER_BY_KIND[stem.kind]?.group === "pick") {
+    // decorations stay upright so the bear is not lying on its back
+    const upright = new THREE.Vector3(x * 0.3, 1, layout.plane === "front" ? 0.16 : 0.08).normalize();
+    return { pos, quat: quat.setFromUnitVectors(UP, upright), green, scale: 1.12 };
+  }
   const scale = green && layout.plane === "front" ? layout.greenScale : (layout.plane === "front" ? 1.12 : 1.28);
   return { pos, quat, green, scale };
 }

@@ -107,15 +107,15 @@ export default function GroupJoin({ token }: { token: string }) {
               </label>
               <div>
                 <p className="mb-2 text-sm font-semibold">เลือกดอกไม้</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {FLOWERS.filter((f) => !f.green).map((f) => (
+                <div className="flex flex-wrap gap-2">
+                  {FLOWERS.filter((f) => f.group === "main" || f.group === "filler").map((f) => (
                     <button key={f.kind} className="chip px-2 text-sm" aria-pressed={kind === f.kind} onClick={() => { setKind(f.kind); setColor(f.colors[0]); }}>
                       {f.th}
                     </button>
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-ink-soft">{FLOWER_BY_KIND[kind].th}: {FLOWER_BY_KIND[kind].meaning}</p>
-                <div className="mt-2 flex gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   {FLOWER_BY_KIND[kind].colors.map((c) => (
                     <button key={c} aria-label={`สี${colorName(c)}`} aria-pressed={color === c} className="swatch" style={{ background: c }} onClick={() => setColor(c)} />
                   ))}
