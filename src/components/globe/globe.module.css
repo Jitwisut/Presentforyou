@@ -139,14 +139,6 @@
   background: #fff1;
   border: 5px solid ivory;
 }
-.primary {
-  background: #a12540;
-  color: white;
-  border-radius: 30px;
-  padding: 10px 23px;
-  font-weight: 700;
-  min-height: 44px;
-}
 @media (prefers-reduced-motion: no-preference) {
   .flurry {
     animation: snow 2s ease-out forwards;

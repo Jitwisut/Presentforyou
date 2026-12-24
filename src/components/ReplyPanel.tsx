@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import type { ReplyMoment } from "@/lib/liff";
 import LineReplyButton from "./line/LineReplyButton";
 
+const NAMES = ["หัวใจ", "ดาว", "ดอกไม้", "ประกาย", "รอยยิ้ม", "โน้ตเพลง"];
 const EMOJIS = ["♥", "★", "✿", "✦", "☺", "♪"];
 
 /** Recipient → sender: emoji reactions (with floating animation) and a thank-you note. */
@@ -48,16 +49,16 @@ export default function ReplyPanel({ slug, senderName, onFloat, moment }: {
   };
 
   return (
-    <div className="sticker bg-white p-4 text-center">
+    <div className="sticker @container bg-white p-4 text-center">
       <p className="text-sm text-ink-soft">กดส่งความรู้สึกกลับไปหา{senderName ? ` ${senderName}` : "ผู้ส่ง"}</p>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
-        {EMOJIS.map((e) => (
-          <button key={e} aria-pressed={sentEmoji === e} disabled={busy || sentEmoji === e} onClick={() => send(e)} className={`grid h-12 w-12 place-items-center rounded-full border-2 border-ink text-2xl transition active:scale-90 ${sentEmoji === e ? "bg-pink" : "bg-white"}`} aria-label={`ส่ง ${e}`}>
+      <div className="mx-auto mt-2 grid max-w-sm grid-cols-3 justify-items-center gap-1 @[284px]:grid-cols-6">
+        {EMOJIS.map((e, i) => (
+          <button key={e} aria-pressed={sentEmoji === e} disabled={busy || sentEmoji === e} onClick={() => send(e)} className={`grid size-11 place-items-center rounded-full border-2 border-ink text-2xl transition active:scale-90 ${sentEmoji === e ? "bg-pink" : "bg-white"}`} aria-label={`ส่ง${NAMES[i]}`}>
             {e}
           </button>
         ))}
       </div>
-      {error && <p role="alert" className="mt-3">{error}</p>}
+      {error && <p role="alert" className="alert-error mt-3">{error}</p>}
       <p role="status" className="sr-only">{busy ? "กำลังส่ง" : sentEmoji ? "ส่งความรู้สึกแล้ว" : ""}</p>
       {sentReply ? (
         <p role="status" className="pop-in mt-4 font-bold">ส่งข้อความขอบคุณแล้ว</p>

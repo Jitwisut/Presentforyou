@@ -72,6 +72,8 @@ export interface DollRevealProps {
 }
 
 export default function DollReveal({ doc, senderName, friends, slug, preview, expiresAt }: DollRevealProps) {
+  const Container = preview ? "section" : "main";
+  const Title = preview ? "h2" : "h1";
   const scene = useRef<DollSceneHandle | null>(null);
   const [stage, setStage] = useState<Stage>(doc.card.text.trim() ? "card" : "yarn");
   const knit = useRef(0);
@@ -184,7 +186,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
 
   if (stage === "card") {
     return (
-      <main className="flex min-h-[80dvh] items-center justify-center px-5 py-10" style={{ background: doc.background }}>
+      <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="flex min-h-[80dvh] items-center justify-center px-5 py-10" style={{ background: doc.background }}>
         <div className="pop-in w-full max-w-md">
           <div className="sticker bg-white p-6 sm:p-8" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
             {doc.card.to && <p className="font-display text-lg font-bold">ถึง {doc.card.to}</p>}
@@ -193,7 +195,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
           </div>
           <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={() => setStage("yarn")}>ไปดูของขวัญ</button>
         </div>
-      </main>
+      </Container>
     );
   }
 
@@ -202,7 +204,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
   const notes = friends.filter((f) => f.message?.trim() || f.name);
 
   return (
-    <main className="min-h-dvh" style={{ background: doc.background }}>
+    <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="min-h-dvh" style={{ background: doc.background }}>
       <section className="relative h-[70dvh] min-h-[400px]">
         <DollScene
           handle={scene}
@@ -223,18 +225,18 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
           {stage === "yarn" && (
             <>
-              <h1 className={`font-display text-2xl font-bold ${heading}`}>{senderName ? `${senderName} ถักอะไรมาให้นะ?` : "มีไหมพรมม้วนหนึ่งมาถึงคุณ"}</h1>
+              <Title className={`font-display text-2xl font-bold ${heading}`}>{senderName ? `${senderName} ถักอะไรมาให้นะ?` : "มีไหมพรมม้วนหนึ่งมาถึงคุณ"}</Title>
               <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={startKnit}>เริ่มถัก</button>
             </>
           )}
-          {stage === "knit" && <h1 className={`font-display text-2xl font-bold ${heading}`}>กำลังถัก… {pct}%</h1>}
-          {stage === "dress" && <h1 className={`font-display text-2xl font-bold ${heading}`}>แต่งตัวนิดนึง…</h1>}
+          {stage === "knit" && <Title className={`font-display text-2xl font-bold ${heading}`}>กำลังถัก… {pct}%</Title>}
+          {stage === "dress" && <Title className={`font-display text-2xl font-bold ${heading}`}>แต่งตัวนิดนึง…</Title>}
           {done && (
             <>
               {doc.floating ? (
                 <p className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.floating}</p>
               ) : (
-                <h1 className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.name || animal.th}{doc.partner ? " กับ " + (doc.partnerName || ANIMAL_BY_ID[doc.partner].th) : "ถักของคุณ"}</h1>
+                <Title className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.name || animal.th}{doc.partner ? " กับ " + (doc.partnerName || ANIMAL_BY_ID[doc.partner].th) : "ถักของคุณ"}</Title>
               )}
               <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">{squeezes ? `บีบไปแล้ว ${squeezes} ครั้ง` : `แตะเพื่อบีบ${doc.media.voice ? " มันจะพูดกับคุณ" : ""}`}</p>
             </>
@@ -295,7 +297,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
               </details>
             )}
             <div className="grid grid-cols-2 gap-2">
-              {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+              {saveError && <p className="alert-error col-span-full w-full text-sm" role="alert">{saveError}</p>}
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>
@@ -319,6 +321,6 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
           scene={(h) => <DollScene handle={h as React.RefObject<DollSceneHandle | null>} doc={doc} transparent className="h-full w-full" />}
         />
       )}
-    </main>
+    </Container>
   );
 }

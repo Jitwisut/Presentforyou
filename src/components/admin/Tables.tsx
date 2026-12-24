@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 
 import ActionChip from "./ActionChip";
 import { useAdminAction } from "./useAdminAction";
@@ -122,8 +123,8 @@ export function ReportsTable({ rows, canEdit }: { rows: ReportView[]; canEdit: b
                 {canEdit && (
                   <td className={td}>
                     <div className="flex gap-2">
-                      <ActionChip busy={busy === `hidden:${r.id}`} disabled={pending} onClick={() => confirm(`${r.hidden ? "แสดงอีกครั้งในตู้โชว์สาธารณะ" : "ซ่อนจากตู้โชว์"} “${r.title}” หรือไม่?`) && run(`hidden:${r.id}`, () => setHidden(r.id, !r.hidden))}>{r.hidden ? "คืนการแสดง" : "ซ่อน"}</ActionChip>
-                      <ActionChip busy={busy === `clear:${r.id}`} disabled={pending || !r.reports} onClick={() => confirm(`ล้างรายงานของ “${r.title}” โดยคงสถานะการแสดงเดิมหรือไม่?`) && run(`clear:${r.id}`, () => clearReports(r.id))}>ล้างรายงาน</ActionChip>
+                      <ActionChip busy={busy === `hidden:${r.id}`} disabled={pending} onClick={async () => await confirmAction(`${r.hidden ? "แสดงอีกครั้งในตู้โชว์สาธารณะ" : "ซ่อนจากตู้โชว์"} “${r.title}” หรือไม่?`) && run(`hidden:${r.id}`, () => setHidden(r.id, !r.hidden))}>{r.hidden ? "คืนการแสดง" : "ซ่อน"}</ActionChip>
+                      <ActionChip busy={busy === `clear:${r.id}`} disabled={pending || !r.reports} onClick={async () => await confirmAction(`ล้างรายงานของ “${r.title}” โดยคงสถานะการแสดงเดิมหรือไม่?`) && run(`clear:${r.id}`, () => clearReports(r.id))}>ล้างรายงาน</ActionChip>
                     </div>
                   </td>
                 )}

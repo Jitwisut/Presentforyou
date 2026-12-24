@@ -62,6 +62,8 @@ function Confetti() {
 }
 
 export default function CakeReveal({ doc, senderName, friends, slug, preview, expiresAt, unlockAt, serverNow }: CakeRevealProps) {
+  const Container = preview ? "section" : "main";
+  const Title = preview ? "h2" : "h1";
   const scene = useRef<CakeSceneHandle | null>(null);
   const [stage, setStage] = useState<Stage>(doc.card.text.trim() ? "card" : "box");
   const [box, setBox] = useState<BoxStage>("closed");
@@ -173,7 +175,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
 
   if (stage === "card") {
     return (
-      <main className="flex min-h-[80dvh] items-center justify-center px-5 py-10" style={{ background: doc.background }}>
+      <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="flex min-h-[80dvh] items-center justify-center px-5 py-10" style={{ background: doc.background }}>
         <div className="pop-in w-full max-w-md">
           <div className="sticker bg-white p-6 sm:p-8" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
             {doc.card.to && <p className="font-display text-lg font-bold">ถึง {doc.card.to}</p>}
@@ -182,7 +184,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
           </div>
           <button className="btn btn-primary mt-6 w-full py-3 text-lg" onClick={() => setStage("box")}>เปิดกล่องเค้ก</button>
         </div>
-      </main>
+      </Container>
     );
   }
 
@@ -190,7 +192,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
   const served = stage === "served";
 
   return (
-    <main className="min-h-dvh" style={{ background: doc.background }}>
+    <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="min-h-dvh" style={{ background: doc.background }}>
       <section className="relative h-[70dvh] min-h-[400px]">
         <CakeScene
           handle={scene}
@@ -212,14 +214,14 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
           {stage === "box" && (
             <>
-              <h1 className={`font-display text-2xl font-bold ${heading}`}>{BOX_STEP[box][0]}</h1>
+              <Title className={`font-display text-2xl font-bold ${heading}`}>{BOX_STEP[box][0]}</Title>
               {BOX_STEP[box][1] && <button className="btn btn-primary pointer-events-auto" onClick={tapBox}>{BOX_STEP[box][1]}</button>}
             </>
           )}
           {stage !== "box" && doc.floating && <p className={`font-display pop-in text-3xl font-bold ${heading}`}>{doc.floating}</p>}
-          {stage === "wish" && <h1 className={`font-display text-2xl font-bold ${heading}`}>อธิษฐานแล้วเป่าเทียนเลย</h1>}
-          {stage === "blown" && <h1 className={`font-display pop-in text-3xl font-bold ${heading}`}>สุขสันต์วันเกิด!</h1>}
-          {stage === "cut" && <h1 className={`font-display text-2xl font-bold ${heading}`}>ตัดชิ้นนี้นะ?</h1>}
+          {stage === "wish" && <Title className={`font-display text-2xl font-bold ${heading}`}>อธิษฐานแล้วเป่าเทียนเลย</Title>}
+          {stage === "blown" && <Title className={`font-display pop-in text-3xl font-bold ${heading}`}>สุขสันต์วันเกิด!</Title>}
+          {stage === "cut" && <Title className={`font-display text-2xl font-bold ${heading}`}>ตัดชิ้นนี้นะ?</Title>}
           {served && <p className="sticker-sm pop-in bg-white/90 px-3 py-1 text-sm font-bold">ข้างในเป็น {flavorOf(doc.flavor).th} · ไส้{fillingOf(doc.filling).th}</p>}
         </div>
 
@@ -312,7 +314,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
               </details>
             )}
             <div className="grid grid-cols-2 gap-2">
-              {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+              {saveError && <p className="alert-error col-span-full w-full text-sm" role="alert">{saveError}</p>}
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>
@@ -327,6 +329,6 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
       </div>
 
       {selfie && <CakeSelfie doc={doc} friends={friends} lit={lit} onClose={() => setSelfie(false)} />}
-    </main>
+    </Container>
   );
 }

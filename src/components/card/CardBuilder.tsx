@@ -2,7 +2,6 @@
 import MoveControls from "../MoveControls";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "../Header";
 import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftLinkField, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
@@ -153,9 +152,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
 
   return (
     <>
-      <Header compact container="max-w-5xl px-4" />
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
-        <h2 className="text-center font-display text-3xl font-bold">การ์ดอวยพร 3D</h2>
         <p className="mb-5 mt-2 text-center text-sm">แต่งฟรี ส่งฟรี · ผู้รับเปิดดูได้ 1 ชั่วโมง หรือเลือกแพ็กเกจเพื่อให้เปิดได้นานขึ้น</p>
         <div className="grid items-start gap-5 md:grid-cols-[minmax(0,380px)_1fr]">
           <div className="space-y-3 md:sticky md:top-4">
@@ -232,7 +229,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                 <div className="space-y-3">
                   <div className="flex flex-wrap gap-2">
                     {OCCASIONS.map((o) => (
-                      <button key={o.id} className="chip min-h-11 text-sm" aria-pressed={occasion === o.id} onClick={() => setOccasion(o.id)}>{o.emoji} {o.th}</button>
+                      <button key={o.id} className="chip min-h-11 text-sm" aria-pressed={occasion === o.id} onClick={() => setOccasion(o.id)}>{o.th}</button>
                     ))}
                   </div>
                   <p className="text-xs text-ink-soft">เลือกเทมเพลตแล้วปกจะเปลี่ยนตามทันที ข้อความและรูปที่คุณใส่ด้านในจะถูกเก็บไว้</p>
@@ -265,8 +262,8 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                     <input type="range" className="block w-full" min={3} max={30} value={pen.width} onChange={(e) => setPen({ ...pen, width: Number(e.target.value) })} />
                   </label>
                   <div className="flex gap-2">
-                    <button className="chip" disabled={!face.ink.length} onClick={() => { checkpoint(); setFace({ ...face, ink: face.ink.slice(0, -1) }); }}>ลบเส้นล่าสุด</button>
-                    <button className="chip" disabled={!face.ink.length} onClick={() => { checkpoint(); setFace({ ...face, ink: [] }); }}>ล้างลายมือทั้งหน้า</button>
+                    <button className="chip btn-danger" disabled={!face.ink.length} onClick={() => { checkpoint(); setFace({ ...face, ink: face.ink.slice(0, -1) }); }}>ลบเส้นล่าสุด</button>
+                    <button className="chip btn-danger" disabled={!face.ink.length} onClick={() => { checkpoint(); setFace({ ...face, ink: [] }); }}>ล้างลายมือทั้งหน้า</button>
                   </div>
                 </div>
               )}
@@ -335,7 +332,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                 {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : `สร้างลิงก์การ์ด (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
               </button>
             )}
-            {(error || note) && <p role="alert">{error ?? note}</p>}
+            {(error || note) && <p role="alert" className="alert-error">{error ?? note}</p>}
             {sent && gift && (
               <>
                 {JSON.stringify(normalizeCard(gift.payload)) === JSON.stringify(normalizeCard(doc)) ? (

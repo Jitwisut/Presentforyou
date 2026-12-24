@@ -42,7 +42,7 @@ export default function DollJoin({ token, group }: { token: string; group: Group
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center">
         <LogoMark size={28} /><span className="font-display font-bold">presentmellow</span>
       </Link>
@@ -107,8 +107,8 @@ export default function DollJoin({ token, group }: { token: string; group: Group
           <label className="block text-sm font-semibold">ข้อความถึง{who}
             <textarea className="field mt-1 min-h-24" maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="เขียนอะไรดี…" />
           </label>
-          {state === "offline" && <p role="alert">ยังยืนยันผลไม่ได้ ตรวจการเชื่อมต่อและรายการที่ส่งก่อนลองใหม่</p>}
-          {state === "error" && <p role="alert" className="text-sm text-ink">ส่งไม่สำเร็จ ลิงก์อาจปิดแล้วหรือที่นั่งเต็มแล้ว</p>}
+          {state === "offline" && <p role="alert" className="alert-error">ยังยืนยันผลไม่ได้ ตรวจการเชื่อมต่อและรายการที่ส่งก่อนลองใหม่</p>}
+          {state === "error" && <p role="alert" className="alert-error text-sm">ส่งไม่สำเร็จ ลิงก์อาจปิดแล้วหรือที่นั่งเต็มแล้ว</p>}
           <button className="btn btn-primary w-full" disabled={!name.trim() || state === "sending"} onClick={submit}>
             {state === "sending" ? "กำลังส่ง…" : "ส่งตุ๊กตาจิ๋วของฉัน"}
           </button>

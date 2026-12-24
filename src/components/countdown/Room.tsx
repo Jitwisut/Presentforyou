@@ -128,7 +128,7 @@ export default function Room({ slug }: { slug: string }) {
   );
   if (state === "failed") return (
     <Center>
-      <p role="alert">เปิดห้องไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง</p>
+      <p role="alert" className="alert-error">เปิดห้องไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง</p>
       <button className="btn btn-primary" onClick={() => location.reload()}>ลองอีกครั้ง</button>
     </Center>
   );
@@ -142,7 +142,7 @@ export default function Room({ slug }: { slug: string }) {
     setSound(sound ? null : createSound());
   };
   return (
-    <main className={ended ? "min-h-dvh bg-paper" : "h-dvh"}>
+    <main id="main-content" tabIndex={-1} className={ended ? "min-h-dvh bg-paper" : "h-dvh"}>
       <div className={ended ? "h-[52dvh] min-h-80" : "h-full"}>
         <Show title={room.title} headline={room.headline} scene={room.scene} lanterns={replay ? [] : room.lanterns} wishes={wishes}
           t0={replay ?? room.at} now={now} sound={sound} onView={onView}>
@@ -208,7 +208,7 @@ function After({ room, wishes, seen, onReplay }: { room: RoomInfo; wishes: Wish[
         <button className="btn btn-ghost" onClick={() => save("image")} disabled={!!busy}>{busy === "image" ? "กำลังบันทึก…" : "บันทึกรูป"}</button>
         <button className="btn btn-ghost" onClick={() => save("video")} disabled={!!busy}>{busy === "video" ? "กำลังอัด 10 วินาที…" : "บันทึกวิดีโอ"}</button>
       </div>
-      {error && <p role="alert" className="text-sm">{error}</p>}
+      {error && <p role="alert" className="alert-error text-sm">{error}</p>}
       <h2 className="font-display text-xl font-bold">คำอวยพรจากทุกคน ({wishes.length})</h2>
       <ul className="space-y-2">
         {wishes.map((w, i) => (
@@ -225,5 +225,5 @@ function After({ room, wishes, seen, onReplay }: { room: RoomInfo; wishes: Wish[
 }
 
 function Center({ children }: { children: React.ReactNode }) {
-  return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 text-center">{children}</main>;
+  return <main id="main-content" tabIndex={-1} className="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 text-center">{children}</main>;
 }

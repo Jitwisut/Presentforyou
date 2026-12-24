@@ -16,7 +16,7 @@ const pageType = () => {
  * Inside LINE it opens the friend picker right here; elsewhere it opens the share page through liff.line.me
  * (the LINE app on phones, a LINE login on computers). Renders nothing while LIFF is not configured.
  */
-export default function LineCardButton({ link, invite = false }: { link: string; invite?: boolean }) {
+export default function LineCardButton({ link }: { link: string }) {
   const target = useMemo(() => cardTarget(link), [link]);
   const [liff, setLiff] = useState<Liff | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
@@ -24,11 +24,11 @@ export default function LineCardButton({ link, invite = false }: { link: string;
 
   // on the send screen, photograph the sender's own 3D gift for the card picture
   useEffect(() => {
-    if (!LIFF_ID || !target || invite || !("g" in target)) return;
+    if (!LIFF_ID || !target || !("g" in target)) return;
     // photobooth: the card keeps its stock picture, so people's faces never become the link preview
-    if (pageType() === "photobooth") return;
+    if (pageType() === "gift" || pageType() === "photobooth") return;
     void captureCover(target.g, pageType());
-  }, [target, invite]);
+  }, [target]);
 
   useEffect(() => {
     if (!LIFF_ID || !target || !inLineApp()) return;
@@ -40,8 +40,8 @@ export default function LineCardButton({ link, invite = false }: { link: string;
   }, [target]);
 
   if (!LIFF_ID || !target) return null;
-  const label = invite ? "ชวนเพื่อนทาง LINE" : "ส่งการ์ดทาง LINE";
-  const cls = "btn w-full bg-[#06C755] text-ink";
+  const label = "j" in target ? "ชวนเพื่อนทาง LINE" : "ส่งการ์ดทาง LINE";
+  const cls = "btn w-full bg-[var(--brand-line)] text-ink";
 
   if (!liff) {
     return (
@@ -70,7 +70,7 @@ export default function LineCardButton({ link, invite = false }: { link: string;
       <button className={cls} onClick={send} disabled={state === "busy"} aria-busy={state === "busy"}>
         {state === "busy" ? "กำลังเปิดรายชื่อเพื่อน…" : state === "sent" ? "ส่งแล้ว 🎉 ส่งอีก" : label}
       </button>
-      {state === "error" && <p role="alert" className="text-xs text-pink-deep">{error}</p>}
+      {state === "error" && <p role="alert" className="text-xs alert-error">{error}</p>}
     </>
   );
 }

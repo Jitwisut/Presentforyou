@@ -85,7 +85,7 @@ export default function AnimalPicker({ doc, gift, persist, setGift, update }: Pr
               editPartner(false);
               setOffer(null);
             }} />
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert" className="alert-error">{error}</p>}
         </>}
       </section>
     </div></Modal>}

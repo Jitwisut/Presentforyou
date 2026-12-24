@@ -40,7 +40,7 @@ export default function CountdownJoin({ token, group }: { token: string; group: 
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg flex-col gap-5 px-4 py-8 [overflow-wrap:anywhere]">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg flex-col gap-5 px-4 py-8 [overflow-wrap:anywhere]">
       <Link href="/" className="flex items-center gap-2 self-center"><LogoMark size={28} /><span className="font-display font-bold">presentmellow</span></Link>
       <div className="text-center">
         <h1 className="font-display text-2xl font-bold">{host} ชวนมา{room?.title || "นับถอยหลังด้วยกัน"}</h1>
@@ -68,8 +68,8 @@ export default function CountdownJoin({ token, group }: { token: string; group: 
             </label>
             <FireworkPicker shape={shape} color={color} scene={choice(room.scene, countdownScenes.length)} onShape={setShape} onColor={setColor} />
             <button className="btn btn-primary w-full" disabled={!name.trim() || !message.trim() || state === "sending"} onClick={submit}>{state === "sending" ? "กำลังส่ง…" : "ฝากพลุไว้ในห้อง"}</button>
-            {state === "offline" && <p role="alert">ยังยืนยันผลไม่ได้ เข้าห้องรอเพื่อดูว่ามีชื่อคุณแล้วหรือยัง ก่อนส่งซ้ำ</p>}
-            {state === "error" && <p role="alert">ฝากพลุไม่สำเร็จ ห้องอาจเต็ม 40 คนหรือถึงเวลาแล้ว</p>}
+            {state === "offline" && <p role="alert" className="alert-error">ยังยืนยันผลไม่ได้ เข้าห้องรอเพื่อดูว่ามีชื่อคุณแล้วหรือยัง ก่อนส่งซ้ำ</p>}
+            {state === "error" && <p role="alert" className="alert-error">ฝากพลุไม่สำเร็จ ห้องอาจเต็ม 40 คนหรือถึงเวลาแล้ว</p>}
           </section>
           <Link href={`/g/${room.slug}`} className="min-h-11 text-center text-sm underline">เข้าห้องรอโดยไม่เขียน</Link>
         </>

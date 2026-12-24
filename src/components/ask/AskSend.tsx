@@ -103,7 +103,7 @@ export default function AskSend({ simple, preview, setPreview, setDates, doc, gi
         </div>
       </section>}
 
-      {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
+      {error && <p role="alert" className="alert-error text-sm">{error}</p>}
 
 
       {preview && (

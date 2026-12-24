@@ -125,7 +125,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   if (peek === "unavailable") return (
     <Shell>
       <div className="space-y-4 text-center">
-        <p role="alert">โหลดของขวัญไม่สำเร็จ ลองอีกครั้งนะ</p>
+        <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ ลองอีกครั้งนะ</p>
         <button className="btn btn-primary" onClick={() => window.location.reload()}>ลองอีกครั้ง</button>
       </div>
     </Shell>
@@ -186,7 +186,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
       ) : (
         <Shell>
           <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} />
-          {openError && <p role="alert" className="mt-3 text-center">เปิดไม่สำเร็จ ลองแตะเปิดอีกครั้งนะ</p>}
+          {openError && <p role="alert" className="alert-error mt-3 text-center">เปิดไม่สำเร็จ ลองแตะเปิดอีกครั้งนะ</p>}
         </Shell>
       )}
     </>
@@ -239,7 +239,7 @@ function OpenedGift({ gift, slug, stage, setStage }: {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10">
+    <main id="main-content" tabIndex={-1} className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10">
       {children}
       <Link href="/" className="flex items-center gap-1.5 text-xs text-ink-soft">
         <LogoMark size={24} /> presentmellow
@@ -362,7 +362,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
   };
 
   return (
-    <main className="min-h-dvh" style={{ background: p.background }}>
+    <main id="main-content" tabIndex={-1} className="min-h-dvh" style={{ background: p.background }}>
       <section className="relative h-[68dvh] min-h-[380px]">
         <LazyScene handle={scene} bouquet={bouquet} autoRotate bloomIn className="h-full w-full" />
         {p.floating && (
@@ -408,7 +408,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+          {saveError && <p className="alert-error col-span-full w-full text-sm" role="alert">{saveError}</p>}
           <button className="btn btn-ghost" onClick={saveImage} disabled={!!busy}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
           <button className="btn btn-ghost" onClick={saveVideo} disabled={!!busy}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
         </div>

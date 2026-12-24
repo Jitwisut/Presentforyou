@@ -2,7 +2,7 @@ import Link from "@/components/FeedbackLink";
 import { contact } from "@/lib/seo/catalog";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { GuideLinks, Trail } from "@/components/seo/Content";
+import { SiteFooter, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/privacy");
@@ -10,7 +10,7 @@ export default function Sharing() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8">
         <Graph path="/privacy" />
         <Trail path="/privacy" />
         <h1 className="font-display text-3xl font-bold">นโยบายความเป็นส่วนตัว</h1>
@@ -46,8 +46,8 @@ export default function Sharing() {
         <p>เปิดหน้า <Link href="/my" className="underline">ของขวัญของฉัน</Link> บนเบราว์เซอร์เดิมเพื่อตรวจสถานะหรือลบของขวัญ การล้างข้อมูลเบราว์เซอร์อาจทำให้กลับมาจัดการชิ้นเดิมไม่ได้ หากลบของขวัญแล้ว ลิงก์เดิมจะใช้ไม่ได้</p>
         <p className="sticker-sm bg-butter p-4"><strong>รูปและเสียงที่อัปโหลดไปยังพื้นที่สาธารณะ</strong> คนที่มีลิงก์ไฟล์โดยตรงอาจยังเปิดไฟล์ได้แม้ลิงก์ของขวัญหมดอายุแล้ว หลีกเลี่ยงการอัปโหลดเอกสารสำคัญหรือข้อมูลที่ต้องการเก็บเป็นความลับ หากต้องการลบไฟล์ โปรดติดต่อเรา</p>
         <p>หากเปลี่ยนเครื่อง ให้เข้าสู่ระบบด้วยบัญชีเดิม หากเข้าถึงไม่ได้ <Link className="underline" href="/about#contact">ติดต่อฝ่ายช่วยเหลือ</Link> แจ้งประเภทของขวัญและวันที่สร้างเพื่อเริ่มตรวจสอบความเป็นเจ้าของ อย่าส่งรหัสผ่านหรือลิงก์ส่วนตัว</p>
-        <GuideLinks />
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -76,7 +76,7 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
   // With a scene the sky fills the whole first screen and the booth keeps its place between the words and the button.
   const sky = skyCss(doc.scene, PAGE), soft = sceneOf(doc).dark ? "text-white" : "";
   return (
-    <main className="min-h-dvh" style={{ background: sky ? `${sky} 0 0 / 100% max(78dvh, 420px) no-repeat ${PAGE}` : `linear-gradient(${booth.curtain}33, ${PAGE} 60%)` }}>
+    <main id="main-content" tabIndex={-1} className="min-h-dvh" style={{ background: sky ? `${sky} 0 0 / 100% max(78dvh, 420px) no-repeat ${PAGE}` : `linear-gradient(${booth.curtain}33, ${PAGE} 60%)` }}>
       {stage !== "strip" ? (
         <section className="relative h-[78dvh] min-h-[420px]">
           <div className={`absolute inset-x-0 ${sky ? "inset-y-0" : "top-20 bottom-24"}`}>
@@ -124,7 +124,7 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
-            {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+            {saveError && <p className="alert-error col-span-full w-full text-sm" role="alert">{saveError}</p>}
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("png")}>{busy === "png" ? "…" : "บันทึกแถบรูป"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("story")}>{busy === "story" ? "…" : "ลง IG Story"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>

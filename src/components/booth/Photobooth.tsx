@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 import MoveControls from "../MoveControls";
@@ -6,7 +7,6 @@ import MoveControls from "../MoveControls";
 import Link from "@/components/FeedbackLink";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "../Header";
 import BoothPreview, { BoothSketch } from "./BoothPreview";
 import { preload as preloadBooth } from "./LazyBooth";
 import Samples from "./Samples";
@@ -217,10 +217,10 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
     setLayoutCount(0);
     setSlot(0);
   };
-  const changeLayout = (id: StripDoc["layout"]) => {
+  const changeLayout = async (id: StripDoc["layout"]) => {
     if (id === doc.layout) return;
     const count = LAYOUT_BY_ID[id].slots.length;
-    if (filled > count && !confirm(`แบบนี้เก็บได้ ${count} รูป จะนำ ${filled - count} รูปท้ายออกจากแถบ เปลี่ยนแบบไหม?`)) return;
+    if (filled > count && !await confirmAction(`แบบนี้เก็บได้ ${count} รูป จะนำ ${filled - count} รูปท้ายออกจากแถบ เปลี่ยนแบบไหม?`)) return;
     update(d => applyLayout(d, id));
     setSlot(0);
   };
@@ -240,7 +240,6 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   if (step === 0) {
     return (
       <div className="flex min-h-dvh flex-col">
-        <Header compact />
         <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_420px]">
           <section className="relative h-[40dvh] min-h-[240px] lg:sticky lg:top-0 lg:h-[calc(100dvh-48px)] lg:min-h-[580px]" style={{ background: skyCss(doc.scene, PAGE) ?? `radial-gradient(circle at 50% 40%, ${selectedBooth.curtain}55, ${PAGE} 70%)` }}>
             <BoothPreview booth={doc.booth} scene={doc.scene} background={PAGE} />
@@ -288,7 +287,6 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
   /* =========================================================== steps 1–3 */
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header compact />
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle,#ffffff,transparent_70%)] p-4 lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]">
           <div className="flex w-full max-w-md items-center justify-between text-sm">
@@ -297,9 +295,9 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               <button className="chip text-xs" onClick={redo} disabled={!hist.f} aria-label="ทำซ้ำ">ทำซ้ำ</button>
             </div>
             <button
-              className="chip text-xs"
-              onClick={() => {
-                if (confirm("ล้างรูป สติกเกอร์ และข้อความทั้งหมด?")) commit(newStrip(docRef.current.booth));
+              className="chip btn-danger text-xs"
+              onClick={async () => {
+                if (await confirmAction("ล้างรูป สติกเกอร์ และข้อความทั้งหมด?")) commit(newStrip(docRef.current.booth));
               }}
             >
               ล้าง
@@ -699,7 +697,7 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
           <button className="btn btn-ghost px-3" disabled={!hasPhoto || !!busy} onClick={() => exp("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์มือ\u2060ถือ"}</button>
         </div>
       </Field>
-      {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
+      {error && <p role="alert" className="alert-error text-sm">{error}</p>}
     </>
   );
 }

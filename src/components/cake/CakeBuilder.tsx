@@ -1,9 +1,9 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { CakeSceneHandle, Tool } from "./CakeScene";
 import CakeSend from "./CakeSend";
@@ -178,7 +178,6 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header compact />
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative h-[52dvh] min-h-[340px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
           {ready && (
@@ -198,7 +197,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
               <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>เลิกทำ</button>
               <button className="chip bg-white text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
-            <button className="chip btn-danger pointer-events-auto text-xs" onClick={() => confirm("เริ่มเค้กใหม่ทั้งหมด?") && commit(newCake())}>ล้าง</button>
+            <button className="chip btn-danger pointer-events-auto text-xs" onClick={async () => await confirmAction("เริ่มเค้กใหม่ทั้งหมด?") && commit(newCake())}>ล้าง</button>
           </div>
           {step === 0 && (
             <div className="absolute inset-x-3 bottom-3 space-y-2">
@@ -327,7 +326,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
                 <Field label="สีครีม">
                   <Swatches colors={PIPE_COLORS} value={tip.color} onChange={(color) => setTip((x) => ({ ...x, color }))} />
                 </Field>
-                {pipePts > LIMITS.pipingPoints * 0.85 && <p className="text-xs text-pink-deep">ใกล้เต็มแล้ว ({pipePts}/{LIMITS.pipingPoints} จุด)</p>}
+                {pipePts > LIMITS.pipingPoints * 0.85 && <p role="status" className="text-xs text-[var(--warning)]">ใกล้เต็มแล้ว ({pipePts}/{LIMITS.pipingPoints} จุด)</p>}
               </>
             )}
 
@@ -510,7 +509,7 @@ function PhotoStep({ doc, update }: { doc: CakeDoc; update: (fn: (d: CakeDoc) =>
             <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         )}
-        {err && <p className="mt-1 text-xs text-pink-deep">{err}</p>}
+        {err && <p role="alert" className="mt-1 text-xs alert-error">{err}</p>}
       </Field>
       <Field label="แสงและฉาก">
         <SceneField scene={doc.scene} background={doc.background} onPick={(scene) => update((d) => ({ ...d, scene }))} />
@@ -596,7 +595,7 @@ function TitleRow({ t, count, onClear }: { t: string; count: string; onClear?: (
   return (
     <div className="flex items-center justify-between gap-2">
       <h2 className="font-display text-2xl font-bold">{t} <span className="text-sm font-normal text-ink-soft">{count}</span></h2>
-      {onClear && <button className="chip text-xs" onClick={() => confirm("ล้างทั้งหมดในหมวดนี้?") && onClear()}>ล้างหมวดนี้</button>}
+      {onClear && <button className="chip btn-danger text-xs" onClick={async () => await confirmAction("ล้างทั้งหมดในหมวดนี้?") && onClear()}>ล้างหมวดนี้</button>}
     </div>
   );
 }

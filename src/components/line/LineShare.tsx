@@ -80,11 +80,11 @@ export default function LineShare({ target }: { target: CardTarget | null }) {
       )}
 
       {state === "loading" && <p role="status" className="text-ink-soft">กำลังเตรียมการ์ด…</p>}
-      {state === "error" && <p role="alert" className="text-center">{error}</p>}
+      {state === "error" && <p role="alert" className="alert-error text-center">{error}</p>}
       {state === "sent" && <p role="status" className="text-center font-bold">ส่งการ์ดแล้ว 🎉</p>}
 
       {(state === "ready" || state === "busy" || state === "sent") && (
-        <button className="btn w-full bg-[#06C755] text-ink" onClick={send} disabled={state === "busy"} aria-busy={state === "busy"}>
+        <button className="btn w-full bg-[var(--brand-line)] text-ink" onClick={send} disabled={state === "busy"} aria-busy={state === "busy"}>
           {state === "busy" ? "กำลังเปิดรายชื่อเพื่อน…" : state === "sent" ? "ส่งให้คนอื่นอีก" : "เลือกเพื่อนหรือกลุ่มที่จะส่ง"}
         </button>
       )}

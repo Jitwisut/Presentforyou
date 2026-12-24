@@ -1,8 +1,8 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import { useStepHistory } from "@/lib/useStepHistory";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { BookHandle } from "./BookScene";
 import AskLook, { Field, PropPicker, StagePicker } from "./AskLook";
@@ -158,7 +158,6 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header compact />
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative h-[54dvh] min-h-[360px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
           {ready && !(step === 5 && preview) && (
@@ -186,7 +185,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
               <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>เลิกทำ</button>
               <button className="chip bg-white text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
-            <button className="chip pointer-events-auto bg-white text-xs" onClick={() => confirm("เริ่มหนังสือใหม่ทั้งหมด?") && commit(withTemplate(newAsk(), "blank"))}>ล้าง</button>
+            <button className="chip btn-danger pointer-events-auto text-xs" onClick={async () => await confirmAction("เริ่มหนังสือใหม่ทั้งหมด?") && commit(withTemplate(newAsk(), "blank"))}>ล้าง</button>
           </div>
           <div className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-2">
             <button className="chip bg-white text-sm" aria-label="หน้าก่อน" onClick={() => { setPicks({}); setView((v) => Math.max(-1, v - 1)); }} disabled={view < 0}>‹</button>
@@ -311,32 +310,32 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
 
                 <div className="sticker space-y-3 bg-mint p-4">
                   <p className="font-bold">หลังตอบ &quot;ใช่&quot;</p>
-                  <input className="field font-display" maxLength={LIMITS.title} value={doc.done.title} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, done: { ...d.done, title: e.target.value } }))} placeholder="เช่น เย้! เป็นแฟนกันแล้วนะ" />
-                  <textarea className="field min-h-20" maxLength={LIMITS.body} value={doc.done.body} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, done: { ...d.done, body: e.target.value } }))} placeholder="ข้อความต่อจากนั้น" />
+                  <input className="field font-display" maxLength={LIMITS.title} aria-label="หัวข้อหลังตอบใช่" value={doc.done.title} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, done: { ...d.done, title: e.target.value } }))} placeholder="เช่น เย้! เป็นแฟนกันแล้วนะ" />
+                  <textarea className="field min-h-20" maxLength={LIMITS.body} aria-label="ข้อความหลังตอบใช่" value={doc.done.body} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, done: { ...d.done, body: e.target.value } }))} placeholder="ข้อความต่อจากนั้น" />
                   <button className="min-h-11 text-sm underline" onClick={() => setView(qIndex + 1)}>ดูหน้านี้ในหนังสือ</button>
                 </div>
 
                 <div className="sticker space-y-3 bg-butter p-4">
                   <label className="flex cursor-pointer items-start gap-3">
-                    <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.ticket.on} onChange={(e) => { update((d) => ({ ...d, ticket: { ...d.ticket, on: e.target.checked } })); if (e.target.checked) setView(qIndex + 1); }} />
+                    <input type="checkbox" className="shrink-0 mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.ticket.on} onChange={(e) => { update((d) => ({ ...d, ticket: { ...d.ticket, on: e.target.checked } })); if (e.target.checked) setView(qIndex + 1); }} />
                     <span><b>ตั๋วนัดเมื่อตอบใช่</b><span className="block text-sm text-ink-soft">ตั๋วเด้งขึ้นจากหน้าสุดท้าย ผู้รับบันทึกเป็นรูปหรือเพิ่มลงปฏิทินได้</span></span>
                   </label>
                   {doc.ticket.on && (
                     <div className="space-y-2">
-                      <input className="field" maxLength={30} value={doc.ticket.title} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, ticket: { ...d.ticket, title: e.target.value } }))} placeholder="ชื่อตั๋ว เช่น เดทแรก" />
+                      <input className="field" maxLength={30} aria-label="ชื่อตั๋วนัด" value={doc.ticket.title} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, ticket: { ...d.ticket, title: e.target.value } }))} placeholder="ชื่อตั๋ว เช่น เดทแรก" />
                       <div className="grid grid-cols-2 gap-2">
                         <label className="text-xs font-semibold">วันที่<input type="date" className="field mt-1" value={doc.ticket.date} onChange={(e) => update((d) => ({ ...d, ticket: { ...d.ticket, date: e.target.value, at: ticketAt(e.target.value, d.ticket.time) } }))} /></label>
                         <label className="text-xs font-semibold">เวลา (ไม่ใส่ = ทั้งวัน)<input type="time" className="field mt-1" value={doc.ticket.time} onChange={(e) => update((d) => ({ ...d, ticket: { ...d.ticket, time: e.target.value, at: ticketAt(d.ticket.date, e.target.value) } }))} /></label>
                       </div>
-                      <input className="field" maxLength={60} value={doc.ticket.place} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, ticket: { ...d.ticket, place: e.target.value } }))} placeholder="สถานที่" />
-                      <input className="field" maxLength={80} value={doc.ticket.note} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, ticket: { ...d.ticket, note: e.target.value } }))} placeholder="หมายเหตุ เช่น แต่งตัวสบาย ๆ มานะ" />
+                      <input className="field" maxLength={60} aria-label="สถานที่นัด" value={doc.ticket.place} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, ticket: { ...d.ticket, place: e.target.value } }))} placeholder="สถานที่" />
+                      <input className="field" maxLength={80} aria-label="หมายเหตุตั๋วนัด" value={doc.ticket.note} onFocus={checkpoint} onChange={(e) => live((d) => ({ ...d, ticket: { ...d.ticket, note: e.target.value } }))} placeholder="หมายเหตุ เช่น แต่งตัวสบาย ๆ มานะ" />
                     </div>
                   )}
                 </div>
 
                 <div className="sticker bg-lilac p-4">
                   <label className="flex cursor-pointer items-start gap-3">
-                    <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.clip} onChange={(e) => update((d) => ({ ...d, clip: e.target.checked }))} />
+                    <input type="checkbox" className="shrink-0 mt-1 h-5 w-5 accent-[#3B2F4A]" checked={doc.clip} onChange={(e) => update((d) => ({ ...d, clip: e.target.checked }))} />
                     <span>
                       <b>ขอดูหน้าเขาตอนตอบ</b>
                       <span className="block text-sm text-ink-soft">ก่อนถึงคำถาม ผู้รับจะถูกถามว่าอยากให้กล้องหน้าอัดคลิปสั้น ๆ ตอนตอบไหม เขาดูคลิปก่อนแล้วเลือกเองว่าจะส่งหรือไม่ · คุณดูได้คนเดียวที่ &quot;ของขวัญของฉัน&quot; และคลิปจะหมดอายุพร้อมลิงก์</span>
@@ -393,7 +392,7 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
         <div className="flex gap-1">
           <button className="chip bg-white text-xs" disabled={index === 0} onClick={() => move(-1)}>← ย้าย</button>
           <button className="chip bg-white text-xs" disabled={index === count - 1} onClick={() => move(1)}>ย้าย →</button>
-          <button className="chip bg-white text-xs" disabled={count <= 1} onClick={() => confirm("ลบหน้านี้?") && remove()}>ลบ</button>
+          <button className="chip btn-danger text-xs" disabled={count <= 1} onClick={async () => await confirmAction("ลบหน้านี้?") && remove()}>ลบ</button>
         </div>
       </div>
       <Field label="หน้านี้เป็นแบบ">
@@ -423,7 +422,7 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
           {quiz.choices.map((c, k) => (
             <div key={k} className="flex items-center gap-2">
               <input type="radio" name={`ans-${page.id}`} className="h-6 w-6 shrink-0 accent-[#3B2F4A]" checked={quiz.answer === k} onChange={() => set({ quiz: { ...quiz, answer: k } })} aria-label={`ข้อ ${k + 1} ถูก`} />
-              <input className="field" maxLength={LIMITS.choice} value={c} onFocus={onFocusText} onChange={(e) => set({ quiz: { ...quiz, choices: quiz.choices.map((x, j) => (j === k ? e.target.value : x)) } }, true)} placeholder={`ตัวเลือกที่ ${k + 1}`} />
+              <input className="field" maxLength={LIMITS.choice} aria-label={`ตัวเลือกที่ ${k + 1}`} value={c} onFocus={onFocusText} onChange={(e) => set({ quiz: { ...quiz, choices: quiz.choices.map((x, j) => (j === k ? e.target.value : x)) } }, true)} placeholder={`ตัวเลือกที่ ${k + 1}`} />
               {quiz.choices.length > 2 && (
                 <button className="min-h-11 text-sm underline" onClick={() => set({ quiz: { ...quiz, choices: quiz.choices.filter((_, j) => j !== k), answer: quiz.answer === k ? 0 : quiz.answer > k ? quiz.answer - 1 : quiz.answer } })}>ลบ</button>
               )}
@@ -462,7 +461,7 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
               </label>
             )}
           </div>
-          {err && <p className="mt-1 text-sm text-pink-deep">{err}</p>}
+          {err && <p role="alert" className="mt-1 text-sm alert-error">{err}</p>}
         </Field>
       )}
 

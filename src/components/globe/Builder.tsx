@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import PaidOnlyNotice from "@/components/PaidOnlyNotice";
 import { Tray, Choices, Parts, Swatches, stripes, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
-import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
@@ -90,9 +89,7 @@ export default function Builder({ editId }: { editId: string | null }) {
   const valid = !!doc.message.trim() && !loading;
   return (
     <>
-      <Header compact container="max-w-5xl px-4" />
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
-        <h2 className="text-center font-display text-3xl font-bold">ลูกแก้วหิมะ 3D</h2>
         <p className="mb-5 mt-2 text-center text-sm">
           {paid ? `${unlockedWord(paidPackage(gift))} · ${paidPackage(gift)!.name} · ผู้รับเปิดได้ ${paidPackage(gift)!.duration}` : `แต่งและดูตัวอย่างฟรี · ผู้รับเปิดฟรี`}
         </p>
@@ -161,7 +158,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                       กรอบรูปจะแสดงส่วนกลางภาพแบบจัตุรัส เมื่อเริ่มชำระเงินหรือบันทึก
                       รูปจะอัปโหลดไปยังพื้นที่สาธารณะ ผู้ที่มี URL รูปเปิดดูได้
                     </p>
-                    {warning && <p role="alert">{warning}</p>}
+                    {warning && <p role="alert" className="alert-error">{warning}</p>}
                   </div>
                   <div className="flex gap-3">
                     {(["to", "from"] as const).map((k) => (
@@ -212,7 +209,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ของขวัญ"}
               </button>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert" className="alert-error">{error}</p>}
             {sent && gift && (
               <>
                 {JSON.stringify(normalizeGlobe(gift.payload)) === JSON.stringify(doc) ? (

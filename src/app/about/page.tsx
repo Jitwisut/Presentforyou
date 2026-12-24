@@ -2,7 +2,7 @@ import { contact, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, GuideLinks, Plans, Trail } from "@/components/seo/Content";
+import { Faq, SiteFooter, Plans, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/about");
@@ -18,7 +18,7 @@ export default function About() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
         <Graph path="/about" faq={ABOUT_FAQ} />
         <Trail path="/about" />
         <h1 className="font-display text-3xl font-bold">รู้จัก presentmellow เว็บทำของขวัญออนไลน์ 3D</h1>
@@ -64,7 +64,7 @@ export default function About() {
             {contact.profiles.map(url => (
               <p key={url}>
                 Instagram ทางการ:{" "}
-                <a className="underline font-semibold" href={url} target="_blank" rel="noopener noreferrer">
+                <a className="underline font-semibold [overflow-wrap:anywhere]" href={url} target="_blank" rel="noopener noreferrer">
                   @presentmellow ({url})
                 </a>
               </p>
@@ -73,8 +73,8 @@ export default function About() {
         )}
 
         <Faq items={ABOUT_FAQ} />
-        <GuideLinks />
       </main>
+      <SiteFooter />
     </>
   );
 }

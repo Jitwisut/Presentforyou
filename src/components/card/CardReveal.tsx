@@ -63,13 +63,15 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
   // On the real gift page GiftView owns the audio element; the builder preview plays its own.
   const song = close ? cardSong(doc.song) : null;
   const page = doc.background ?? PAGE, dressed = !!(doc.background || doc.scene), dark = sceneOf(doc).dark;
+  const Container = close ? "section" : "main";
+  const Title = close ? "h2" : "h1";
   return (
     <div style={dressed ? { backgroundColor: page, backgroundImage: skyCss(doc.scene, page), backgroundSize: "100% 100dvh", backgroundRepeat: "no-repeat" } : undefined}>
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-20 text-center">
+    <Container id={close ? undefined : "main-content"} tabIndex={close ? undefined : -1} className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-4 px-4 pt-5 pb-20 text-center">
       {close && <button className="chip self-center" onClick={close}>กลับไปแต่งต่อ</button>}
-      <h1 className={`font-display break-words text-2xl font-bold ${dark ? "text-white [text-shadow:0_1px_6px_rgba(20,16,46,.6)]" : ""}`}>
+      <Title className={`font-display break-words text-2xl font-bold ${dark ? "text-white [text-shadow:0_1px_6px_rgba(20,16,46,.6)]" : ""}`}>
         {occasion?.emoji} {doc.to ? `ถึง ${doc.to}` : "มีการ์ดมาถึงคุณ"}
-      </h1>
+      </Title>
       <div className="relative">
         <CardScene doc={doc} open={open} onToggle={() => setOpen((o) => !o)} className="h-[62dvh] min-h-[380px] w-full" />
         <Watermark className="bottom-0 right-0 w-24" />
@@ -99,7 +101,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
           })}
         </section>
       )}
-      {saveError && <p className="w-full text-sm" role="alert">{saveError}</p>}
+      {saveError && <p className="alert-error col-span-full w-full text-sm" role="alert">{saveError}</p>}
       <button
         className="btn btn-ghost mx-auto"
         disabled={saving}
@@ -120,7 +122,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
       {slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
       {slug && <Link href="/card" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
-    </main>
+    </Container>
     </div>
   );
 }

@@ -83,16 +83,18 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
     setSelection(null);
   };
 
+  const Container = close ? "section" : "main";
+  const Title = close ? "h2" : "h1";
   return (
-    <main className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
+    <Container id={close ? undefined : "main-content"} tabIndex={close ? undefined : -1} className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
       {close && (
         <button className="chip" onClick={close}>
           กลับไปแต่งต่อ
         </button>
       )}
-      <h1 className="font-display break-words text-2xl font-bold">
+      <Title className="font-display break-words text-2xl font-bold">
         {doc.to ? `ขวดโหลถึง ${doc.to}` : "ขวดโหลเปิดเมื่อ…"}
-      </h1>
+      </Title>
       {doc.intro && <p className="mx-auto max-w-sm whitespace-pre-wrap break-words text-sm">{doc.intro}</p>}
       <div className="relative mx-auto mb-6 max-w-[min(100%,44svh)]">
         <Jar positions={positions} stars={stars} doc={doc} selected={waiting ? null : selected ?? null} onPick={choose} />
@@ -153,7 +155,7 @@ export default function Reveal({ doc: first, slug, close, serverNow }: { doc: Ja
         />
       )}
       {slug && read.size > 0 && <Link href="/jar" className="btn btn-primary w-full">ทำขวดโหลให้คนอื่นบ้าง</Link>}
-    </main>
+    </Container>
   );
 }
 

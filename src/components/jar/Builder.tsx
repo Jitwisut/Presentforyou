@@ -1,6 +1,6 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { VoiceRecorder } from "../MediaFields";
 import PlanSection, { usePackage } from "../PlanSection";
@@ -117,9 +117,7 @@ export default function Builder({ editId }: { editId: string | null }) {
 
   return (
     <>
-      <Header compact container="max-w-5xl px-4" />
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
-        <h2 className="text-center font-display text-3xl font-bold">ขวดโหล &ldquo;เปิดเมื่อ…&rdquo;</h2>
         <p className="mb-5 mt-2 text-center text-sm">
           {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : "แต่งฟรี · ส่งฟรีแบบ Starter (ลิงก์เปิดได้ 1 ชั่วโมง) หรืออัปเกรดให้ลิงก์อยู่นานขึ้น"}
         </p>
@@ -191,8 +189,8 @@ export default function Builder({ editId }: { editId: string | null }) {
                           limited={when === "now"}
                           onChange={(p) => patch(l.id, p)}
                           onPhoto={(f) => void photo(l.id, f)}
-                          onRemove={() => {
-                            if (!confirm("ลบจดหมายใบนี้พร้อมข้อความ รูป และเสียง?")) return;
+                          onRemove={async () => {
+                            if (!await confirmAction("ลบจดหมายใบนี้พร้อมข้อความ รูป และเสียง?")) return;
                             setRemoved({ letter: l, index: i });
                             setDoc((d) => ({ ...d, letters: d.letters.filter((x) => x.id !== l.id) }));
                             setOpenId(null);
@@ -202,7 +200,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                     </div>
                   );
                 })}
-                {warning && <p role="alert" className="text-sm">{warning}</p>}
+                {warning && <p role="alert" className="alert-error text-sm">{warning}</p>}
                 {letters.length < JAR_MAX && (
                   <button
                     type="button"
@@ -234,7 +232,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ของขวัญ"}
               </button>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert" className="alert-error">{error}</p>}
             {sent && gift && (
               <>
                 {JSON.stringify(normalizeJar(gift.payload)) === JSON.stringify(doc) ? (

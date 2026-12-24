@@ -5,7 +5,7 @@ import Link from "@/components/FeedbackLink";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, GuideLinks, Trail } from "@/components/seo/Content";
+import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
 import { catalog, occasions } from "@/lib/seo/catalog";
 import { ideas } from "@/lib/seo/ideas";
 import { metadataFor } from "@/lib/seo/site";
@@ -29,7 +29,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-4xl px-4 py-7">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 py-7">
         <Graph
           path={path}
           faq={idea.faq}
@@ -81,7 +81,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-2xl font-bold">ตัวอย่างข้อความที่ฝากไปกับของขวัญ</h2>
               <Link href={`/wishes/${idea.relatedWish}`} className="text-sm font-semibold underline">
-                ดู{catalog[`/wishes/${idea.relatedWish}`].name}เพิ่มอีก 12 แบบ →
+                ดู{catalog[`/wishes/${idea.relatedWish}`].name}เพิ่มอีก 12 แบบ →
               </Link>
             </div>
             <div className="grid gap-4">
@@ -108,9 +108,9 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
           </section>
         </article>
         <div className="mt-8">
-          <GuideLinks />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

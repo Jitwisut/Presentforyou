@@ -38,10 +38,10 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
   }
   const order = PACKAGE_IDS;
   return (
-    <section className="space-y-2">
+    <section className="@container space-y-2">
       <h3 className="font-bold">เลือกแพ็กเกจ</h3>
       <p className="text-xs text-ink-soft">{mode === "free" ? "ช่วงนี้ส่งฟรีทุกแพ็ก ไม่ต้องโอน" : "เลือกแพ็กสำหรับของขวัญชิ้นนี้"} · ผู้รับเปิดดูฟรี · เริ่มนับเวลาเมื่อถึงเวลาเปิด</p>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 @[460px]:grid-cols-3">
         {order.map((id) => {
           const item = PACKAGES[id];
           const locked = id === "starter" && plan.minimum !== "starter";

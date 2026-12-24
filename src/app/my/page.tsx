@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 
 import Link from "@/components/FeedbackLink";
 import { useCallback, useEffect, useState } from "react";
@@ -92,7 +93,7 @@ export default function MyGifts() {
   };
 
   const remove = async (id: string) => {
-    if (!confirm("ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้")) return;
+    if (!await confirmAction("ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้")) return;
     setRemoving(id);
     setRemoveFailed(null);
     try {
@@ -109,7 +110,7 @@ export default function MyGifts() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-3xl px-4 pb-20">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 pb-20 pt-6 sm:pt-8">
         <h1 className="font-display text-3xl font-bold">ของขวัญของฉัน</h1>
         <p className="mb-3 text-sm text-ink-soft">
           ดูว่าใครเปิดแล้ว ใครตอบกลับมา ·{" "}
@@ -118,11 +119,11 @@ export default function MyGifts() {
         {account?.guest && (
           <div className="sticker mb-6 flex flex-wrap items-center justify-between gap-3 bg-butter p-4 text-sm">
             <p className="min-w-0 flex-1">เข้าสู่ระบบเพื่อเก็บของขวัญไว้ดูข้ามเครื่อง และไม่หายถ้าล้างเบราว์เซอร์</p>
-            <Link href="/login?next=/my" className="btn btn-primary !px-4 !py-2">เข้าสู่ระบบ / สมัคร</Link>
+            <Link href="/login?next=/my" className="btn btn-primary px-4 py-2">เข้าสู่ระบบ / สมัคร</Link>
           </div>
         )}
 
-        {loadFailed && <p role="alert">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
+        {loadFailed && <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
         {rows?.length === 0 && (
           <div className="sticker bg-white p-8 text-center">
@@ -173,7 +174,7 @@ export default function MyGifts() {
                   if (event.currentTarget.open) void markRead(g);
                 }}>
                 <summary className="cursor-pointer font-bold">อ่านคำตอบและข้อความ ({g.replies.length + Number(!!ans)})</summary>
-                {seenError === g.id && <p role="alert">บันทึกสถานะอ่านไม่ได้ <button className="chip" onClick={() => void markRead(g)}>ลองอีกครั้ง</button></p>}
+                {seenError === g.id && <p role="alert" className="alert-error">บันทึกสถานะอ่านไม่ได้ <button className="chip" onClick={() => void markRead(g)}>ลองอีกครั้ง</button></p>}
                 {g.type === "ask" && g.status === "sent" && (
                   <AskResult giftId={g.id} plan={g.ask_plan} payload={g.payload} answer={ans} expiresAt={g.expires_at}
                     onClipGone={() => setRows((rs) => rs?.map((x) => (x.id === g.id && ans ? { ...x, answers: { ...ans, clip_path: null } } : x)) ?? null)} />
@@ -218,7 +219,7 @@ export default function MyGifts() {
                   <button className="chip btn-danger text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
                     {removing === g.id ? "กำลังลบ…" : "ลบของขวัญ"}
                   </button>
-                  {removeFailed === g.id && <p role="alert" className="w-full text-sm text-[#a12540]">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
+                  {removeFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>
               </li>
             );

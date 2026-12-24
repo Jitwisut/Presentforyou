@@ -1,9 +1,9 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import { colorName } from "@/lib/colorName";
 import { useStepHistory } from "@/lib/useStepHistory";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "../Header";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { DollSceneHandle } from "./DollScene";
 import { Scene as DollScene } from "./LazyScene";
@@ -149,19 +149,18 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header compact />
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
-        <section className="relative h-[52dvh] min-h-[340px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
-          {ready && !(preview && step === 2) && <DollScene handle={scene} doc={doc} className="h-full w-full" autoRotate={step === 2} />}
+        <section className="relative flex h-[52dvh] min-h-[340px] flex-col lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
+          {ready && !(preview && step === 2) && <DollScene handle={scene} doc={doc} className="min-h-0 w-full flex-1" autoRotate={step === 2} />}
           <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <div className="pointer-events-auto flex gap-1">
               <button className="chip bg-white text-xs" onClick={undo} disabled={!hist.p}>เลิกทำ</button>
               <button className="chip bg-white text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
-            <button className="chip pointer-events-auto bg-white text-xs" onClick={() => confirm("เริ่มตุ๊กตาใหม่ทั้งหมด?") && commit(keepWords(newDoll()))}>ล้าง</button>
+            <button className="chip btn-danger pointer-events-auto text-xs" onClick={async () => await confirmAction("เริ่มตุ๊กตาใหม่ทั้งหมด?") && commit(keepWords(newDoll()))}>ล้าง</button>
           </div>
           {step === 0 && (
-            <div className="absolute inset-x-3 bottom-3 space-y-2">
+            <div className="shrink-0 space-y-2 px-3 pb-2">
               <p className="sticker-sm pointer-events-none mx-auto w-fit max-w-full bg-white/90 px-3 py-1 text-center text-xs">{HINT[tab]}</p>
               {tab === "body" && (
                 <div className="flex gap-1.5 overflow-x-auto pb-1">

@@ -41,7 +41,8 @@ const NO_WISHES = buildShow([]).bursts.filter((b) => b.at < OPENING);
  * Countdown → opening → every wish as its own firework → finale, on the clock everybody shares.
  * `t0` and `now()` are both server-clock milliseconds. `wishes` is null until the server hands them over.
  */
-export default function Show({ title, headline, scene, lanterns, wishes, t0, now, sound, onView, children }: {
+export default function Show({ preview, title, headline, scene, lanterns, wishes, t0, now, sound, onView, children }: {
+  preview?: boolean;
   title: string;
   headline: string;
   scene: number;
@@ -78,11 +79,12 @@ export default function Show({ title, headline, scene, lanterns, wishes, t0, now
   const wish = view.k === "wish" ? wishes?.[view.i] : null;
   const two = (n: number) => String(n).padStart(2, "0");
 
+  const Heading = preview ? "h2" : "h1";
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0e1433] text-white">
       <Stage scene={scene} bursts={ended ? AMBIENT : (show?.bursts ?? NO_WISHES)} lanterns={lanterns} clock={clock} sound={ended ? null : sound} />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[72%] flex-col items-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-center [text-shadow:0_2px_10px_#0e1433]">
-        {(view.k === "wait" || view.k === "ten") && <h1 className="font-display text-2xl font-bold sm:text-3xl">{title}</h1>}
+        {(view.k === "wait" || view.k === "ten") && <Heading className="font-display text-2xl font-bold sm:text-3xl">{title}</Heading>}
         {view.k === "wait" && (
           <div role="timer" className="font-display mt-6 flex items-end gap-3 font-bold tabular-nums sm:gap-5">
             {([["วัน", view.d], ["ชม.", view.h], ["นาที", view.m], ["วินาที", view.s]] as const).filter(([unit, n]) => unit !== "วัน" || n > 0).map(([unit, n]) => (

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, GuideLinks, Trail } from "@/components/seo/Content";
+import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
 import { catalog, wishCategories, type Path } from "@/lib/seo/catalog";
 import { wishes } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
@@ -21,7 +21,7 @@ export default function WishesIndex() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
         <Graph
           path="/wishes"
           faq={WISHES_FAQ}
@@ -65,8 +65,8 @@ export default function WishesIndex() {
         </ul>
 
         <Faq items={WISHES_FAQ} />
-        <GuideLinks />
       </main>
+      <SiteFooter />
     </>
   );
 }

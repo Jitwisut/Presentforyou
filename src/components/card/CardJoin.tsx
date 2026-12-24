@@ -33,7 +33,7 @@ export default function CardJoin({ token, group }: { token: string; group: Group
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center">
         <LogoMark size={28} /><span className="font-display font-bold">presentmellow</span>
       </Link>
@@ -74,8 +74,8 @@ export default function CardJoin({ token, group }: { token: string; group: Group
             ))}
           </div>
           <button className="btn btn-primary w-full" disabled={!ok || state === "sending"} onClick={submit}>{state === "sending" ? "กำลังส่ง…" : "เซ็นการ์ด"}</button>
-          {state === "offline" && <p role="alert">ยังยืนยันผลไม่ได้ ตรวจการเชื่อมต่อและรายการที่ส่งก่อนลองใหม่</p>}
-          {state === "error" && <p role="alert">เซ็นไม่สำเร็จ ลิงก์อาจปิดไปแล้ว ลองใหม่อีกครั้งนะ</p>}
+          {state === "offline" && <p role="alert" className="alert-error">ยังยืนยันผลไม่ได้ ตรวจการเชื่อมต่อและรายการที่ส่งก่อนลองใหม่</p>}
+          {state === "error" && <p role="alert" className="alert-error">เซ็นไม่สำเร็จ ลิงก์อาจปิดไปแล้ว ลองใหม่อีกครั้งนะ</p>}
         </section>
       )}
     </main>

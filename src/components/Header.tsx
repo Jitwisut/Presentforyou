@@ -185,7 +185,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 ${
+      className={`sticky top-0 z-[var(--z-header)] w-full border-b backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 ${
         scrolled || menu ? "border-ink/15 bg-paper/90 shadow-[0_6px_18px_-10px_rgba(59,47,74,0.35)]" : "border-ink/10 bg-paper/95"
       }`}
     >
@@ -268,7 +268,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
             <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">เลือกของขวัญ</p>
             <div className="grid grid-cols-2 gap-2">
               {PRODUCTS.map((p) => (
-                <Link key={p.href} href={p.href} onClick={close} className="sticker-sm bg-white px-3 py-2.5 text-sm font-semibold">
+                <Link key={p.href} href={p.href} onClick={close} className="rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm font-semibold">
                   {p.label}
                 </Link>
               ))}

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import Modal from "@/components/Modal";
 
 import { PreviewMusic } from "../MediaFields";
@@ -69,7 +70,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
       {!sent && (
         <div className="sticker bg-mint p-4">
           <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={!!gift?.group_mode} disabled={!!busy}
+            <input type="checkbox" className="shrink-0 mt-1 h-5 w-5 accent-[#3B2F4A]" checked={!!gift?.group_mode} disabled={!!busy}
               onChange={(e) => run("group", async () => void (await persist(e.target.checked)))} />
             <span>
               <b>ชวนเพื่อนมาปักเทียน</b>
@@ -119,7 +120,7 @@ export default function CakeSend({ doc, gift, setGift, persist, reset, scene }: 
 
       <Showcase doc={doc} gift={gift} persist={persist} />
 
-      {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
+      {error && <p role="alert" className="alert-error text-sm">{error}</p>}
 
       {preview && (
         <Modal title="ตัวอย่างเค้ก" close={() => setPreview(false)}><div className="fixed inset-0 z-50 overflow-y-auto bg-paper">
@@ -179,7 +180,7 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
     }
   };
   const remove = async () => {
-    if (!gift?.id || !confirm("เอาเค้กออกจากตู้โชว์?")) return;
+    if (!gift?.id || !await confirmAction("เอาเค้กออกจากตู้โชว์?")) return;
     setBusy("remove");
     setErr(null);
     try {
@@ -210,11 +211,11 @@ function Showcase({ doc, gift, persist }: { doc: CakeDoc; gift: GiftRow<CakeDoc>
         </>
       ) : (
         <div className="flex gap-2">
-          <input className="field" maxLength={40} placeholder="ตั้งชื่อเค้ก เช่น เค้กสตรอว์เบอร์รีฟ้า" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="field" maxLength={40} aria-label="ชื่อเค้กสำหรับตู้โชว์" placeholder="ตั้งชื่อเค้ก เช่น เค้กสตรอว์เบอร์รีฟ้า" value={title} onChange={(e) => setTitle(e.target.value)} />
           <button className="btn btn-primary shrink-0" aria-busy={busy === "publish"} disabled={!!busy || !title.trim()} onClick={publish}>{busy === "publish" ? "กำลังบันทึก…" : "โชว์"}</button>
         </div>
       )}
-      {err && <p className="text-xs text-ink">{err}</p>}
+      {err && <p role="alert" className="alert-error text-sm">{err}</p>}
       {shoot && (
         <div aria-hidden className="pointer-events-none fixed -left-[2000px] top-0 h-[480px] w-[480px]">
           <CakeScene handle={shot} doc={showcaseDesign(doc)} className="h-full w-full" />

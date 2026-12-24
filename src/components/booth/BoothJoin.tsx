@@ -81,7 +81,7 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
 
   const s = 150 / Math.max(L.W, L.H);
   return (
-    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full min-w-0 max-w-lg [overflow-wrap:anywhere] flex-col gap-5 px-4 py-8">
       <Link href="/" className="flex items-center gap-2 self-center"><LogoMark size={28} /><span className="font-display font-bold">presentmellow</span></Link>
       <div className="text-center">
         <p className="text-sm text-ink-soft">{booth.th}</p>
@@ -175,7 +175,7 @@ export default function BoothJoin({ token, initial }: { token: string; initial: 
           )}
           {(slot === null || !name.trim()) && <p className="text-center text-xs text-ink-soft">ใส่ชื่อและเลือกช่องก่อนนะ</p>}
 
-          {err && <p role="alert" className="text-sm text-ink">{err}</p>}
+          {err && <p role="alert" className="alert-error text-sm">{err}</p>}
         </div>
       )}
       {state === "sending" && <p role="status" className="text-center text-sm">กำลังส่งรูป…</p>}
