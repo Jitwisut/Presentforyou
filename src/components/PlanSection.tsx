@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import GiftCheckout from "./GiftCheckout";
 import type { GiftRow } from "@/lib/gifts";
 import { PACKAGES, PACKAGE_IDS, paidPackage, unlockedWord, type PackageId } from "@/lib/packages";
 import PackagePrice from "./PackagePrice";
 import { usePricing } from "@/lib/siteFlags";
+import { showMark } from "@/lib/watermark";
 
 /**
  * Package choice for a send step. `minimum` = the lowest package that can be sent (the snow globe needs Lover).
@@ -15,6 +16,12 @@ export function usePackage<P>(gift: GiftRow<P> | null, minimum: PackageId = "sta
   const [picked, setPicked] = useState<PackageId>(minimum === "starter" ? "starter" : minimum);
   const paid = paidPackage(gift);
   const sent = gift?.status === "sent";
+  // The sender's own previews and saved files follow the package on this gift, like the recipient's.
+  const unlocked = !!paid;
+  useEffect(() => {
+    showMark(!unlocked);
+    return () => showMark(true);
+  }, [unlocked]);
   const selected = picked === "starter" && minimum !== "starter" ? minimum : picked;
   const needsPayment = !sent && !paid && selected !== "starter";
   const blocked = !sent && !paid && selected === "starter" && minimum !== "starter";
@@ -40,7 +47,7 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
   return (
     <section className="@container space-y-2">
       <h3 className="font-bold">เลือกแพ็กเกจ</h3>
-      <p className="text-xs text-ink-soft">{mode === "free" ? "ช่วงนี้ส่งฟรีทุกแพ็ก ไม่ต้องโอน" : "เลือกแพ็กสำหรับของขวัญชิ้นนี้"} · ผู้รับเปิดดูฟรี · เริ่มนับเวลาเมื่อถึงเวลาเปิด</p>
+      <p className="text-xs text-ink-soft">{mode === "free" ? "ช่วงนี้ส่งฟรีทุกแพ็ก ไม่ต้องโอน" : "จ่ายหนึ่งครั้ง ส่งได้หนึ่งชิ้น ราคานี้ใช้กับของขวัญชิ้นนี้เท่านั้น"} · ผู้รับเปิดดูฟรี · เริ่มนับเวลาเมื่อถึงเวลาเปิด</p>
       <div className="grid gap-2 @[460px]:grid-cols-3">
         {order.map((id) => {
           const item = PACKAGES[id];

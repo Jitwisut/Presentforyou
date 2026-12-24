@@ -123,7 +123,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => setOrder(null)}>ปิด</button>
             </div>
             <p className="font-display text-3xl font-bold">{order.amount.toFixed(2)} บาท</p>
-            <p className="text-sm">ลิงก์ใช้ได้ {product.duration} นับจากเวลาเปิดของขวัญ</p>
+            <p className="text-sm">สำหรับของขวัญชิ้นนี้ 1 ชิ้น · ลิงก์ใช้ได้ {product.duration} นับจากเวลาเปิดของขวัญ</p>
             <p className="text-sm font-bold">หากโอนแล้ว อย่าโอนซ้ำ เลือกสลิปอีกครั้งหรือตรวจสถานะด้านล่าง</p>
             {enabled ? <>
             <p className="text-sm">ตรวจชื่อผู้รับก่อนโอน<br /><b>{order.name}</b></p>

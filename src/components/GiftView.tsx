@@ -24,6 +24,7 @@ import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
 import ReplyPanel, { useFloaters } from "./ReplyPanel";
 import Watermark from "./Watermark";
+import { showMark } from "@/lib/watermark";
 import { musicTrack } from "@/lib/music";
 import { supabase } from "@/lib/supabase";
 import { contributionStems, type Contribution } from "@/lib/gifts";
@@ -56,6 +57,8 @@ function giftSong(g: Opened | null) {
 
 export interface Opened<P = unknown> {
   ask_plan?: import("@/lib/askPlans").AskPlan;
+  /** the sender unlocked a package: no brand mark on the gift */
+  paid?: boolean;
   type: string;
   payload: P;
   sender_name: string | null;
@@ -122,6 +125,8 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     }
   }, [type]);
 
+  useEffect(() => () => showMark(true), []);
+
   if (peek === "unavailable") return (
     <Shell>
       <div className="space-y-4 text-center">
@@ -165,6 +170,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         audio.loop = true;
         void audio.play().catch(() => {}); // Native controls remain available.
       }
+      showMark(!g.paid);
       setGift(g);
       const card = (g.payload as { card?: { text?: string } })?.card;
       // the photobooth shows its letter on the back of the strip instead

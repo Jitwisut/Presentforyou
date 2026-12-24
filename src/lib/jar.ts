@@ -168,7 +168,7 @@ export const isLocked = (l: Letter, now: number) => !!l.unlockAt && new Date(l.u
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 /** How long a link lives after it unlocks, per package / paid tier. Mirrors tier_duration() in the database. */
-export const PACKAGE_MS = { starter: HOUR, lover: 15 * DAY, forever: 30 * DAY } as const;
+export const PACKAGE_MS = { starter: HOUR, lover: 15 * DAY, forever: 365 * DAY } as const;
 export const TIER_MS: Record<string, number> = { free: HOUR, days_7: 7 * DAY, days_15: 15 * DAY, month: 30 * DAY, year: 365 * DAY };
 
 /** "2 วัน 3 ชม." / "4 ชม. 10 นาที" / "35 นาที" / "20 วินาที" */
