@@ -48,6 +48,7 @@ export default async function AdminDashboard() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-5">
         <Panel title="รายได้รายวัน" sub={`30 วันล่าสุด รวม ${baht(total30)}`} className="lg:col-span-3">
+          {total30 === 0 ? <p className="py-4 text-center text-ink-soft">ยังไม่มีรายได้ใน 30 วันที่ผ่านมา</p> : <>
           <div role="img" aria-label={`กราฟแท่งรายได้ 30 วัน รวม ${baht(total30)}`} className="flex h-44 items-end gap-[3px]">
             {d.revenue30.map((v, i) => (
               <div key={i} title={`${30 - i - 1 === 0 ? "วันนี้" : `${30 - i - 1} วันที่แล้ว`}: ${baht(v)}`}
@@ -56,6 +57,7 @@ export default async function AdminDashboard() {
             ))}
           </div>
           <div className="mt-1 flex justify-between text-xs text-ink-soft"><span>29 วันที่แล้ว</span><span>วันนี้</span></div>
+          </>}
           <details><summary className="cursor-pointer py-3">ดูยอดรายวันตามเวลาไทย</summary>
             <table className="w-full"><thead><tr><th scope="col">วันที่</th><th scope="col">รายได้</th></tr></thead>
               <tbody>{d.revenue30.map((v, i) => <tr key={i}><th scope="row">{new Date(d.asOf - (29 - i) * 86400000).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok" })}</th><td className="text-center">{baht(v)}</td></tr>)}</tbody>

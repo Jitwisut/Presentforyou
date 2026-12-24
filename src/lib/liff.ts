@@ -22,7 +22,13 @@ const liffRedirect = () => {
 };
 
 /** Load LIFF on this page? Only in LINE or on LIFF's own pages, so other visitors never download the SDK. */
-export const wantsLiff = () => !!LIFF_ID && typeof window !== "undefined" && (inLineApp() || liffRedirect() || location.pathname === SHARE_PATH);
+function validShare() {
+  const query = new URLSearchParams(location.search);
+  const values = [...query.getAll("g"), ...query.getAll("j")];
+  return values.length === 1 && /^[\w-]{4,80}$/.test(values[0]);
+}
+
+export const wantsLiff = () => !!LIFF_ID && typeof window !== "undefined" && (location.pathname === SHARE_PATH ? validShare() : inLineApp() || liffRedirect());
 
 let ready: Promise<Liff | null> | null = null;
 
@@ -34,7 +40,7 @@ export function getLiff(): Promise<Liff | null> {
     await liff.init({ liffId: LIFF_ID });
     // only the share page asks people outside LINE to log in (everywhere else a browser visitor stays a guest);
     // redirect back to this exact URL so the ?g= / ?j= survives the trip through LINE's login
-    if (location.pathname === SHARE_PATH && !liff.isInClient() && !liff.isLoggedIn()) {
+    if (location.pathname === SHARE_PATH && validShare() && !liff.isInClient() && !liff.isLoggedIn()) {
       liff.login({ redirectUri: location.href });
       return new Promise<never>(() => {}); // the page is leaving
     }

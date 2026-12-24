@@ -66,7 +66,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
       {!sent && (
         <div className="sticker bg-mint p-4">
           <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#3B2F4A]" checked={!!gift?.group_mode} disabled={!!busy}
+            <input type="checkbox" className="shrink-0 mt-1 h-5 w-5 accent-[#3B2F4A]" checked={!!gift?.group_mode} disabled={!!busy}
               onChange={(e) => run("group", async () => void (await persist(e.target.checked)))} />
             <span>
               <b>ชวนเพื่อนมาถักตุ๊กตาจิ๋ว</b>
@@ -114,7 +114,7 @@ export default function DollSend({ preview, setPreview, doc, gift, setGift, pers
         </div>
       </section>
 
-      {error && <p className="sticker-sm bg-pink p-3 text-sm">{error}</p>}
+      {error && <p role="alert" className="alert-error text-sm">{error}</p>}
 
       {preview && (
         <Modal title="ตัวอย่างตุ๊กตา" close={() => setPreview(false)}><div className="fixed inset-0 z-50 overflow-y-auto bg-paper">

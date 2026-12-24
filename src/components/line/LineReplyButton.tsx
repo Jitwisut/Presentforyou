@@ -30,7 +30,7 @@ export default function LineReplyButton({ slug, senderName, moment, message }: {
   if (!LIFF_ID) return null;
   const who = senderName?.trim() || "ผู้ส่ง";
   const label = `บอก${who}ทาง LINE 💌`;
-  const cls = "btn mt-3 w-full bg-[#06C755] text-ink";
+  const cls = "btn mt-3 w-full bg-[var(--brand-line)] text-ink";
 
   if (!liff) {
     const text = [
@@ -63,7 +63,7 @@ export default function LineReplyButton({ slug, senderName, moment, message }: {
       <button className={cls} onClick={send} disabled={state === "busy"} aria-busy={state === "busy"}>
         {state === "busy" ? "กำลังเปิดรายชื่อเพื่อน…" : state === "sent" ? `ส่งให้${who}แล้ว 🎉` : label}
       </button>
-      {state === "error" && <p role="alert" className="mt-1 text-xs">{error}</p>}
+      {state === "error" && <p role="alert" className="alert-error mt-1 text-xs">{error}</p>}
     </>
   );
 }

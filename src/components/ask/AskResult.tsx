@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 
 import { useState } from "react";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
@@ -67,7 +68,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
     }
   };
   const remove = async () => {
-    if (!answer.clip_path || !confirm("ลบคลิปนี้ทิ้งเลยไหม? กู้คืนไม่ได้")) return;
+    if (!answer.clip_path || !await confirmAction("ลบคลิปนี้ทิ้งเลยไหม? กู้คืนไม่ได้")) return;
     setBusy("rm");
     setErr(null);
     try {
@@ -108,7 +109,7 @@ export default function AskResult({ giftId, plan, payload, answer, expiresAt, on
         </div>
       )}
       {answer.clip_path && expired && <p className="text-xs text-ink-soft">คลิปหมดอายุพร้อมลิงก์แล้ว</p>}
-      {err && <p role="alert" className="text-sm text-ink">{err}</p>}
+      {err && <p role="alert" className="alert-error text-sm">{err}</p>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import PackagePrice from "@/components/PackagePrice";
-import { Faq, GuideLinks, Plans } from "@/components/seo/Content";
+import { Faq, SiteFooter, Plans } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
 import { tools, type Path } from "@/lib/seo/catalog";
@@ -15,7 +15,7 @@ import Header from "@/components/Header";
 import ProductLink from "@/components/ProductLink";
 import DropGrid from "@/components/DropGrid";
 import StartButton from "@/components/StartButton";
-import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, LogoFull, Sparkle } from "@/components/Doodles";
+import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Sparkle } from "@/components/Doodles";
 
 export const metadata = metadataFor("/");
 
@@ -74,14 +74,14 @@ export default function Home() {
         listName="ของขวัญออนไลน์ทั้ง 11 แบบบน presentmellow"
       />
       <Header />
-      <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
         {/* hero */}
         <section className="grid items-center gap-8 py-8 md:grid-cols-[1.2fr_1fr] md:py-14">
           <div>
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
               <Sparkle className="h-4 w-4" /> presentmellow · ของขวัญ 3D ที่ทำเองกับมือ
             </p>
-            <h1 className="font-display text-4xl font-bold leading-[1.25] sm:text-6xl md:text-5xl lg:text-6xl">
+            <h1 className="font-display text-[clamp(1.75rem,9vw,2.25rem)] font-bold leading-[1.35] sm:text-6xl md:text-5xl lg:text-6xl">
               ส่งของขวัญออนไลน์<br />
               <span className="relative inline-block">
                 <span className="relative z-10">ทำเองให้คนพิเศษ</span>
@@ -124,10 +124,10 @@ export default function Home() {
                   ) : (
                     <Doodle className="mx-auto my-3 h-28 w-28" />
                   )}
-                  {ready && <span className="btn btn-ghost mt-auto w-full">เริ่มทำ →</span>}
+                  {ready && <span className="btn btn-ghost mt-auto w-full">เริ่มทำ →</span>}
                 </>
               );
-              const cls = `group sticker ${bg} flex flex-col p-5 ${i === 0 ? "ring-2 ring-emerald-700" : ""} ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
+              const cls = `group sticker ${bg} flex flex-col p-5 ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
               return ready ? (
                 <ProductLink key={title} href={href} className={cls} style={{ "--i": i } as React.CSSProperties}>{inner}</ProductLink>
               ) : (
@@ -211,11 +211,7 @@ export default function Home() {
         </details>
         <Faq items={FAQ} />
       </main>
-      <footer className="border-t-2 border-dashed border-ink/30 flex flex-col items-center gap-2 px-4 py-6 text-center text-sm text-ink-soft">
-        <GuideLinks />
-        <LogoFull width={120} />
-        presentmellow · ทำด้วยใจ ส่งด้วยลิงก์
-      </footer>
+      <SiteFooter />
     </>
   );
 }

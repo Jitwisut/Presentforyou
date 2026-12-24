@@ -345,7 +345,7 @@ export const BOOTHS: BoothDef[] = [
 ];
 /** Two pages of booths, so each fits a phone without scrolling. */
 export const BOOTH_GROUPS: Record<string, { th: string; ids: BoothId[] }> = {
-  sweet: { th: "หวาน ๆ น่ารัก", ids: ["candy", "cloud", "cat", "castle", "garden", "berry", "frog", "snow"] },
+  sweet: { th: "หวานน่ารัก", ids: ["candy", "cloud", "cat", "castle", "garden", "berry", "frog", "snow"] },
   play: { th: "เที่ยวสนุก", ids: ["retro", "arcade", "instant", "cafe", "rocket", "circus", "aqua", "fair"] },
 };
 export const BOOTH_BY_ID = Object.fromEntries(BOOTHS.map((b) => [b.id, b])) as Record<BoothId, BoothDef>;

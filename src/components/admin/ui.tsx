@@ -48,7 +48,7 @@ export const td = "border-b border-ink/15 px-2 py-2.5 align-middle";
 
 export function ErrorPanel({ message }: { message: string }) {
   return (
-    <div role="alert" className="sticker bg-pink p-4 text-sm">
+    <div role="alert" className="alert-error text-sm">
       <b>แสดงข้อมูลไม่ได้</b>
       <p className="mt-1">{message}</p>
       <form><button className="chip mt-2">ลองใหม่</button></form>

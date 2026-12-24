@@ -28,7 +28,7 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 
 export function fontFamily(id: FontId) {
   const f = FONTS.find((x) => x.id === id) ?? FONTS[0];
-  const fam = typeof document !== "undefined" ? getComputedStyle(document.documentElement).getPropertyValue(f.cssVar).trim() : "";
+  const fam = typeof document !== "undefined" ? getComputedStyle(document.querySelector("[data-booth-fonts]") ?? document.documentElement).getPropertyValue(f.cssVar).trim() : "";
   return { family: `${fam || ""}${fam ? ", " : ""}${f.fallback}`, weight: f.weight };
 }
 

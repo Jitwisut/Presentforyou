@@ -12,8 +12,9 @@ export default async function Page({ searchParams }: PageProps<"/line/share">) {
   const j = pick(q.j);
   const as = q.as === "strip" || q.as === "photos" ? q.as : undefined;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-5 px-4 py-10">
-      <LineShare target={g ? { g, ...(as && { as }) } : j ? { j } : null} />
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-5 px-4 py-10">
+      <h1 className="font-display text-xl font-bold">ส่งการ์ดทาง LINE</h1>
+      <LineShare target={q.g !== undefined && q.j !== undefined ? null : g ? { g, ...(as && { as }) } : j ? { j } : null} />
     </main>
   );
 }

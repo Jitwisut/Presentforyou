@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, GiftComparisonTable, GuideLinks, Plans, Trail } from "@/components/seo/Content";
+import { Faq, GiftComparisonTable, SiteFooter, Plans, Trail } from "@/components/seo/Content";
 import { catalog, occasions, type Path } from "@/lib/seo/catalog";
 import { ideas } from "@/lib/seo/ideas";
 import { metadataFor } from "@/lib/seo/site";
@@ -21,7 +21,7 @@ export default function Gifts() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
         <Graph
           path="/gifts"
           faq={GIFTS_FAQ}
@@ -77,8 +77,8 @@ export default function Gifts() {
         </section>
 
         <Faq items={GIFTS_FAQ} />
-        <GuideLinks />
       </main>
+      <SiteFooter />
     </>
   );
 }

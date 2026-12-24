@@ -20,7 +20,7 @@ export default function Page() {
   return (
     <>
       <Header compact />
-      <main className="mx-auto w-full max-w-md space-y-5 px-4 py-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-md space-y-5 px-4 py-6">
         <div className="text-center">
           <div className="flex items-end justify-center gap-1" aria-hidden>
             <JarPicture hidden className="w-20 -rotate-6" jar={{ shape: 0, face: 0, lid: 0, color: 0 }} />

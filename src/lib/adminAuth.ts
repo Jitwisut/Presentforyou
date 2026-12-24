@@ -57,7 +57,7 @@ export const getAdmin = cache(async (): Promise<Admin | null> => {
 });
 
 export function adminReturn(value: unknown) {
-  if (typeof value !== "string" || !/^\/admin(?:\/(orders|gifts|reports|payments|plans|settings))?(?:\?|$)/.test(value)) return "/admin";
+  if (typeof value !== "string" || !/^\/admin(?:\/(orders|gifts|reports|errors|payments|plans|settings))?(?:\?|$)/.test(value)) return "/admin";
   const url = new URL(value, "https://localhost");
   const params = new URLSearchParams();
   for (const key of ["q", "page", "status"]) {

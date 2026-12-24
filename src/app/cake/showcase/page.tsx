@@ -1,5 +1,6 @@
+import Header from "@/components/Header";
 import Link from "@/components/FeedbackLink";
-import { Faq, GuideLinks, Trail } from "@/components/seo/Content";
+import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
 import Showcase from "@/components/cake/Showcase";
@@ -16,20 +17,23 @@ export default function ShowcasePage() {
   return (
     <>
       <Graph path="/cake/showcase" faq={SHOWCASE_FAQ} />
-      <Showcase />
-      <section className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8">
-        <Trail path="/cake/showcase" />
-        <h2 className="font-display text-2xl font-bold">หาไอเดียแต่งเค้กวันเกิด 3D อย่างไร?</h2>
-        <p data-speakable className="leading-7">
-          เริ่มจากเลือกโทนสีครีมที่เจ้าของวันเกิดชอบ แล้วดูว่าผลงานในตู้โชว์จับคู่ทรงเค้ก ชั้นเค้ก และท็อปปิ้งแบบไหน ลองสลับดูระหว่างเค้กยอดนิยมกับผลงานล่าสุด กดหัวใจเก็บไว้ แล้วเริ่มแต่งเค้กเป่าเทียนของคุณเอง
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/cake" className="btn btn-primary">เริ่มแต่งเค้กวันเกิด 3D</Link>
-          <Link href="/wishes/birthday" className="btn btn-ghost">ดูคำอวยพรวันเกิดพร้อมคัดลอก</Link>
-        </div>
-        <Faq items={SHOWCASE_FAQ} />
-        <GuideLinks />
-      </section>
+      <Header compact container="max-w-5xl px-4" />
+      <main id="main-content" tabIndex={-1}>
+        <Showcase />
+        <section className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8">
+          <Trail path="/cake/showcase" />
+          <h2 className="font-display text-2xl font-bold">หาไอเดียแต่งเค้กวันเกิด 3D อย่างไร?</h2>
+          <p data-speakable className="leading-7">
+            เริ่มจากเลือกโทนสีครีมที่เจ้าของวันเกิดชอบ แล้วดูว่าผลงานในตู้โชว์จับคู่ทรงเค้ก ชั้นเค้ก และท็อปปิ้งแบบไหน ลองสลับดูระหว่างเค้กยอดนิยมกับผลงานล่าสุด กดหัวใจเก็บไว้ แล้วเริ่มแต่งเค้กเป่าเทียนของคุณเอง
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/cake" className="btn btn-primary">เริ่มแต่งเค้กวันเกิด 3D</Link>
+            <Link href="/wishes/birthday" className="btn btn-ghost">ดูคำอวยพรวันเกิดพร้อมคัดลอก</Link>
+          </div>
+          <Faq items={SHOWCASE_FAQ} />
+        </section>
+      </main>
+      <SiteFooter />
     </>
   );
 }

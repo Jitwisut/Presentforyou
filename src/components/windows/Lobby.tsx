@@ -67,7 +67,7 @@ function Invite({ room }: { room: string }) {
       <p className="text-ink-soft">ส่งลิงก์นี้ให้คนที่จะเล่นด้วย แล้วเปิดหน้านี้ค้างไว้</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt="QR เข้าห้อง" className="mx-auto w-40 rounded-xl border-2 border-ink" />}
-      <a href={link} className="block break-all text-sm underline" onClick={(e) => e.preventDefault()}>{link}</a>
+      <button type="button" className="block min-h-11 w-full select-text break-all text-sm underline" aria-label={`คัดลอกลิงก์ ${link}`} onClick={copy}>{link}</button>
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-primary" onClick={share}>ส่งลิงก์</button>
         <button className="btn btn-ghost" onClick={copy}>คัดลอก</button>

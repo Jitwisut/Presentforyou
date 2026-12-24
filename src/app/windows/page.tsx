@@ -21,11 +21,15 @@ export default function Page() {
   return (
     <>
       <Header compact />
-      <main className="mx-auto w-full max-w-md space-y-5 px-4 py-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-md space-y-5 px-4 py-6">
         <div className="text-center">
           <TwoSides />
           <h1 className="font-display mt-3 text-3xl font-bold">{TEXT.name}</h1>
           <p className="mt-1 text-ink-soft">อยู่คนละที่ เห็นกันคนละครึ่ง ต้องคุยกันถึงจะครบ</p>
+        </div>
+        <div className="space-y-2">
+          <Start />
+          <p className="text-center text-sm text-ink-soft">เล่นสองเครื่อง ไม่ต้องล็อกอิน</p>
         </div>
         <ol className="sticker space-y-3 bg-white p-4">
           {steps.map(([title, body], i) => (
@@ -35,8 +39,6 @@ export default function Page() {
             </li>
           ))}
         </ol>
-        <Start />
-        <p className="text-center text-sm text-ink-soft">เล่นสองเครื่อง ไม่ต้องล็อกอิน</p>
       </main>
     </>
   );

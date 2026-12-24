@@ -65,7 +65,7 @@ function MemoryBooth({ doc }: { doc: AskDoc }) {
           setLocal(files.map(file => URL.createObjectURL(file)));
         }} />
       </label>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="alert-error">{error}</p>}
     </div>
   );
 }

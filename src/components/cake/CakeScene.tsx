@@ -480,6 +480,17 @@ function Cake({ props, spin, low, foot }: { props: Props; spin: React.RefObject<
 export default function CakeScene(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const spin = useRef({ active: false, angle: 0 });
+  const [offscreen, setOffscreen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const { low, ref, dpr } = useSceneQuality();
+  const editor = !!props.onCommit;
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!editor || !canvas || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [editor, ref]);
 
   useImperativeHandle(props.handle, () => ({
     canvas: () => canvasRef.current,
@@ -491,6 +502,7 @@ export default function CakeScene(props: Props) {
       }),
     recordSpin: (seconds = 4) => recordScene(canvasRef.current, seconds, (active) => {
       spin.current = { active, angle: 0 };
+      setRecording(active);
     }),
   }));
 
@@ -499,13 +511,13 @@ export default function CakeScene(props: Props) {
   // the pedestal would poke through the gift box, and a cut slice needs the table
   const foot = doc.boardStyle === "stand" && !box && (props.cut ?? "none") === "none" ? STAND_FOOT : 0;
   const scene = props.transparent ? undefined : doc.scene, reduced = useReducedMotion();
-  const { low, ref, dpr } = useSceneQuality();
   // post-processing would flatten the alpha channel, so the see-through "photo with the cake" canvas skips it
   const fx = !low && !props.transparent;
   return (
     <Canvas
       className={props.className}
       ref={ref}
+      frameloop={editor && offscreen && !recording ? "demand" : "always"}
       dpr={dpr}
       flat
       camera={{ position: [0, 2.4, 4.6], fov: 36 }}

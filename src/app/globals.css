@@ -276,7 +276,7 @@ main nav a, main button:not(.sr-only):not(.absolute) {
 main summary, main nav a, footer a { display: inline-flex; align-items: center; }
 main summary { width: 100%; }
 input[type="range"] { min-height: 44px; }
-.btn-danger { color: #891938; border-color: #891938; background: #fff3f6; }
+.btn-danger { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
 :where(button, a)[aria-current="location"] { background-color: var(--lilac); font-weight: 700; }
 @media (forced-colors: active) {
   :focus-visible { outline: 3px solid Highlight; }
@@ -284,11 +284,11 @@ input[type="range"] { min-height: 44px; }
 
 body:has(audio.fixed) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 
-nav a, a.underline, a[href="/"].flex, a[href^="mailto:"] {
+nav a, a.underline:not(:is(p, li) *), a[href="/"].flex, a[href^="mailto:"]:not(:is(p, li) *) {
   min-height: 44px;
   min-width: 44px;
 }
-nav a:not(.btn), a.underline:not(.btn), a[href^="mailto:"] {
+nav a:not(.btn), a.underline:not(:is(p, li) *):not(.btn), a[href^="mailto:"]:not(:is(p, li) *) {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -316,4 +316,48 @@ select.field {
 }
 @media (forced-colors: active) {
   select.field { appearance: auto; background-image: none; }
+}
+
+:root {
+  --danger: #9e1c3b;
+  --danger-bg: #fff0f3;
+  --success: #146040;
+  --warning: #784400;
+  --brand-line: #06c755;
+  --z-header: 40;
+  --z-overlay: 50;
+  --z-notice: 60;
+}
+.alert-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-inline-start: 3px solid currentColor;
+  border-radius: .5rem;
+  padding: .5rem .75rem;
+  overflow-wrap: anywhere;
+}
+:is(p, li) a { overflow-wrap: anywhere; }
+.skip-link {
+  position: fixed;
+  inset: .5rem auto auto .5rem;
+  z-index: var(--z-notice);
+  transform: translateY(-160%);
+  padding: .75rem;
+  border-radius: .75rem;
+  background: white;
+  color: var(--ink);
+}
+.skip-link:focus { transform: none; }
+#main-content:focus { outline: none; }
+dialog.overlay > .countdown-preview { padding: 0; }
+@media (max-height: 420px) {
+  header.sticky { position: static; }
+}
+
+@media (width < 64rem) {
+  .admin-tabs {
+    background:
+      linear-gradient(var(--paper), var(--paper)) right / 1.5rem 100% no-repeat local,
+      linear-gradient(to left, #3b2f4a25, transparent) right / 1.5rem 100% no-repeat scroll;
+  }
 }

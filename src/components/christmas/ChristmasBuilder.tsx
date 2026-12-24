@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Catalog, Tray, Choices, Parts, Swatches, stripes, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
-import Header from "../Header";
 import PlanSection, { usePackage } from "../PlanSection";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { useGiftDraft } from "@/lib/useGiftDraft";
@@ -62,9 +61,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   if (preview) return <ChristmasReveal doc={doc} close={() => setPreview(false)} />;
   return (
     <>
-      <Header compact container="max-w-5xl px-4" />
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-5">
-        <h2 className="font-display text-center text-2xl sm:text-3xl font-bold">ต้นคริสต์มาสซ่อนคำอวยพร</h2>
         <p className="mb-5 mt-2 text-center text-sm text-ink-soft">
           ซ่อนคำอวยพรไว้ 6 ชิ้น เมื่ออ่านครบ ไฟจะสว่างพร้อมข้อความพิเศษ
         </p>
@@ -208,7 +205,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                     {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : `สร้างลิงก์ (${pkg.paid ? pkg.paid.name + " " : "ฟรี "}${pkg.duration})`}
                   </button>
                 )}
-                {error && <p role="alert">{error}</p>}
+                {error && <p role="alert" className="alert-error">{error}</p>}
                 {sent && gift && (
                   <>
                     {unsaved ? (

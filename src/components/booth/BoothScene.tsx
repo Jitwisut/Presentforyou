@@ -15,7 +15,7 @@ import { PRINT_MS, type BoothPreviewProps } from "./BoothPreview";
 
 /** The pleats are fixed; only the whole cloth sways around the rod. */
 const cloth = () => once("curtain", () => {
-  const plane = new THREE.PlaneGeometry(0.95, 1.75, 72, 10);
+  const plane = new THREE.PlaneGeometry(0.95, 1.75, 32, 6);
   const pos = plane.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -215,6 +215,34 @@ function Watch({ onUnavailable }: { onUnavailable: () => void }) {
   return null;
 }
 
+// Demand rendering keeps OrbitControls responsive. Only schedule ambient motion in view.
+function Motion({ printing }: { printing: boolean }) {
+  const { gl, invalidate } = useThree();
+  useEffect(() => {
+    let timer: number | undefined;
+    let visible = true;
+    const update = () => {
+      window.clearInterval(timer);
+      if (!visible || document.hidden) return;
+      invalidate();
+      timer = window.setInterval(() => invalidate(), 1000 / (printing ? 60 : 20));
+    };
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    if (observer) observer.observe(gl.domElement);
+    else update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer?.disconnect();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [gl, invalidate, printing]);
+  return null;
+}
+
 export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProps & { onUnavailable: () => void }) {
   const { ref, dpr } = useSceneQuality();
   const still = !!useReducedMotion();
@@ -224,7 +252,7 @@ export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProp
       ref={ref}
       dpr={dpr}
       flat
-      frameloop={still ? "demand" : "always"}
+      frameloop="demand"
       camera={{ position: [0.5, 0.45, 6.2], fov: 38, manual: true }}
       gl={{ antialias: true, alpha: true, powerPreference: "default" }}
       onCreated={({ gl }) => {
@@ -232,6 +260,7 @@ export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProp
         gl.debug.onShaderError = onUnavailable;
       }}
     >
+      {!still && <Motion printing={props.printStarted != null} />}
       <Watch onUnavailable={onUnavailable} />
       <FitCamera booth={props.booth} pad={props.pad} />
       {scene !== "studio" && <Air scene={scene} background={props.background ?? "#FFF9F4"} moving={!still} size={1.25} y={middle(props.booth)} behind />}

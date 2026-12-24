@@ -1,9 +1,9 @@
 "use client";
+import { confirmAction } from "@/components/ConfirmModal";
 import Modal from "@/components/Modal";
 
 import Link from "@/components/FeedbackLink";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "../Header";
 import { Scene as CakeScene } from "./LazyScene";
 import { ensureUser, publicMediaUrl, supabase } from "@/lib/supabase";
 import { normalizeCake, type CakeDoc } from "@/lib/cake";
@@ -60,7 +60,7 @@ export default function Showcase() {
   };
 
   const act = async (entry: Entry, action: "like" | "report") => {
-    if (lock.current || (action === "report" && !confirm("รายงานเค้กนี้ว่าไม่เหมาะสม?"))) return;
+    if (lock.current || (action === "report" && !await confirmAction("รายงานเค้กนี้ว่าไม่เหมาะสม?"))) return;
     lock.current = true;
     setPending(true);
     setNotice("");
@@ -89,9 +89,8 @@ export default function Showcase() {
 
   return (
     <div className="min-h-dvh">
-      <Header compact container="max-w-5xl px-4" />
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        {notice && !open && <p role="alert">{notice}</p>}
+      <div className="mx-auto max-w-5xl px-4 py-6">
+        {notice && !open && <p role="alert" className="alert-error">{notice}</p>}
         {!list && !loadFailed && <p role="status">กำลังโหลดตู้โชว์…</p>}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -104,7 +103,7 @@ export default function Showcase() {
           </div>
         </div>
 
-        {loadFailed && <p role="alert" className="mt-6">โหลดตู้โชว์ไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
+        {loadFailed && <p role="alert" className="alert-error mt-6">โหลดตู้โชว์ไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
 
         {!loadFailed && list && list.length === 0 && (
           <div className="sticker mt-8 bg-white p-8 text-center">
@@ -131,19 +130,19 @@ export default function Showcase() {
         <div className="mt-8 text-center">
           <Link href="/cake" className="btn btn-primary">แต่งเค้กของคุณมาวางในตู้</Link>
         </div>
-      </main>
+      </div>
 
       {open && (
         <Modal title="รายละเอียดเค้ก" close={closeView}><div className="fixed inset-0 z-50 flex items-center-safe justify-center bg-ink/50 p-4" onClick={closeView}>
           <div className="sticker w-full max-w-lg overflow-hidden bg-white" onClick={(ev) => ev.stopPropagation()}>
             <div className="h-[58dvh] max-h-[520px]" style={{ background: open.design?.background ?? "#FFF1E6" }}>
-              {detailError ? <div role="alert" className="grid h-full place-content-center gap-3">โหลดเค้กไม่ได้<button className="btn btn-ghost" onClick={() => view(open.entry)}>ลองอีกครั้ง</button></div> : open.design ? <CakeScene doc={open.design} autoRotate className="h-full w-full" /> : <p className="grid h-full place-items-center text-sm">กำลังโหลด…</p>}
+              {detailError ? <div role="alert" className="alert-error grid h-full place-content-center gap-3">โหลดเค้กไม่ได้<button className="btn btn-ghost" onClick={() => view(open.entry)}>ลองอีกครั้ง</button></div> : open.design ? <CakeScene doc={open.design} autoRotate className="h-full w-full" /> : <p className="grid h-full place-items-center text-sm">กำลังโหลด…</p>}
             </div>
-            {notice && <p role="alert">{notice}</p>}
+            {notice && <p role="alert" className="alert-error">{notice}</p>}
             <div className="grid gap-2 p-3">
               <b className="[overflow-wrap:anywhere]">{open.entry.title}</b>
               <div className="flex shrink-0 gap-2">
-                <button className={`chip text-sm ${open.entry.liked ? "bg-pink" : ""}`} disabled={pending} onClick={() => like(open.entry)}>{open.entry.liked ? "♥" : "♡"} {open.entry.likes.toLocaleString("th-TH")}</button>
+                <button className={`chip text-sm ${open.entry.liked ? "bg-pink" : ""}`} disabled={pending} aria-pressed={open.entry.liked} aria-label="กดหัวใจ" onClick={() => like(open.entry)}>{open.entry.liked ? "♥" : "♡"} {open.entry.likes.toLocaleString("th-TH")}</button>
                 {!open.entry.mine && (
                   <button className="chip text-xs" disabled={pending || reported.has(open.entry.id)} onClick={() => report(open.entry)}>{reported.has(open.entry.id) ? "รายงานแล้ว" : "รายงาน"}</button>
                 )}

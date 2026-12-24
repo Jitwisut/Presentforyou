@@ -21,16 +21,18 @@ export default function ChristmasReveal({
     setActive(i);
     setOpened((prev) => (prev.includes(i) ? prev : [...prev, i]));
   }
+  const Container = close ? "section" : "main";
+  const Title = close ? "h2" : "h1";
   return (
-    <main className="mx-auto max-w-md space-y-3 px-4 py-5 text-center">
+    <Container id={close ? undefined : "main-content"} tabIndex={close ? undefined : -1} className="mx-auto max-w-md space-y-3 px-4 py-5 text-center">
       {close && (
         <button className="chip" onClick={close}>
           กลับไปแต่งต่อ
         </button>
       )}
-      <h1 className="font-display break-words text-2xl font-bold">
+      <Title className="font-display break-words text-2xl font-bold">
         สุขสันต์วันคริสต์มาส{doc.to && " " + doc.to}
-      </h1>
+      </Title>
       <p className="text-sm" aria-live="polite">
         {done
           ? "ไฟทั้งต้นสว่างแล้ว!"
@@ -67,6 +69,6 @@ export default function ChristmasReveal({
       )}
       {done && slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
       {done && slug && <Link href="/christmas" className="btn btn-primary w-full">แต่งต้นคริสต์มาสให้คนอื่นบ้าง</Link>}
-    </main>
+    </Container>
   );
 }

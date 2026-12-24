@@ -104,16 +104,18 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
   }
 
   const label = doc.name.trim() || species[doc.species].name;
+  const Container = close ? "section" : "main";
+  const Title = close ? "h2" : "h1";
   return (
-    <main className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
+    <Container id={close ? undefined : "main-content"} tabIndex={close ? undefined : -1} className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
       {close && (
         <button className="chip" onClick={close}>
           กลับไปแต่งต่อ
         </button>
       )}
-      <h1 className="font-display break-words text-2xl font-bold">
+      <Title className="font-display break-words text-2xl font-bold">
         {doc.to ? `${label} ของ ${doc.to}` : label}
-      </h1>
+      </Title>
       <div className="relative">
         <Plant capture={capture} look={doc} stage={stage} burst={burst} decor={decor} />
         <Watermark className="bottom-2 right-3 w-24" />
@@ -157,7 +159,7 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
         </div>
       )}
 
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="alert-error">{error}</p>}
       {today && (preview || mine) && (
         <div className="sticker bg-white p-4 text-left">
           {sent ? <p role="status">ฝากใบไม้แล้ว 🍃 แตะใบไม้บนภาพเพื่ออ่าน</p> :
@@ -209,6 +211,6 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
       {slug && bloomed && role === "recipient" && <ReplyPanel slug={slug} senderName={doc.from || null} />}
       {/* they come back every day: watering today comes first */}
       {slug && role === "recipient" && (bloomed || mine) && <Link href="/grow" className="btn btn-primary w-full">ปลูกต้นไม้ให้คนอื่นบ้าง</Link>}
-    </main>
+    </Container>
   );
 }

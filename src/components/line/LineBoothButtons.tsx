@@ -66,7 +66,7 @@ export default function LineBoothButtons({ slug, doc, locked }: { slug: string; 
         </button>
       </div>
       <p className="text-xs text-ink-soft">ส่งพร้อมการ์ดเปิดของขวัญ คนในแชทจะเห็นรูปทันที</p>
-      {error && <p role="alert" className="text-xs text-pink-deep">{error}</p>}
+      {error && <p role="alert" className="text-xs alert-error">{error}</p>}
     </div>
   );
 }

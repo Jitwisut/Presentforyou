@@ -7,14 +7,16 @@ import Globe from "./Globe";
 export default function Reveal({ doc, slug, close }: { doc: GlobeDoc; slug?: string; close?: () => void }) {
   const [open, setOpen] = useState(false);
   const reveal = useCallback(() => setOpen(true), []);
+  const Container = close ? "section" : "main";
+  const Title = close ? "h2" : "h1";
   return (
-    <main className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
+    <Container id={close ? undefined : "main-content"} tabIndex={close ? undefined : -1} className="mx-auto max-w-lg space-y-4 px-4 py-5 text-center">
       {close && (
         <button className="chip" onClick={close}>
           กลับไปแต่งต่อ
         </button>
       )}
-      <h1 className="font-display break-words text-2xl font-bold">สุขสันต์วันคริสต์มาส {doc.to}</h1>
+      <Title className="font-display break-words text-2xl font-bold">สุขสันต์วันคริสต์มาส {doc.to}</Title>
       <Globe doc={doc} onShake={reveal} />
       <div aria-live="polite" className="sticker bg-white p-5">
         {open ? (
@@ -28,6 +30,6 @@ export default function Reveal({ doc, slug, close }: { doc: GlobeDoc; slug?: str
       </div>
       {open && slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
       {open && slug && <Link href="/snowglobe" className="btn btn-primary w-full">ทำลูกแก้วหิมะให้คนอื่นบ้าง</Link>}
-    </main>
+    </Container>
   );
 }

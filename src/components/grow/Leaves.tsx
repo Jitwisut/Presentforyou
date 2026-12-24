@@ -72,7 +72,7 @@ export function NoteForm({ send, preview }: { send: (value: string) => Promise<b
       </label>
       <p className="text-xs text-ink-soft">{preview ? "ลองเขียนได้ในตัวอย่างนี้" : "วันละ 1 ใบ · ทุกคนที่มีลิงก์อ่านได้"} · {value.length}/120</p>
       <button className="btn btn-primary w-full" disabled={busy || !value.trim()}>{busy ? "กำลังฝาก…" : "ฝากไว้บนต้นไม้"}</button>
-      {error && <p role="alert">ฝากไม่สำเร็จ ลองอีกครั้งหรือเปิดลิงก์ใหม่เพื่อดูใบไม้ล่าสุด</p>}
+      {error && <p role="alert" className="alert-error">ฝากไม่สำเร็จ ลองอีกครั้งหรือเปิดลิงก์ใหม่เพื่อดูใบไม้ล่าสุด</p>}
     </form>
   );
 }

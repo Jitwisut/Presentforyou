@@ -1,9 +1,11 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { confirmAction } from "@/components/ConfirmModal";
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import Link from "@/components/FeedbackLink";
 import {
-  bowlOf, canPick, mergeKitchen, newKitchen, normalizeKitchen, NOTE_MAX, PARTS, pickJar, roundOf, setReady, slipFor, slips, SOLO, trayFor,
+  bowlOf, canPick, jarName, mergeKitchen, newKitchen, normalizeKitchen, NOTE_MAX, PARTS, pickJar, roundOf, setReady, slipFor, slips, SOLO, trayFor,
   type KitchenState, type Round, type Seat, type Slip,
 } from "@/lib/kitchen";
 import { enterKitchen, readBriefed, readLetters, saveBriefed, saveKitchen, saveLetter, type Note } from "@/lib/kitchenStore";
@@ -89,9 +91,10 @@ export default function Room({ room }: { room: string }) {
 
 function Frame({ children, round = 0, bowl = 0, away }: { children: React.ReactNode; round?: Round; bowl?: number; away?: string }) {
   const at = round === 4 ? bowl + 1 : round;
+  const router = useRouter();
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
         <p className="font-display text-lg font-bold">ครัวสองเรา</p>
         {(round === 5 || round === 6) && <p className="text-sm font-bold">ด่าน 3 · {round === 5 ? "แต่งเค้ก" : "เป่าเทียน"}</p>}
         {round > 0 && round < 5 && (
@@ -100,6 +103,9 @@ function Frame({ children, round = 0, bowl = 0, away }: { children: React.ReactN
             {[1, 2, 3].map((n) => <span key={n} aria-hidden className={`size-3 rounded-full border-2 border-ink ${n <= at ? "bg-pink-deep" : "bg-white"}`} />)}
           </p>
         )}
+        <button type="button" className="min-h-11 text-sm underline" onClick={async () => {
+          if (await confirmAction("ออกจากห้องนี้และกลับไปหน้าเริ่มเกมไหม?")) router.push("/kitchen");
+        }}>ออกจากห้อง</button>
       </div>
       <p role="status" className={away ? "sticker-sm bg-butter px-3 py-2 text-sm font-bold" : "sr-only"}>{away}</p>
       {children}
@@ -161,7 +167,7 @@ function Invite({ room }: { room: string }) {
       <p className="text-ink-soft">ส่งลิงก์นี้ให้คนที่จะเล่นด้วย แล้วเปิดหน้านี้ค้างไว้</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt="QR เข้าครัว" className="mx-auto w-40 rounded-xl border-2 border-ink" />}
-      <a href={link} className="block break-all text-sm underline" onClick={(e) => e.preventDefault()}>{link}</a>
+      <button type="button" className="block min-h-11 w-full select-text break-all text-sm underline" aria-label={`คัดลอกลิงก์ ${link}`} onClick={copy}>{link}</button>
       <div className="grid grid-cols-2 gap-2">
         <button className="btn btn-primary" onClick={share}>ส่งลิงก์</button>
         <button className="btn btn-ghost" onClick={copy}>คัดลอก</button>
@@ -259,7 +265,7 @@ function Tray({ room, state, seat, small, last, onPick }: { room: string; state:
         <Title className={`font-display text-center font-bold ${small ? "text-lg" : "text-2xl"}`}>อีกคนบอกให้หยิบขวดไหน</Title>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {jars.map((jar, i) => (
-            <button key={i} aria-pressed={chosen === i} onClick={() => setChosen(i)}
+            <button key={i} aria-label={`ขวดที่ ${i + 1} · ${jarName(jar)}`} aria-pressed={chosen === i} onClick={() => setChosen(i)}
               className={`grid place-items-center rounded-2xl border-2 p-1.5 transition ${chosen === i ? "border-ink bg-butter" : "border-ink/20 bg-paper"}`}>
               <JarPicture jar={jar} className={small ? "w-[4.2rem]" : "w-20"} />
             </button>

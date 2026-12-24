@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import CopyNote from "@/components/seo/CopyNote";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, GuideLinks, Trail } from "@/components/seo/Content";
+import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
 import { catalog, wishCategories } from "@/lib/seo/catalog";
 import { wishes } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
@@ -28,7 +28,7 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-4xl px-4 py-7">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 py-7">
         <Graph path={path} faq={item.faq} />
         <Trail path={path} />
         <article className="mt-5 space-y-8">
@@ -87,9 +87,9 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
           </section>
         </article>
         <div className="mt-8">
-          <GuideLinks />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

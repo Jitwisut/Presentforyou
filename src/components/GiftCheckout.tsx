@@ -100,7 +100,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
   });
 
   if (!order && mode === "loading") return <p role="status">กำลังตรวจราคา…</p>;
-  if (!order && mode === "unknown") return <p role="alert">ตรวจราคาไม่ได้ กรุณาอย่าโอนเงิน <button className="min-h-11 underline" onClick={refreshPricing}>ตรวจอีกครั้ง</button></p>;
+  if (!order && mode === "unknown") return <p role="alert" className="alert-error">ตรวจราคาไม่ได้ กรุณาอย่าโอนเงิน <button className="min-h-11 underline" onClick={refreshPricing}>ตรวจอีกครั้ง</button></p>;
   if (!order && mode === "free") {
     return (
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void unlockFree(); }}>
@@ -116,7 +116,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
       </button>
       {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง</p>}
       {order && (
-        <Modal title="ชำระด้วย PromptPay" close={() => setOrder(null)} busy={!!busy}><div className="fixed inset-0 z-[80] overflow-y-auto bg-ink/50 p-3">
+        <Modal title="ชำระด้วย PromptPay" close={() => setOrder(null)} busy={!!busy}><div className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-ink/50 p-3">
           <div className="sticker mx-auto my-3 max-w-sm space-y-3 bg-white p-4 text-center">
             <div className="flex items-center justify-between">
               <b>PromptPay · {product.name}</b>
@@ -130,7 +130,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={order.qr} className="mx-auto w-52" alt="QR พร้อมเพย์สำหรับชำระเงิน" />
             <a className="inline-flex min-h-11 items-center text-sm underline" href={order.qr} download="promptpay.png">บันทึก QR ลงเครื่อง</a>
-            </> : <p role="alert">สถานะการชำระเปลี่ยนแล้ว อย่าโอนเงิน หากโอนแล้วให้ตรวจสถานะหรือติดต่อเรา</p>}
+            </> : <p role="alert" className="alert-error">สถานะการชำระเปลี่ยนแล้ว อย่าโอนเงิน หากโอนแล้วให้ตรวจสถานะหรือติดต่อเรา</p>}
             <p className="text-xs text-ink-soft">รายการหมดอายุ {new Date(order.expires).toLocaleString("th-TH")}<br />รายการ {order.id}</p>
             <div className="space-y-2 rounded-2xl bg-paper p-3 text-left text-sm">
               <label className="block font-bold">แนบสลิป JPG / PNG ไม่เกิน 4 MB
@@ -139,7 +139,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
               <p className="text-xs">เมื่อกดตรวจสอบ รูปจะส่งให้ Slip2Go ตรวจรายการ เว็บไม่เก็บรูปสลิป ใช้เบราว์เซอร์เดิมจนกว่าจะได้ลิงก์</p>
             </div>
             <a className="inline-block py-3 underline" href="/about#contact" target="_blank" rel="noreferrer">ติดต่อเรื่องการชำระเงิน</a>
-            {message && <p role="alert" className="rounded-xl bg-pink p-2 text-sm">{message} · หากโอนแล้วอย่าโอนซ้ำ</p>}
+            {message && <p role="alert" className="alert-error text-sm">{message} · หากโอนแล้วอย่าโอนซ้ำ</p>}
             <button className="btn btn-primary w-full" disabled={!file || !!busy} onClick={() => verify()}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสลิปและปลดล็อก"}</button>
             <button className="min-h-11 text-sm underline" disabled={!!busy} onClick={() => verify(true)}>ตรวจสถานะการชำระ</button>
           </div>

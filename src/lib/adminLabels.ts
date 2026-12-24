@@ -22,6 +22,7 @@ export const fmtDay = (iso: string | null) => (iso ? FMT_DAY.format(new Date(iso
 export function pctChange(now: number, prev: number) {
   if (!prev) return now ? "ใหม่" : "—";
   const p = Math.round(((now - prev) / prev) * 100);
+  if (p > 999) return "> 999%";
   return `${p >= 0 ? "+" : ""}${p}%`;
 }
 

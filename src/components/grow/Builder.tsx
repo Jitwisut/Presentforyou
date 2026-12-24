@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import PaidOnlyNotice from "@/components/PaidOnlyNotice";
-import Header from "../Header";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { minimumPackage } from "@/lib/packages";
 import PlanSection, { usePackage } from "../PlanSection";
@@ -79,19 +78,17 @@ export default function Builder({ editId }: { editId: string | null }) {
 
   return (
     <>
-      <Header compact container="max-w-5xl px-4" />
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
-        <h2 className="text-center font-display text-3xl font-bold">ต้นไม้ที่โตทุกวัน</h2>
         <p className="mb-5 mt-2 text-center text-sm">
           {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งและดูตัวอย่างฟรี · ผู้รับเปิดฟรี`}
         </p>
         <PaidOnlyNotice unlocked={!!paid} what="ต้นไม้" />
         <div className="grid items-start gap-5 md:grid-cols-2">
-          <div className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 max-w-[min(100%,36svh)]" : "max-w-[min(100%,44svh)]"}`}>
+          <div className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 [@media(max-height:420px)]:relative max-w-[min(100%,max(260px,36svh))]" : "max-w-[min(100%,max(260px,44svh))]"}`}>
             <Plant look={doc} pinned={dressing} stage={shownStage} burst={burst} decor={decorOf(grownOfStage(shownStage))} />
-            <label className={dressing ? "absolute inset-x-0 bottom-1.5 mx-auto flex h-7 w-60 max-w-[92%] items-center gap-2 rounded-full bg-white/85 px-3 text-xs font-bold text-ink md:bottom-3" : "mx-auto mt-2 block w-fit max-w-full text-center text-sm font-bold"}>
+            <label className={dressing ? "absolute inset-x-0 bottom-1.5 mx-auto flex min-h-11 w-60 max-w-[92%] items-center gap-2 rounded-full bg-white/85 px-3 text-xs font-bold text-ink md:bottom-3" : "mx-auto mt-2 block w-full text-center text-sm font-bold"}>
               <span className={dressing ? "w-20 shrink-0 truncate" : ""}>{!dressing && "ลองดูการเติบโต · "}{stageNames[shownStage]}</span>
-              <input type="range" aria-label="ลองดูการเติบโต" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage + 1} จาก 5 ${stageNames[shownStage]}`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className={`block w-full min-w-0 ${dressing ? "h-7" : "h-9"}`} />
+              <input type="range" aria-label="ลองดูการเติบโต" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage + 1} จาก 5 ${stageNames[shownStage]}`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className="block h-11 w-full min-w-0" />
             </label>
           </div>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
@@ -144,7 +141,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                   </div>
                 )}
                 <p className="mt-2 text-xs text-ink-soft">รูปอัปโหลดไปยังพื้นที่สาธารณะ ผู้ที่มี URL เปิดดูได้ แต่ลิงก์รูปจะไม่ถูกส่งให้ผู้รับจนกว่าต้นไม้จะออกดอก</p>
-                {warning && <p role="alert" className="text-sm">{warning}</p>}
+                {warning && <p role="alert" className="alert-error text-sm">{warning}</p>}
               </div>
               </>)}
               <div className="rounded-2xl bg-butter p-3 text-sm">
@@ -165,7 +162,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ของขวัญ"}
               </button>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert" className="alert-error">{error}</p>}
             {sent && gift && (
               <>
                 {JSON.stringify(normalizeGrow(gift.payload)) === JSON.stringify(doc) ? (

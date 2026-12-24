@@ -1,7 +1,7 @@
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
-import { GuideLinks, Trail } from "@/components/seo/Content";
+import { SiteFooter, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import { catalog, contact } from "@/lib/seo/catalog";
@@ -73,7 +73,7 @@ export default function TermsPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
         <Graph path="/terms" />
         <Trail path="/terms" />
         <article className="mt-6">
@@ -109,9 +109,9 @@ export default function TermsPage() {
           </div>
         </article>
         <div className="mt-8">
-          <GuideLinks />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

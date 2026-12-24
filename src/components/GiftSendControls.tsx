@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
 import { ChooseDraft, type DraftConflict } from "./DraftConflict";
-import Header from "./Header";
 import LineCardButton from "./line/LineCardButton";
 import { LIFF_ID } from "@/lib/liff";
 
@@ -65,7 +64,7 @@ export function GiftSchedule({ schedule, groupHint, disabled }: {
         {value && <p role="status" className="mt-2 font-bold">เปิด {new Date(value).toLocaleString("th-TH", { dateStyle: "long", timeStyle: "short" })} ({Intl.DateTimeFormat().resolvedOptions().timeZone})</p>}
         <p className="mt-1 text-xs text-ink-soft">ผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupHint ? ` · ${groupHint}` : ""}</p>
       </div>
-      {failed && <p role="alert">บันทึกเวลาในเครื่องไม่ได้ กรุณาตรวจเวลาอีกครั้งก่อนส่ง</p>}
+      {failed && <p role="alert" className="alert-error">บันทึกเวลาในเครื่องไม่ได้ กรุณาตรวจเวลาอีกครั้งก่อนส่ง</p>}
     </section>
   );
 }
@@ -103,17 +102,16 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
   };
 
   return (
-    <>
+    <div className="space-y-2">
       <div className="flex gap-2">
         <input ref={field} aria-label={label} readOnly className="field min-w-0 text-sm" value={link} />
         <button className={`btn shrink-0 ${share ? "btn-primary" : "btn-ghost"}`} onClick={copy}>{status === "copied" ? "คัดลอกแล้ว" : "คัดลอก"}</button>
       </div>
-      {!share && <LineCardButton link={link} invite />}
+      <LineCardButton link={link} />
       {share && (
         <>
-          <LineCardButton link={link} />
           <div className="grid grid-cols-2 gap-2">
-            <a className={`btn ${LIFF_ID ? "btn-ghost" : "bg-[#06C755] text-ink"}`} href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">{LIFF_ID ? "ส่งเป็นข้อความ LINE" : "ส่งทาง LINE"}</a>
+            <a className={`btn ${LIFF_ID ? "btn-ghost" : "bg-[var(--brand-line)] text-ink"}`} href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">{LIFF_ID ? "ส่งเป็นข้อความ LINE" : "ส่งทาง LINE"}</a>
             <button className="btn btn-ghost" onClick={() => shareLink(share.text)}>แชร์…</button>
           </div>
           <a className="flex min-h-11 items-center text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>
@@ -121,7 +119,7 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
       )}
       {status === "copied" && <p role="status" className="sr-only">คัดลอกลิงก์แล้ว</p>}
       {status === "select" && <p role="status" className="text-xs text-ink-soft">เลือกข้อความในช่องลิงก์ไว้แล้ว ใช้คำสั่งคัดลอกของเบราว์เซอร์ได้เลย</p>}
-    </>
+    </div>
   );
 }
 
@@ -147,7 +145,6 @@ export function GiftEditorPending({ error }: { error: string | DraftConflict | n
   if (error && typeof error !== "string") return <ChooseDraft conflict={error} />;
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header compact />
       <div className="px-5 py-12 text-center text-sm text-ink-soft">
         <p role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
         {error && <button className="btn btn-ghost mr-3" onClick={() => location.reload()}>ลองอีกครั้ง</button>}

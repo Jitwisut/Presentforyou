@@ -248,6 +248,8 @@ function TicketCard({ doc, senderName, slug }: { doc: AskDoc; senderName: string
 /* ------------------------------------------------------------------ the reveal */
 
 export default function AskReveal({ doc, senderName, slug, preview, previewEnd, plan, expiresAt }: AskRevealProps) {
+  const Container = preview ? "section" : "main";
+  const Title = preview ? "h2" : "h1";
   const premium = isPaidPlan(plan);
   const album = plan === "forever" || plan === "ultimate";
   const [date, setDate] = useState<number | null>(null);
@@ -457,17 +459,17 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
     return () => clearTimeout(t);
   }, [done, reduced]);
   if (declined) return (
-    <main className="mx-auto max-w-md px-5 py-16 text-center">
+    <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="mx-auto max-w-md px-5 py-16 text-center">
       <p role="status" className="font-display text-2xl">จบการอ่านแล้ว</p>
       <p className="my-4">ไม่ได้ส่งคำตอบหรือคลิปให้ผู้ส่ง</p>
       {!preview && <Link href="/" className="btn btn-ghost">กลับหน้าแรก</Link>}
-    </main>
+    </Container>
   );
   const Reader = reduced ? SimpleBook : BookScene;
   const canNext = (answered && spread === qIndex) || spread < 0 || (spread < qIndex && quizSolved(spread)) || (spread > qIndex && spread < last);
 
   return (
-    <main className="min-h-dvh" style={{ background: doc.background }}>
+    <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="min-h-dvh" style={{ background: doc.background }}>
       <div role="status" aria-atomic="true" className="sr-only">
         {spread < 0 ? doc.cover.title : spread < qIndex
           ? `หน้า ${spread + 1} จาก ${qIndex} · ${sceneDoc.pages[spread]?.title} ${sceneDoc.pages[spread]?.body}`
@@ -495,7 +497,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
           {spread < 0 && (
             <>
-              <h1 className={`font-display text-2xl font-bold ${sceneOf(doc).dark ? "text-white drop-shadow-[0_2px_4px_rgba(0,0,0,.5)]" : "drop-shadow-[0_2px_0_white]"}`}>{senderName ? `${senderName} ทำหนังสือเล่มนี้ให้คุณ` : "มีหนังสือเล่มเล็ก ๆ มาถึงคุณ"}</h1>
+              <Title className={`font-display text-2xl font-bold ${sceneOf(doc).dark ? "text-white drop-shadow-[0_2px_4px_rgba(0,0,0,.5)]" : "drop-shadow-[0_2px_0_white]"}`}>{senderName ? `${senderName} ทำหนังสือเล่มนี้ให้คุณ` : "มีหนังสือเล่มเล็ก ๆ มาถึงคุณ"}</Title>
               <button className="btn btn-primary pointer-events-auto px-6 py-3 text-lg" onClick={() => setSpread(0)}>เปิดหนังสือ</button>
             </>
           )}
@@ -625,6 +627,6 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
           </div>
         </div></Modal>
       )}
-    </main>
+    </Container>
   );
 }

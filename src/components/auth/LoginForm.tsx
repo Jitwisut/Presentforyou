@@ -1,4 +1,5 @@
 "use client";
+import PasswordField from "@/components/auth/PasswordField";
 import Link from "@/components/FeedbackLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -122,6 +123,7 @@ export default function LoginForm() {
       </div>
     );
 
+  const invalid = !!error && error === checkCredentials(username, password);
   const verb = mode === "login" ? "เข้าสู่ระบบ" : "สมัคร";
   const title = mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก";
   return (
@@ -131,20 +133,15 @@ export default function LoginForm() {
         <p className="rounded-2xl bg-butter p-3 text-sm">ของขวัญที่คุณทำไว้ในเบราว์เซอร์นี้จะย้ายเข้าบัญชีให้อัตโนมัติ</p>
       )}
 
-      {providerError && <p role="alert">โหลดตัวเลือกเข้าสู่ระบบไม่ได้ <button className="chip" onClick={() => { setProviderError(false); retry(n => n + 1); }}>ลองอีกครั้ง</button></p>}
+      {providerError && <p role="alert" className="alert-error">โหลดตัวเลือกเข้าสู่ระบบไม่ได้ <button className="chip" onClick={() => { setProviderError(false); retry(n => n + 1); }}>ลองอีกครั้ง</button></p>}
       {(providers?.google || providers?.line) && (
         <div className="space-y-2">
-          <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.google} aria-busy={action === "google"} onClick={() => social("google")}>
+          {providers.google && <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.google} aria-busy={action === "google"} onClick={() => social("google")}>
             {action === "google" ? <><span className="spinner" aria-hidden />กำลังเปิด</> : <><GoogleMark /> {verb}ด้วย</>} Google
-          </button>
-          <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.line} aria-busy={action === "line"} onClick={() => social("line")}>
+          </button>}
+          {providers.line && <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.line} aria-busy={action === "line"} onClick={() => social("line")}>
             {action === "line" ? <><span className="spinner" aria-hidden />กำลังเปิด</> : <><LineMark /> {verb}ด้วย</>} LINE
-          </button>
-          {providers && (!providers.google || !providers.line) && (
-            <p className="text-center text-xs text-ink-soft">
-              {[!providers.google && "Google", !providers.line && "LINE"].filter(Boolean).join(" และ ")} ยังไม่เปิดใช้งาน
-            </p>
-          )}
+          </button>}
           <p className="text-center text-sm text-ink-soft">หรือใช้ชื่อผู้ใช้</p>
         </div>
       )}
@@ -159,28 +156,24 @@ export default function LoginForm() {
             autoCorrect="off"
             spellCheck={false}
             maxLength={20}
-            id="username" aria-describedby={error ? "login-error" : undefined}
+            id="username" aria-invalid={invalid && !!checkUsername(username)} aria-describedby={error ? "login-error" : undefined}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
           {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">a-z ตัวเลข และ _ ยาว 3–20 ตัว</span>}
         </label>
-        <label className="block font-bold">
-          รหัสผ่าน
-          <input
-            className="field mt-1 font-normal"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            maxLength={72}
-            id="password" aria-describedby={error ? "login-error" : undefined}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">อย่างน้อย {PASSWORD_MIN} ตัวอักษร · จำไว้ให้ดี ลืมแล้วกู้คืนไม่ได้</span>}
-        </label>
+        <PasswordField
+          label="รหัสผ่าน"
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          maxLength={72}
+          id="password" aria-invalid={invalid && !checkUsername(username)} aria-describedby={error ? "login-error" : undefined}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {mode === "signup" && <span className="mt-1 block text-xs font-normal text-ink-soft">อย่างน้อย {PASSWORD_MIN} ตัวอักษร · จำไว้ให้ดี ลืมแล้วกู้คืนไม่ได้</span>}
         {mode === "login" && <p className="text-sm text-ink-soft">บัญชีชื่อผู้ใช้กู้รหัสผ่านไม่ได้ หากสมัครผ่าน Google หรือ LINE ให้ใช้ช่องทางเดิม</p>}
         {needCaptcha && <Turnstile key={captchaRun} onToken={setCaptcha} />}
-        {error && <p id="login-error" role="alert" className="text-sm font-bold">{error}</p>}
+        {error && <p id="login-error" role="alert" className="alert-error text-sm font-bold">{error}</p>}
         <button className="btn btn-primary w-full" aria-busy={action === "credentials"} disabled={busy || (needCaptcha && !captcha)}>
           {action === "credentials" ? <><span className="spinner" aria-hidden />กำลัง{title}…</> : title}
         </button>

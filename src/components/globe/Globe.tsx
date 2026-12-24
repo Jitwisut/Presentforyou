@@ -151,7 +151,7 @@ export default function Globe({
       {!editor && (
         <div className={pinned ? "max-md:hidden" : undefined}>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <button type="button" className={css.primary} onClick={shake}>
+            <button type="button" className="btn btn-primary" onClick={shake}>
               โปรยหิมะ
             </button>
             {!failed && (

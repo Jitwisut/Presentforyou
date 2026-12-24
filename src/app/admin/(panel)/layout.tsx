@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <aside className="mb-5 lg:mb-0">
           <div className="lg:sticky lg:top-4"><AdminNav /></div>
         </aside>
-        <main className="min-w-0">{children}</main>
+        <main id="main-content" tabIndex={-1} className="min-w-0">{children}</main>
       </div>
     </div>
   );

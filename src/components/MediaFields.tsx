@@ -142,7 +142,7 @@ export function VoiceRecorder({ value, onChange }: { value: string | null; onCha
         )}
       </div>
       {uploading && <p className="mt-1 text-sm text-ink-soft">กำลังอัปโหลด…</p>}
-      {err && <p className="mt-1 text-sm text-pink-deep">{err}</p>}
+      {err && <p role="alert" className="mt-1 text-sm alert-error">{err}</p>}
     </Group>
   );
 }

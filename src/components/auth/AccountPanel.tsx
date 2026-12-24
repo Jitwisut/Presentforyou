@@ -1,4 +1,5 @@
 "use client";
+import PasswordField from "@/components/auth/PasswordField";
 import Link from "@/components/FeedbackLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -58,16 +59,13 @@ export default function AccountPanel() {
 
       {account.loginName && (
         <form onSubmit={savePassword} className="sticker space-y-3 bg-white p-5">
-          <label className="block font-bold">
-            เปลี่ยนรหัสผ่าน
-            <input className="field mt-1 font-normal" readOnly={!!busy} type="password" autoComplete="new-password" maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} />
-            <span className="mt-1 block text-xs font-normal text-ink-soft">ลืมรหัสผ่านแล้วกู้คืนไม่ได้ จดไว้ให้ดีนะ</span>
-          </label>
+          <PasswordField label="เปลี่ยนรหัสผ่าน" id="password" aria-invalid={msg?.ok === false} aria-describedby={msg ? "password-result" : undefined} readOnly={!!busy} autoComplete="new-password" maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span className="mt-1 block text-xs font-normal text-ink-soft">ลืมรหัสผ่านแล้วกู้คืนไม่ได้ จดไว้ให้ดีนะ</span>
           <button className="btn btn-ghost w-full" disabled={!!busy} aria-busy={busy === "password"}>{busy === "password" ? "กำลังบันทึก…" : "บันทึกรหัสผ่าน"}</button>
         </form>
       )}
 
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-2xl p-3 text-sm ${msg.ok ? "bg-mint" : "bg-pink"}`}>{msg.text}</p>}
+      {msg && <p id="password-result" role={msg.ok ? "status" : "alert"} className={`rounded-2xl p-3 text-sm ${msg.ok ? "bg-mint text-[var(--success)]" : "alert-error"}`}>{msg.text}</p>}
 
       <div className="flex flex-wrap justify-between gap-2">
         <Link href="/my" className="btn btn-ghost">ของขวัญของฉัน</Link>

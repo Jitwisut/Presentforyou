@@ -130,7 +130,7 @@ export default function Play({ room, state, seat, round, update }: PlayProps) {
       {view.tell.length > 0 && (
         <ul aria-label="ดาวที่ต้องบอก" className={`flex flex-wrap justify-center ${hanger ? "gap-0.5" : "gap-1.5"}`}>
           {view.tell.map((s) => (
-            <li key={s.kind} className={`inline-flex items-center rounded-full border-2 border-ink bg-white ${hanger ? "gap-0.5 px-1 text-[10px] leading-5" : "gap-1 px-2 py-0.5 text-sm"}`}>
+            <li key={s.kind} className={`inline-flex items-center rounded-full border-2 border-ink bg-white ${hanger ? "gap-0.5 px-1 text-xs leading-5" : "gap-1 px-2 py-0.5 text-sm"}`}>
               <StarShape kind={s.kind} className={hanger ? "size-4" : "size-6"} />{KINDS[s.kind]}
             </li>
           ))}
@@ -159,7 +159,7 @@ export default function Play({ room, state, seat, round, update }: PlayProps) {
                 <button key={kind} type="button" aria-pressed={on} aria-label={hung ? `${KINDS[kind]} แขวนแล้ว` : KINDS[kind]} onClick={() => setSelected(kind)}
                   className={`relative flex min-h-13 flex-col items-center justify-center rounded-xl border-2 border-ink ${on ? "bg-ink text-white ring-3 ring-butter-deep" : hung ? "bg-lilac" : "bg-white"}`}>
                   <StarShape kind={kind} className="size-7" />
-                  <span className="w-full truncate text-[10px] font-bold leading-4">{KINDS[kind]}</span>
+                  <span className="w-full truncate text-xs font-bold leading-4">{KINDS[kind]}</span>
                   {hung && (
                     <svg viewBox="0 0 16 16" aria-hidden className="absolute -right-1 -top-1 size-4">
                       <circle cx="8" cy="8" r="7" fill="#7FC8A9" stroke="#3B2F4A" strokeWidth="1.5" />
