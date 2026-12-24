@@ -16,6 +16,8 @@ const browsers = await Promise.all([chromium.launch(), webkit.launch()]);
 /** A phone with its own storage. `cut` lets the test drop its live connection, as a sleeping phone does. */
 async function phone(run, browser, name, { height = 844, reducedMotion = "no-preference" } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height }, deviceScaleFactor: 2, hasTouch: true, locale: "th-TH", reducedMotion });
+  // free mode on, as on the live site: its bar must stay out of the room
+  await context.route("**/api/site", (route) => route.fulfill({ json: { free: true, payments: true } }));
   const page = await context.newPage();
   // no share sheet in a test: saving a picture downloads it
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }));
@@ -69,6 +71,10 @@ async function screenOk(page, where) {
     return [...(name ? [] : [`no name: ${what}`]), ...(r.width < 43.5 || r.height < 43.5 ? [`${what}: ${Math.round(r.width)}x${Math.round(r.height)}`] : [])];
   }));
   assert.deepEqual(bad, [], `${where}: controls`);
+  if (!/^\/windows\/./.test(new URL(page.url()).pathname)) return;
+  assert.equal(await page.getByText("ช่วงนี้ส่งฟรีทุกแพ็ก").count(), 0, `${where}: the promotion is in the room`);
+  const bar = await button(page, "ออกจากห้อง").locator("..").boundingBox();
+  assert.ok(bar.height <= 45, `${where}: the title bar is ${bar.height}px high, not one row`);
 }
 /** during play the sky, the box and the button must be on the screen together */
 async function playFits(page, where) {
@@ -164,6 +170,7 @@ async function stage1(run) {
   await host.goto(`${BASE}/windows`);
   await heading(host, TEXT.name).waitFor();
   await screenOk(host, "landing");
+  await host.getByText("ช่วงนี้ส่งฟรีทุกแพ็ก").waitFor();
   await shot(host, "1-landing");
   await press(host, TEXT.open);
   await heading(host, TEXT.invite).waitFor();
