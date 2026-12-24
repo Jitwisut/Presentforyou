@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useFreeMode } from "@/lib/siteFlags";
 
-// Recipients, invite links and the admin panel never show the promotion.
-const HIDDEN = /^\/(admin|g|join|line)(\/|$)/;
+// Recipients, invite links and the admin panel never show the promotion, and in a game room it would push the controls off small phones.
+const HIDDEN = /^\/(admin|g|join|line)(\/|$)|^\/(windows|kitchen)\/./;
 
 /** Thin bar above every sender page while the admin's free mode is on. */
 export default function FreeModeBanner() {
