@@ -17,12 +17,12 @@ export const PACKAGES = {
   },
   lover: {
     name: "Lover", price: 39, duration: "15 วัน",
-    perks: ["ลิงก์เปิดได้ 15 วัน", "ส่งลูกแก้วหิมะและต้นไม้ที่โตทุกวันได้", "ฟีเจอร์อื่นเท่า Starter"],
+    perks: ["ไม่มีโลโก้ presentmellow บนของขวัญ รูป และคลิป", "ลิงก์เปิดได้ 15 วัน", "ส่งลูกแก้วหิมะและต้นไม้ที่โตทุกวันได้"],
     bg: "bg-pink",
   },
   forever: {
-    name: "Forever", price: 59, duration: "30 วัน",
-    perks: ["ลิงก์เปิดได้ 30 วัน", "ทำได้ทุกอย่างทุกชนิด", "ตุ๊กตาถัก 30 แบบ + ตุ๊กตาคู่ และหนังสือบอกรักครบทุกของแถม", "เอฟเฟกต์โปรยและของแต่งพิเศษทุกหมวด", "กล่องของขวัญพิเศษให้ผู้รับแกะ ยกเว้นห้องนับถอยหลัง", "รูปและวิดีโอที่บันทึกไม่มีลายน้ำ"],
+    name: "Forever", price: 59, duration: "1 ปี",
+    perks: ["ไม่มีโลโก้ presentmellow บนของขวัญ รูป และคลิป", "ลิงก์เปิดได้ 1 ปี", "กล่องของขวัญพิเศษให้ผู้รับแกะ ยกเว้นห้องนับถอยหลัง", "เอฟเฟกต์โปรยและของแต่งพิเศษทุกหมวด", "ตุ๊กตาถัก 30 แบบ + ตุ๊กตาคู่ และหนังสือบอกรักครบทุกของแถม"],
     bg: "bg-butter",
   },
 } as const;
@@ -34,13 +34,14 @@ export const isPaidPackage = (v: unknown): v is PaidPackage => v === "lover" || 
 export const orderPlan = (p: PaidPackage) => (p === "lover" ? "pkg_lover" : "pkg_forever") as "pkg_lover" | "pkg_forever";
 export const PACKAGE_ORDERS = { pkg_lover: PACKAGES.lover, pkg_forever: PACKAGES.forever } as const;
 
-const LEGACY_DURATION: Record<string, string> = { days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี" };
+/** The tier saved on the gift decides how long its link lives: a Forever gift from before the 1-year change keeps 30 days. */
+const TIER_DURATION: Record<string, string> = { days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี" };
 
 /** What the sender already paid for on this gift, or null while it is still Starter. */
 export function paidPackage(g: { package?: PackageId; tier?: string; free_unlocked_at?: string | null } | null | undefined): { name: string; duration: string; free?: boolean } | null {
   if (!g) return null;
-  if (g.package && g.package !== "starter") return { ...PACKAGES[g.package], free: !!g.free_unlocked_at };
-  if (g.tier && g.tier !== "free") return { name: "แพ็กเกจเดิม", duration: LEGACY_DURATION[g.tier] ?? "" };
+  if (g.package && g.package !== "starter") return { name: PACKAGES[g.package].name, duration: TIER_DURATION[g.tier ?? ""] ?? PACKAGES[g.package].duration, free: !!g.free_unlocked_at };
+  if (g.tier && g.tier !== "free") return { name: "แพ็กเกจเดิม", duration: TIER_DURATION[g.tier] ?? "" };
   return null;
 }
 

@@ -47,7 +47,7 @@ export default function Builder({ editId }: { editId: string | null }) {
   });
   const paid = paidPackage(gift),
     sent = gift?.status === "sent";
-  const plan = usePackage(gift, minimumPackage("grow")); // a plant needs days, so Lover (15 days) or Forever (30)
+  const plan = usePackage(gift, minimumPackage("grow")); // a plant needs days, so Lover (15 days) or Forever (1 year)
 
   async function persist() {
     await settleMedia(); // a photo still uploading must make it into the gift
@@ -146,7 +146,7 @@ export default function Builder({ editId }: { editId: string | null }) {
               </div>
               </>)}
               <div className="rounded-2xl bg-butter p-3 text-sm">
-                ต้นไม้โตเมื่อ <b>คุณและผู้รับรดน้ำในวันเดียวกัน</b> หลังรดน้ำแต่ละครั้งฝากข้อความสั้น ๆ ในใบไม้ได้ ครบ {GROW_NEED} วันจึงออกดอก ทุกวันที่โตจะปลดล็อกของตกแต่งใหม่ ({decorSets[doc.set].items.join(" · ")}) และตอนออกดอกกลีบดอกไม้จะโปรยลงมา ลิงก์ต้องอยู่นานพอ แพ็ก Lover อยู่ 15 วัน Forever อยู่ 30 วัน
+                ต้นไม้โตเมื่อ <b>คุณและผู้รับรดน้ำในวันเดียวกัน</b> หลังรดน้ำแต่ละครั้งฝากข้อความสั้น ๆ ในใบไม้ได้ ครบ {GROW_NEED} วันจึงออกดอก ทุกวันที่โตจะปลดล็อกของตกแต่งใหม่ ({decorSets[doc.set].items.join(" · ")}) และตอนออกดอกกลีบดอกไม้จะโปรยลงมา ลิงก์ต้องอยู่นานพอ แพ็ก Lover อยู่ 15 วัน Forever อยู่ 1 ปี
               </div>
               <button className="btn btn-ghost w-full" disabled={!valid} onClick={() => {
                 setPreview(true);

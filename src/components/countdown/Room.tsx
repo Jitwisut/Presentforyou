@@ -7,6 +7,7 @@ import Falling from "../forever/Falling";
 import Show, { type View } from "./Show";
 import { colors, normalizeCountdown, normalizeLanterns, thaiTime, wishesOf, type CountdownDoc, type Lantern, type Wish } from "@/lib/countdown";
 import { countdownImage, countdownVideo } from "@/lib/countdownMedia";
+import { showMark } from "@/lib/watermark";
 import { createSound, type FireworkSound } from "@/lib/fireworkSound";
 import { shareOrDownload } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
@@ -90,6 +91,7 @@ export default function Room({ slug }: { slug: string }) {
         if (error) return setLate(true);
         if (data?.locked) return;
         if (!data || data.expired) return setState("gone");
+        showMark(!data.paid && !data.extras);
         setWishes(wishesOf(normalizeCountdown(data.payload), data.contributions));
       } catch {
         if (alive) setLate(true);

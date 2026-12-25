@@ -28,7 +28,7 @@ export function GET() {
     "",
     ...PACKAGE_IDS.map(id => {
       const p = PACKAGES[id];
-      return `- ${p.name}: ${p.price === 0 ? "ฟรี (0 บาท)" : `${p.price} บาท`} · ลิงก์เปิดได้ ${p.duration} (${p.perks[0]})`;
+      return `- ${p.name}: ${p.price === 0 ? "ฟรี (0 บาท)" : `${p.price} บาทต่อของขวัญหนึ่งชิ้น`} · ลิงก์เปิดได้ ${p.duration} (${p.perks[0]})`;
     }),
     "",
     "หมายเหตุ: ของขวัญพื้นฐาน 9 แบบส่งฟรีได้ด้วย Starter ส่วนลูกแก้วหิมะ (/snowglobe) และต้นไม้ที่โตทุกวัน (/grow) แต่งและดูตัวอย่างฟรี ส่งลิงก์ได้ตั้งแต่แพ็ก Lover ขึ้นไป ผู้รับเปิดดูฟรีทุกแพ็ก",

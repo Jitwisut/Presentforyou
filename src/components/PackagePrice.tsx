@@ -7,5 +7,5 @@ export default function PackagePrice({ price }: { price: number }) {
   if (!price || mode === "free") return <>ฟรี</>;
   if (mode === "unknown") return <>ตรวจราคาไม่ได้</>;
   if (mode === "loading") return <>กำลังตรวจราคา…</>;
-  return <>{price} บาท{mode === "paused" && " (ปิดรับชำระ)"}</>;
+  return <>{price} บาทต่อชิ้น{mode === "paused" && " (ปิดรับชำระ)"}</>;
 }

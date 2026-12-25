@@ -77,7 +77,7 @@ export default function ForeverPicker({ unlocked, busy }: { unlocked: boolean; b
           <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[#3B2F4A]" checked={extras.item} onChange={(e) => changeExtras({ item: e.target.checked })} />
           <span><b className="text-sm">{item.name}</b><span className="block text-xs leading-5 text-ink-soft">{item.note}</span></span>
         </label>
-        <p className="text-xs leading-5 text-ink-soft">รูปและวิดีโอที่บันทึกจากของขวัญ Forever ไม่มีลายน้ำ</p>
+        <p className="text-xs leading-5 text-ink-soft">ของขวัญที่จ่ายเงินทุกแพ็กไม่มีโลโก้บนของขวัญ รูป และคลิป</p>
         {(extras.box || extras.effect) && (
           <button type="button" className="btn btn-ghost w-full" onClick={(e) => { e.currentTarget.focus({ preventScroll: true }); setPreview(true); }}>
             {type === "countdown" ? "ดูตัวอย่างที่โปรย" : "ดูตัวอย่างตอนเปิด"}

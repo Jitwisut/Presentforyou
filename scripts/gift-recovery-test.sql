@@ -89,7 +89,8 @@ begin
       else
         g := send_gift(g.id,null);
         assert g.package=pkg and g.status='sent';
-        assert g.expires_at-g.unlock_at = (case pkg when 'starter' then interval '1 hour' when 'lover' then interval '15 days' else interval '30 days' end);
+        assert g.expires_at-g.unlock_at = (case pkg when 'starter' then interval '1 hour' when 'lover' then interval '15 days' else interval '365 days' end);
+        assert (open_gift(g.slug)->>'paid')::boolean = (pkg <> 'starter');
       end if;
     end loop;
   end loop;

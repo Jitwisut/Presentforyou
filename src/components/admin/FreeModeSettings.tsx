@@ -18,7 +18,7 @@ export default function FreeModeSettings({ enabled, canEdit }: { enabled: boolea
     <div>
       {!canEdit && <p className="mb-2 font-bold">บัญชีนี้ดูได้อย่างเดียว</p>}
       <Toggle on={enabled} disabled={!canEdit || pending} busy={busy === "free"} onChange={change} label="โหมดส่งฟรีทุกแพ็กเกจ"
-        hint="ผู้ส่งเลือก Lover (15 วัน) หรือ Forever (30 วัน) ได้ในราคา 0 บาท ไม่ต้องโอน และมีแถบประกาศบนหน้าเว็บ ใช้ได้แม้ปิดรับชำระเงินอยู่" />
+        hint="ผู้ส่งเลือก Lover (15 วัน) หรือ Forever (1 ปี) ได้ในราคา 0 บาท ไม่ต้องโอน และมีแถบประกาศบนหน้าเว็บ ใช้ได้แม้ปิดรับชำระเงินอยู่" />
       <p className={msg.error ? "text-sm font-semibold text-[#a12540]" : "text-sm"} role="status">{msg.error ?? msg.ok}</p>
     </div>
   );

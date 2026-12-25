@@ -55,8 +55,8 @@ const compact = (e: Extras) => ({
 });
 
 /* One gift is on the screen at a time: the draft being made or the gift being opened. Scenes and savers read it from here. */
-interface State { extras: Extras; type: GiftType | null; owned: boolean }
-const EMPTY: State = { extras: NONE, type: null, owned: false };
+interface State { extras: Extras; type: GiftType | null }
+const EMPTY: State = { extras: NONE, type: null };
 let state = EMPTY;
 let storage = "";
 let saved = "{}";
@@ -75,10 +75,8 @@ export const useForeverItem = (type: GiftType) => {
   const s = useForever();
   return s.type === type && s.extras.item;
 };
-/** The pictures and videos saved from a Forever gift carry no mark. A draft counts only once it is unlocked. */
-export const unmarked = () => state.owned;
 
-type Row = { package?: string; status: string; updated_at?: string; extras?: unknown };
+type Row = { status: string; updated_at?: string; extras?: unknown };
 
 /** Load what the draft carries: the copy in this browser while it is the newest, else the saved one (same rule as the clock). */
 export function bindForever(type: GiftType, scope: string, row: Row | null, version?: string) {
@@ -89,7 +87,7 @@ export function bindForever(type: GiftType, scope: string, row: Row | null, vers
     const local = localStorage.getItem(storage);
     if (local && (!row || (row.status === "draft" && row.updated_at === version))) extras = normalizeExtras(JSON.parse(local));
   } catch { /* private browsing: the saved copy is used */ }
-  set({ type, extras, owned: row?.package === "forever" });
+  set({ type, extras });
 }
 export function changeExtras(patch: Partial<Extras>) {
   const extras = { ...state.extras, ...patch };
@@ -98,7 +96,6 @@ export function changeExtras(patch: Partial<Extras>) {
     if (storage) localStorage.setItem(storage, JSON.stringify(compact(extras)));
   } catch { /* still in memory, and saved with the gift */ }
 }
-export const ownForever = (row: Row | null) => set({ owned: row?.package === "forever" });
 /** For saving a draft. Nothing is sent when nothing changed, so ordinary gifts save exactly as before. */
 export function extrasPatch(): { extras?: object } {
   const now = compact(normalizeExtras(state.extras));
@@ -116,12 +113,12 @@ export function forgetExtras() {
 export function newExtras() {
   forgetExtras();
   saved = "{}";
-  set({ extras: NONE, owned: false });
+  set({ extras: NONE });
 }
 /** A recipient opened a gift. `extras` is null unless it was sent with Forever. */
 export function openForever(type: GiftType, extras: unknown) {
   storage = "";
-  set({ type, extras: normalizeExtras(extras), owned: !!extras });
+  set({ type, extras: normalizeExtras(extras) });
 }
 export function closeForever() {
   storage = "";

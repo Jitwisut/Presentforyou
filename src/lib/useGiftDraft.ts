@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { saveGift, type GiftRow, type GiftType } from "./gifts";
 import { useDraftConflict } from "@/components/DraftConflict";
 import { bindSchedule } from "@/lib/useSchedule";
-import { bindForever, closeForever, newExtras, ownForever } from "./forever";
+import { bindForever, closeForever, newExtras } from "./forever";
 import { draftKey, watchDraft, writeLocalDraft } from "./draftStorage";
 import { supabase } from "./supabase";
 
@@ -72,7 +72,6 @@ export function useGiftDraft<P>({
   const setGift = useCallback((row: GiftRow<P> | null) => {
     giftRef.current = row;
     giftId.current = row?.id ?? null;
-    ownForever(row);
     if (row?.status === "sent") clearSentDraft(storage.current, row.id);
     setGiftState(row);
   }, []);
