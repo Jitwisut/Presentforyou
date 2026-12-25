@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import GiftCheckout from "./GiftCheckout";
 import type { GiftRow } from "@/lib/gifts";
 import { PACKAGES, PACKAGE_IDS, paidPackage, unlockedWord, type PackageId } from "@/lib/packages";
@@ -9,7 +9,6 @@ import { confirmAction } from "./ConfirmModal";
 import ForeverPicker, { PaidExtras } from "./forever/ForeverPicker";
 import PackagePrice from "./PackagePrice";
 import { usePricing } from "@/lib/siteFlags";
-import { showMark } from "@/lib/watermark";
 
 /**
  * Package choice for a send step. `minimum` = the lowest package that can be sent (the snow globe needs Lover).
@@ -20,12 +19,6 @@ export function usePackage<P>(gift: GiftRow<P> | null, minimum: PackageId = "sta
   const special = hasExtras(useForever().extras);
   const paid = paidPackage(gift);
   const sent = gift?.status === "sent";
-  // The sender's own previews and saved files follow the package on this gift, like the recipient's.
-  const unlocked = !!paid;
-  useEffect(() => {
-    showMark(!unlocked);
-    return () => showMark(true);
-  }, [unlocked]);
   // a special box, effect or item is only sent with Forever
   const selected = special ? "forever" : picked === "starter" && minimum !== "starter" ? minimum : picked;
   const needsPayment = !sent && !paid && selected !== "starter";

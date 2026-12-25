@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LAYOUT_BY_ID, itemId, type StripDoc, type StripItem } from "@/lib/strip";
 import { ensureDecoded, itemBox, renderStrip } from "@/lib/stripRender";
 import { stickerDataUrl } from "@/lib/stickers";
-import { loadMark } from "@/lib/watermark";
+import { loadMark, watchMark } from "@/lib/watermark";
 
 export type Tool = { kind: "select" } | { kind: "stamp"; key: string; color: string } | { kind: "erase" };
 
@@ -29,6 +29,7 @@ export default function StripEditor({ doc, onLive, onCheckpoint, onCommit, selec
   const canvas = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
+  useEffect(() => watchMark(() => setTick((t) => t + 1)), []); // the logo on the strip comes and goes with the package
   const [box, setBox] = useState({ w: 0, h: 0 });
   const L = LAYOUT_BY_ID[doc.layout];
 

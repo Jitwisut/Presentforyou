@@ -7,6 +7,7 @@ import { GiftSchedule, GiftLinkField, GiftShare } from "../GiftSendControls";
 import { ChooseDraft, useDraftConflict } from "@/components/DraftConflict";
 import { bindSchedule } from "@/lib/useSchedule";
 import { bindForever, closeForever, newExtras } from "@/lib/forever";
+import { usePaidMark } from "@/lib/usePaidMark";
 import { draftKey, watchDraft, writeLocalDraft } from "@/lib/draftStorage";
 import { useSchedule } from "@/lib/useSchedule";
 
@@ -107,6 +108,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   }, [ready]);
 
   useEffect(() => closeForever, []);
+  usePaidMark(gift);
 
   // ---- load: edit existing gift, else local draft
   useEffect(() => {

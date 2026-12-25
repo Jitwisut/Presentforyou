@@ -8,6 +8,7 @@ import { bindSchedule } from "@/lib/useSchedule";
 import { bindForever, closeForever, newExtras } from "./forever";
 import { draftKey, watchDraft, writeLocalDraft } from "./draftStorage";
 import { supabase } from "./supabase";
+import { usePaidMark } from "./usePaidMark";
 
 interface Draft<P> {
   version?: string;
@@ -68,6 +69,7 @@ export function useGiftDraft<P>({
   }, [ready]);
 
   useEffect(() => closeForever, []);
+  usePaidMark(gift);
 
   const setGift = useCallback((row: GiftRow<P> | null) => {
     giftRef.current = row;
