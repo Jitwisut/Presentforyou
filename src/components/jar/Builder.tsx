@@ -3,6 +3,7 @@ import { confirmAction } from "@/components/ConfirmModal";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { VoiceRecorder } from "../MediaFields";
+import { PaidExtras } from "../forever/ForeverPicker";
 import PlanSection, { usePackage } from "../PlanSection";
 import Jar from "./Jar";
 import JarLook from "./JarLook";
@@ -226,6 +227,7 @@ export default function Builder({ editId }: { editId: string | null }) {
               {!valid && letters.length > 0 && <p className="text-xs text-ink-soft">ทุกใบต้องมีชื่อ &ldquo;เปิดเมื่อ…&rdquo; และอย่างน้อยหนึ่งอย่าง (ข้อความ รูป หรือเสียง)</p>}
               {!sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}
             </fieldset>
+            {paid && !sent && <PaidExtras gift={gift} busy={!!busy} />}
             {!paid && !sent && <PlanSection gift={gift} plan={plan} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />}
             {(paid || plan.picked === "starter" || sent) && (
               <button className="btn btn-primary w-full" disabled={!!busy || !valid || !!gift?.opened_at} onClick={send}>

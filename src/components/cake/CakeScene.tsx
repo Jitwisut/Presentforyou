@@ -1,4 +1,6 @@
 "use client";
+import Special from "../forever/Special";
+import { useForeverItem } from "@/lib/forever";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 /* eslint-disable react-hooks/immutability -- imperative three.js: per-frame animation, clip planes, orbit controls toggled during gestures */
 
@@ -67,7 +69,8 @@ const maxReach = (shape: CakeDoc["shape"]) => Math.max(...outlineCache(shape).ma
 function FitCamera({ doc, box, cut, above, foot }: { doc: CakeDoc; box: boolean; cut: boolean; above: boolean; foot: number }) {
   const { camera, size, controls } = useThree();
   const tiers = tierLayout(doc);
-  const tall = doc.candles.kind !== "none" || !!doc.cookie.text.trim();
+  const sparkler = useForeverItem("cake");
+  const tall = doc.candles.kind !== "none" || !!doc.cookie.text.trim() || sparkler;
   const H = tiers.reduce((a, t) => a + t.h, 0) + (box ? 0.6 : tall ? 0.6 : 0.3);
   const R = tiers[0].r * maxReach(doc.shape) + (box ? 0.45 : 0.25) + (cut ? 0.35 : 0);
   // from above only the top matters: let it fill the frame, so there is room for a finger
@@ -469,6 +472,7 @@ function Cake({ props, spin, low, foot }: { props: Props; spin: React.RefObject<
           onTopperDown={editing ? onTopperDown : undefined}
         />
       )}
+      {(!box || box === "gone") && <Special type="cake" position={[0, tiers.at(-1)!.y + tiers.at(-1)!.h, -tiers.at(-1)!.r * 0.62]} scale={Math.min(1, Math.max(0.5, tiers.at(-1)!.r / 0.72))} />}
       {cut === "marked" && <CutMarker doc={doc} />}
       {box && box !== "gone" && <GiftBox doc={doc} stage={box} onTap={props.onBoxTap} />}
       {/* the plane must stay well wider than the footprint (box walls fall open flat) or its square edge shows */}

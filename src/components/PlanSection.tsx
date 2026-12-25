@@ -4,6 +4,9 @@ import { useState } from "react";
 import GiftCheckout from "./GiftCheckout";
 import type { GiftRow } from "@/lib/gifts";
 import { PACKAGES, PACKAGE_IDS, paidPackage, unlockedWord, type PackageId } from "@/lib/packages";
+import { changeExtras, hasExtras, useForever } from "@/lib/forever";
+import { confirmAction } from "./ConfirmModal";
+import ForeverPicker, { PaidExtras } from "./forever/ForeverPicker";
 import PackagePrice from "./PackagePrice";
 import { usePricing } from "@/lib/siteFlags";
 
@@ -13,13 +16,23 @@ import { usePricing } from "@/lib/siteFlags";
  */
 export function usePackage<P>(gift: GiftRow<P> | null, minimum: PackageId = "starter") {
   const [picked, setPicked] = useState<PackageId>(minimum === "starter" ? "starter" : minimum);
+  const special = hasExtras(useForever().extras);
   const paid = paidPackage(gift);
   const sent = gift?.status === "sent";
-  const selected = picked === "starter" && minimum !== "starter" ? minimum : picked;
+  // a special box, effect or item is only sent with Forever
+  const selected = special ? "forever" : picked === "starter" && minimum !== "starter" ? minimum : picked;
   const needsPayment = !sent && !paid && selected !== "starter";
   const blocked = !sent && !paid && selected === "starter" && minimum !== "starter";
   const duration = paid ? paid.duration : PACKAGES[selected].duration;
-  return { picked: selected, setPicked, paid, needsPayment, blocked, duration, minimum };
+  /** Taking a smaller package means leaving the extras out, so ask first. */
+  const pick = async (id: PackageId) => {
+    if (special && id !== "forever") {
+      if (!(await confirmAction(`แพ็ก ${PACKAGES[id].name} ใส่ของพิเศษไม่ได้ เอาของพิเศษที่เลือกไว้ออกไหม?`))) return;
+      changeExtras({ box: null, seal: "", effect: null, item: false });
+    }
+    setPicked(id);
+  };
+  return { picked: selected, setPicked: pick, paid, needsPayment, blocked, duration, minimum };
 }
 
 export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy, disabled = false }: {
@@ -34,11 +47,17 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
   const mode = usePricing();
   if (gift?.status === "sent") return null;
   if (plan.paid) {
-    return <p className="sticker-sm bg-mint p-3 text-sm font-bold">✓ {unlockedWord(plan.paid)} · {plan.paid.name} · ลิงก์เปิดได้ {plan.paid.duration}</p>;
+    return (
+      <>
+        <p className="sticker-sm bg-mint p-3 text-sm font-bold">✓ {unlockedWord(plan.paid)} · {plan.paid.name} · ลิงก์เปิดได้ {plan.paid.duration}</p>
+        <PaidExtras gift={gift} busy={!!busy} />
+      </>
+    );
   }
   const order = PACKAGE_IDS;
   return (
     <section className="@container space-y-2">
+      <ForeverPicker unlocked={false} busy={!!busy} />
       <h3 className="font-bold">เลือกแพ็กเกจ</h3>
       <p className="text-xs text-ink-soft">{mode === "free" ? "ช่วงนี้ส่งฟรีทุกแพ็ก ไม่ต้องโอน" : "เลือกแพ็กสำหรับของขวัญชิ้นนี้"} · ผู้รับเปิดดูฟรี · เริ่มนับเวลาเมื่อถึงเวลาเปิด</p>
       <div className="grid gap-2 @[460px]:grid-cols-3">
@@ -48,7 +67,7 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
           const on = id === plan.picked;
           return (
             <button key={id} type="button" aria-pressed={on} disabled={!!busy || locked}
-              onClick={() => plan.setPicked(id)}
+              onClick={() => void plan.setPicked(id)}
               className={`rounded-2xl border-2 p-3 text-left transition disabled:opacity-50 ${on ? `border-ink ${item.bg} shadow-[2px_3px_0_var(--color-ink)]` : "border-ink/25 bg-white hover:border-ink"}`}>
               <span className="block font-display font-bold">{item.name} {on && "✓"}</span>
               <span className="block text-sm font-bold">

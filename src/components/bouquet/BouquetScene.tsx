@@ -1,4 +1,5 @@
 "use client";
+import Special from "../forever/Special";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 import { recordScene } from "@/lib/video";
@@ -376,6 +377,7 @@ function Bouquet({ bouquet, editable, selectedId, onSelect, onMove, spin, autoRo
         })}
       </group>
       <GroundShadow y={layout.bottomY - 0.08} size={scale} wide={style === "bag"} />
+      <Special type="bouquet" scale={Math.max(1, scale)} />
       {bouquet.scene && <Air scene={bouquet.scene} background={bouquet.background} moving={!!autoRotate && !reduced} />}
     </group>
   );

@@ -1,4 +1,5 @@
 "use client";
+import Special from "../forever/Special";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as T from "three";
@@ -154,6 +155,7 @@ function Stage({ positions, stars, look, dim, selected, onPick, angle, reduced }
         <meshBasicMaterial map={glow} color="#8a6aa0" transparent opacity={0.32} depthWrite={false} />
       </mesh>
       <Nook left={look.left} right={look.right} base={look.base} accent={color || "#ff8fb0"} y={TABLE} night={dim} />
+      <Special type="jar" position={[-0.68, 1.08, -0.1]} night={dim} />
       <group position-y={TABLE} scale={fit}>
         <group ref={spin} position={[0, -0.05 - TABLE, 0]}>
           {stars.map((s, i) => (

@@ -6,6 +6,7 @@ import { useStepHistory } from "@/lib/useStepHistory";
 import { GiftSchedule, GiftLinkField, GiftShare } from "../GiftSendControls";
 import { ChooseDraft, useDraftConflict } from "@/components/DraftConflict";
 import { bindSchedule } from "@/lib/useSchedule";
+import { bindForever, closeForever, newExtras, ownForever } from "@/lib/forever";
 import { draftKey, watchDraft, writeLocalDraft } from "@/lib/draftStorage";
 import { useSchedule } from "@/lib/useSchedule";
 
@@ -105,6 +106,9 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
     if (ready) return watchDraft(storage.current, () => { conflict.current = true; });
   }, [ready]);
 
+  useEffect(() => closeForever, []);
+  useEffect(() => ownForever(gift), [gift]);
+
   // ---- load: edit existing gift, else local draft
   useEffect(() => {
     let active = true;
@@ -130,6 +134,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       const keepLocal = changed && row?.updated_at ? await resolve(row.updated_at) : false;
       if (!active) return;
       bindSchedule(scoped, account, row, keepLocal ? row?.updated_at : draft?.version);
+      bindForever("bouquet", scoped, row, keepLocal ? row?.updated_at : draft?.version);
 
       if (row && (editId || changed)) {
         const local = !row.opened_at && (keepLocal || draft?.version === row.updated_at) && draft?.giftId === row.id ? draft : null;
@@ -409,6 +414,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
                   setPayload(emptyBouquet());
                   setGiftId(null);
                   setGift(null);
+                  newExtras();
                   setContributionData(null);
                   setGroupMode(startGroup);
                   setSelected(null);

@@ -1,5 +1,7 @@
 "use client";
 
+import { unmarked } from "./forever";
+
 /** The brand mark (gift box, bear and name) with a white edge, so it reads on light, dark and photo backgrounds. */
 export const MARK = { src: "/watermark.webp", w: 742, h: 170 };
 
@@ -29,6 +31,7 @@ export function loadMark(): Promise<void> {
 
 /** Stamp the mark on a finished picture or video frame. `x` is its left, middle or right edge, `y` its middle. */
 export function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, align: "left" | "center" | "right" = "center") {
+  if (unmarked()) return; // saved from a Forever gift
   const h = (width * MARK.h) / MARK.w;
   const left = align === "left" ? x : align === "right" ? x - width : x - width / 2;
   ctx.save();

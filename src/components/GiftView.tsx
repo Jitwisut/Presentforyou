@@ -24,9 +24,12 @@ import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
 import ReplyPanel, { useFloaters } from "./ReplyPanel";
 import Watermark from "./Watermark";
+import Falling from "./forever/Falling";
+import GiftBox, { OPENING_MS } from "./forever/GiftBox";
+import { closeForever, normalizeExtras, openForever, useForever } from "@/lib/forever";
 import { musicTrack } from "@/lib/music";
 import { supabase } from "@/lib/supabase";
-import { contributionStems, type Contribution } from "@/lib/gifts";
+import { contributionStems, type Contribution, type GiftType } from "@/lib/gifts";
 import { FLOWER_BY_KIND, flowerCount, normalizeBouquet, type BouquetPayload } from "@/lib/bouquet";
 import type { StripDoc } from "@/lib/strip";
 import { normalizeCake, type CakeDoc, type CandleGift } from "@/lib/cake";
@@ -64,6 +67,8 @@ export interface Opened<P = unknown> {
   /** bouquet: {kind,color} flowers · photobooth: {slot, photo} shots */
   contributions: { name: string; message?: string; flower: Record<string, unknown> }[];
   locked?: boolean;
+  /** Forever extras, null for every other package */
+  extras?: unknown;
   /** grow: watering state from the server */
   grow?: GrowState | null;
   expired?: boolean;
@@ -122,6 +127,10 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     }
   }, [type]);
 
+  const effect = useForever().extras.effect;
+  useEffect(() => closeForever, []);
+  const skip = useRef<(() => void) | null>(null);
+
   if (peek === "unavailable") return (
     <Shell>
       <div className="space-y-4 text-center">
@@ -145,6 +154,11 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     }
     setOpening(true);
     setOpenError(false);
+    // a special box plays open while the gift is on its way; another tap skips the rest
+    const played = normalizeExtras(peek.extras).box ? new Promise<void>((done) => {
+      skip.current = done;
+      setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : OPENING_MS);
+    }) : null;
     try {
       const { data, error } = await supabase().rpc("open_gift", { p_slug: slug });
       if (error || !data) return setOpenError(true);
@@ -159,6 +173,8 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         // while the card is being read
         if (bouquet.card.text) void import("./bouquet/flowers").then(({ warmUp }) => warmUp(bouquet.stems.map((s) => s.kind))).catch(() => {});
       }
+      await played;
+      openForever(g.type as GiftType, g.extras);
       const track = giftSong(g);
       if (track && audio) {
         audio.src = track.src;
@@ -182,10 +198,13 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
       <audio ref={player} controls aria-label={song?.title ?? "เพลงประกอบ"}
         className={song ? "fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-3 z-30 h-11 w-44" : "hidden"} />
       {stage !== "envelope" && gift ? (
-        <OpenedGift gift={gift} slug={slug} stage={stage} setStage={setStage} />
+        <>
+          <OpenedGift gift={gift} slug={slug} stage={stage} setStage={setStage} />
+          {effect && <Falling effect={effect} />}
+        </>
       ) : (
         <Shell>
-          <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} />
+          <Envelope peek={peek} lockedUntil={lockedUntil} onUnlocked={() => setLockedUntil(null)} onOpen={open} opening={opening} onSkip={() => skip.current?.()} />
           {openError && <p role="alert" className="alert-error mt-3 text-center">เปิดไม่สำเร็จ ลองแตะเปิดอีกครั้งนะ</p>}
         </Shell>
       )}
@@ -268,9 +287,10 @@ function useCountdown(target: number | null, skew: number) {
   return target ? Math.max(0, target - now) : 0;
 }
 
-function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening }: {
-  peek: GiftPeek; lockedUntil: { at: number; skew: number } | null; onUnlocked: () => void; onOpen: () => void; opening: boolean;
+function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening, onSkip }: {
+  peek: GiftPeek; lockedUntil: { at: number; skew: number } | null; onUnlocked: () => void; onOpen: () => void; opening: boolean; onSkip: () => void;
 }) {
+  const { box, seal } = normalizeExtras(peek.extras);
   const left = useCountdown(lockedUntil?.at ?? null, lockedUntil?.skew ?? 0);
   useEffect(() => {
     if (lockedUntil && left === 0) onUnlocked();
@@ -285,7 +305,12 @@ function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening }: {
         {peek.sender_name ? `${peek.sender_name} ส่ง${what}มาให้` : `มี${what}มาถึงคุณ`}
       </h1>
       <div className="relative my-6">
-        <LetterDoodle className={`h-52 w-52 ${lockedUntil ? "" : "wiggle"}`} />
+        {box ? (
+          // the button below does the same, so this one is only for fingers that go for the box
+          <div onClick={lockedUntil ? undefined : opening ? onSkip : onOpen} className={lockedUntil ? "" : "cursor-pointer"}>
+            <GiftBox box={box} seal={seal} opening={opening} className="h-56 w-60" />
+          </div>
+        ) : <LetterDoodle className={`h-52 w-52 ${lockedUntil ? "" : "wiggle"}`} />}
         <Sparkle className="absolute -right-2 top-4 h-8 w-8" />
         <Sparkle className="absolute -left-3 bottom-8 h-6 w-6" />
       </div>
