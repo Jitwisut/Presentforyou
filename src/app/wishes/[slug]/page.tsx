@@ -59,8 +59,20 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             </div>
           </header>
 
-          {item.groups.map(group => (
-            <section key={group.title} className="space-y-3">
+          {item.groups.length > 3 && (
+            <nav aria-label="หมวดข้อความในหน้านี้" className="sticker-sm bg-white p-5">
+              <ul className="grid gap-2 leading-7 sm:grid-cols-2">
+                {item.groups.map((group, i) => (
+                  <li key={group.title}>
+                    <a className="font-bold underline" href={`#group-${i + 1}`}>{group.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
+          {item.groups.map((group, i) => (
+            <section key={group.title} id={`group-${i + 1}`} className="scroll-mt-20 space-y-3">
               <h2 className="font-display text-2xl font-bold">{group.title}</h2>
               <div className="grid gap-4">
                 {group.items.map(text => (
