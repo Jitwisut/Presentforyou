@@ -29,7 +29,7 @@ export default function Reveal({ doc, slug, close }: { doc: GlobeDoc; slug?: str
         )}
       </div>
       {open && slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
-      {open && slug && <Link href="/snowglobe" className="btn btn-primary w-full">ทำลูกแก้วหิมะให้คนอื่นบ้าง</Link>}
+      {open && slug && <Link href="/snowglobe?from=gift" className="btn btn-primary w-full">ทำลูกแก้วหิมะให้คนอื่นบ้าง</Link>}
     </Container>
   );
 }

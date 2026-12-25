@@ -318,7 +318,7 @@ export default function CakeReveal({ doc, senderName, friends, slug, preview, ex
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>
-            {!preview && <Link href="/cake" className="btn btn-primary w-full">แต่งเค้กตอบกลับ</Link>}
+            {!preview && <Link href="/cake?from=gift" className="btn btn-primary w-full">แต่งเค้กตอบกลับ</Link>}
             {expiresAt && (
               <p className="text-center text-xs text-ink-soft">
                 เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} · เทียนจะค่อย ๆ มอดตามเวลา

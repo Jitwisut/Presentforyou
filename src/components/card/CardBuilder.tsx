@@ -28,8 +28,8 @@ const PhotoLook = dynamic(() => import("./CardLook").then((m) => m.PhotoLook), {
 
 const TABS = ["เทมเพลต", "ข้อความ", "สติกเกอร์", "รูป", "วาด", "พื้นหลัง", "ทั้งใบ", "เพลง/เสียง", "ส่ง"] as const;
 type Tab = (typeof TABS)[number];
-/** The design a new card opens with. */
-const FIRST = 14;
+/** The design a new card opens with: "เมืองข้ามปี" for New Year (14 is the Christmas village). Its occasion is the one the picker opens on. */
+const FIRST = 18;
 const MAX_SONG = 5_000_000;
 
 const readAsDataUrl = (blob: Blob) =>
@@ -57,7 +57,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
   const [faceKey, setFaceKey] = useState<FaceKey>("cover");
   const [selected, select] = useState(-1);
   const [tab, setTab] = useState<Tab>("เทมเพลต");
-  const [occasion, setOccasion] = useState("christmas");
+  const [occasion, setOccasion] = useState(doc.occasion);
   const [pen, setPen] = useState({ color: PEN_COLORS[0], width: 8 });
   const [preview, setPreview] = useState(false);
   const [groupLocal, setGroup] = useState<boolean | null>(null);

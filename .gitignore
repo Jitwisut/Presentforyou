@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# pictures from scripts/analytics-journey.mjs
+/analytics-shots/

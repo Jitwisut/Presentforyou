@@ -286,7 +286,7 @@ function Notice({ title, body, children }: { title: string; body: string; childr
       <h1 className="font-display text-2xl font-bold">{title}</h1>
       <p className="mt-2 text-ink-soft">{body}</p>
       {children && <div className="mt-4">{children}</div>}
-      <Link href="/" className={children ? "mt-2 flex min-h-11 items-center justify-center text-sm underline" : "btn btn-primary mt-5"}>ทำของขวัญของคุณเอง</Link>
+      <Link href="/?from=gift" className={children ? "mt-2 flex min-h-11 items-center justify-center text-sm underline" : "btn btn-primary mt-5"}>ทำของขวัญของคุณเอง</Link>
     </div>
   );
 }
@@ -452,7 +452,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
           <button className="btn btn-ghost" onClick={saveVideo} disabled={!!busy}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
         </div>
 
-        <Link href="/bouquet" className="btn btn-primary w-full">จัดช่อตอบแทนกลับไป</Link>
+        <Link href="/bouquet?from=gift" className="btn btn-primary w-full">จัดช่อตอบแทนกลับไป</Link>
         <p className="text-center text-xs text-ink-soft">
           เปิดดูได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}
         </p>
