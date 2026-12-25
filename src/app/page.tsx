@@ -81,7 +81,7 @@ export default function Home() {
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
               <Sparkle className="h-4 w-4" /> presentmellow · ของขวัญ 3D ที่ทำเองกับมือ
             </p>
-            <h1 className="font-display text-[clamp(1.75rem,9vw,2.25rem)] font-bold leading-[1.35] sm:text-6xl md:text-5xl lg:text-6xl">
+            <h1 className="font-display text-[clamp(1.75rem,9vw,2.25rem)] font-bold leading-[1.35] text-wrap sm:text-6xl md:text-5xl lg:text-6xl">
               ส่งของขวัญออนไลน์<br />
               <span className="relative inline-block">
                 <span className="relative z-10">ทำเองให้คนพิเศษ</span>
@@ -190,7 +190,7 @@ export default function Home() {
         {/* pricing */}
         <section id="pricing" className="scroll-mt-20 py-12">
           <h2 className="font-display mb-6 text-2xl font-bold sm:text-3xl">ส่งของขวัญออนไลน์ราคาเท่าไร?</h2>
-          <p className="mb-4 text-sm">แต่งของขวัญได้ฟรี เลือกแพ็กเกจเมื่อพร้อมส่ง จ่ายหนึ่งครั้งส่งได้หนึ่งชิ้น ผู้รับเปิดดูฟรี ถ้าต้องการส่ง<Link className="inline-flex min-h-11 items-center underline" href="/snowglobe">ลูกแก้วหิมะ</Link>หรือ<Link className="inline-flex min-h-11 items-center underline" href="/grow">ต้นไม้ที่โตทุกวัน</Link> ให้เลือก Lover หรือ Forever</p>
+          <p className="mb-4 text-sm">แต่งของขวัญได้ฟรี เลือกแพ็กเกจเมื่อพร้อมส่ง จ่ายหนึ่งครั้งส่งได้หนึ่งชิ้น ผู้รับเปิดดูฟรี ถ้าต้องการส่ง<Link className="underline" href="/snowglobe">ลูกแก้วหิมะ</Link>หรือ<Link className="underline" href="/grow">ต้นไม้ที่โตทุกวัน</Link> ให้เลือก Lover หรือ Forever</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {PACKAGE_IDS.map((id) => {
               const item = PACKAGES[id];

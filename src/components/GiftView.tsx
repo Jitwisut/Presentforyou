@@ -331,7 +331,7 @@ function Envelope({ peek, lockedUntil, onUnlocked, onOpen, opening, onSkip }: {
       {lockedUntil ? (
         <div className="sticker bg-white px-6 py-4">
           <p className="text-sm text-ink-soft">ของขวัญจะเปิดได้ในอีก</p>
-          <div className="font-display mt-1 flex gap-3 text-3xl font-bold tabular-nums">
+          <div className="font-display mt-1 flex justify-center gap-3 whitespace-nowrap text-3xl font-bold tabular-nums max-[22rem]:gap-1.5 max-[22rem]:text-2xl">
             {d > 0 && <span>{d}<small className="text-sm"> วัน</small></span>}
             <span>{String(h).padStart(2, "0")}</span>:<span>{String(m).padStart(2, "0")}</span>:<span>{String(s).padStart(2, "0")}</span>
           </div>
@@ -350,6 +350,7 @@ function Card({ payload, onNext }: { payload: BouquetPayload; onNext: () => void
   const { card } = payload;
   return (
     <div className="pop-in w-full max-w-md">
+      <h1 className="sr-only">ข้อความ{card.from ? `จาก ${card.from}` : "ถึงคุณ"}</h1>
       <div className="sticker relative bg-white p-6 sm:p-8" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
         {card.to && <p className="font-display text-lg font-bold">ถึง {card.to}</p>}
         <p className="font-display mt-3 whitespace-pre-wrap text-lg leading-8">{card.text}</p>
@@ -402,6 +403,7 @@ function BouquetReveal({ slug, gift, onCard }: { slug: string; gift: Opened<Bouq
 
   return (
     <main id="main-content" tabIndex={-1} className="min-h-dvh" style={{ background: p.background }}>
+      <h1 className="sr-only">ช่อดอกไม้{gift.sender_name && `จาก ${gift.sender_name}`}</h1>
       <section className="relative h-[68dvh] min-h-[380px]">
         <LazyScene handle={scene} bouquet={bouquet} autoRotate bloomIn className="h-full w-full" />
         {p.floating && (

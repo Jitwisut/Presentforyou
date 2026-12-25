@@ -25,8 +25,12 @@ export function ConnectionStatus() {
   useEffect(() => {
     const connection = () => setOffline(!navigator.onLine);
     let timer: number | undefined;
+    let shown = 0;
     const clear = () => { window.clearTimeout(timer); setStored(""); };
     const saved = () => {
+      // every edit is saved; saying so once a minute is enough and keeps the note off the tools
+      if (Date.now() - shown < 60_000) return;
+      shown = Date.now();
       window.clearTimeout(timer);
       setStored(path);
       timer = window.setTimeout(clear, 2400);

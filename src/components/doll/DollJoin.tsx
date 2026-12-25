@@ -79,9 +79,9 @@ export default function DollJoin({ token, group }: { token: string; group: Group
           </label>
           <div>
             <p className="mb-2 text-sm font-semibold">ตัวอะไรดี</p>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-2 max-[24rem]:grid-cols-4">
               {FREE_ANIMALS.map((a) => (
-                <button key={a.id} className={`sticker-sm flex flex-col items-center px-1 py-1.5 text-xs font-bold ${animal === a.id ? "bg-pink" : "bg-white"}`} onClick={() => { setAnimal(a.id); setColor(a.color); }}>
+                <button key={a.id} aria-pressed={animal === a.id} className={`sticker-sm flex flex-col items-center px-1 py-1.5 text-xs font-bold ${animal === a.id ? "bg-pink" : "bg-white"}`} onClick={() => { setAnimal(a.id); setColor(a.color); }}>
                   <Image src={`/dolls/${a.id}.webp`} width={56} height={56} alt="" unoptimized />{a.th}
                 </button>
               ))}

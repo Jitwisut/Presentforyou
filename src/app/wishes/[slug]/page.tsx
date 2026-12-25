@@ -1,3 +1,4 @@
+import Thai from "@/components/Thai";
 import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import { notFound } from "next/navigation";
@@ -34,8 +35,8 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
         <article className="mt-5 space-y-8">
           <header className={`sticker grid items-center gap-5 p-5 sm:grid-cols-[1fr_12rem] sm:p-8 ${item.color}`}>
             <div>
-              <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl">{item.heading}</h1>
-              <p data-speakable className="mt-4 leading-7">{item.intro}</p>
+              <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl"><Thai>{item.heading}</Thai></h1>
+              <p data-speakable className="mt-4 leading-7"><Thai>{item.intro}</Thai></p>
             </div>
             <Image
               src={item.image}
@@ -61,10 +62,10 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
 
           {item.groups.length > 3 && (
             <nav aria-label="หมวดข้อความในหน้านี้" className="sticker-sm bg-white p-5">
-              <ul className="grid gap-2 leading-7 sm:grid-cols-2">
+              <ul className="grid gap-x-3 sm:grid-cols-2">
                 {item.groups.map((group, i) => (
                   <li key={group.title}>
-                    <a className="font-bold underline" href={`#group-${i + 1}`}>{group.title}</a>
+                    <a className="flex min-h-11 items-center font-bold underline" href={`#group-${i + 1}`}>{group.title}</a>
                   </li>
                 ))}
               </ul>
@@ -98,8 +99,6 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             </div>
           </section>
         </article>
-        <div className="mt-8">
-        </div>
       </main>
       <SiteFooter />
     </>

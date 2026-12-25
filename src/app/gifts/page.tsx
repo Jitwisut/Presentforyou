@@ -1,3 +1,4 @@
+import Thai from "@/components/Thai";
 import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
@@ -30,7 +31,7 @@ export default function Gifts() {
         />
         <Trail path="/gifts" />
         <header className="space-y-4">
-          <h1 className="font-display text-3xl font-bold sm:text-5xl">ไอเดียของขวัญออนไลน์ 3D เลือกตามโอกาส</h1>
+          <h1 className="font-display text-3xl font-bold leading-snug sm:text-5xl">ไอเดียของขวัญออนไลน์ 3D เลือกตามโอกาส</h1>
           <p data-speakable className="max-w-2xl leading-7 text-ink-soft">
             อยากให้คนรับได้ทำอะไรตอนเปิดลิงก์ในแชต LINE? เลือกจาก 10 โอกาสสำคัญ ตั้งแต่เป่าเทียนเค้กวันเกิด การ์ดปีใหม่ เว็บขอเป็นแฟน เว็บง้อแฟน ไปจนถึงช่อดอกไม้รับปริญญาและของขวัญรักทางไกล
           </p>
@@ -57,7 +58,7 @@ export default function Gifts() {
                     unoptimized
                   />
                   <span className="text-xs font-bold uppercase tracking-wide text-ink-soft">{catalog[`/gifts/${slug}`].name}</span>
-                  <h2 className="mt-1 font-display text-xl font-bold">{idea.heading}</h2>
+                  <h2 className="mt-1 font-display text-xl font-bold"><Thai>{idea.heading}</Thai></h2>
                 </Link>
               </li>
             );
@@ -65,13 +66,13 @@ export default function Gifts() {
         </ul>
 
         <section className="space-y-3">
-          <h2 className="font-display text-2xl font-bold">เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบ</h2>
+          <h2 className="font-display text-2xl font-bold"><Thai>เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบ</Thai></h2>
           <p className="leading-7 text-ink-soft">ตารางสรุปว่าของขวัญชิ้นไหนเหมาะกับโอกาสอะไร ชวนเพื่อนทำร่วมกันได้ไหม และเริ่มต้นส่งฟรีได้หรือเปล่า</p>
           <GiftComparisonTable />
         </section>
 
         <section className="space-y-3">
-          <h2 className="font-display text-2xl font-bold">อยากให้เปิดของขวัญได้นานแค่ไหน?</h2>
+          <h2 className="font-display text-2xl font-bold"><Thai>อยากให้เปิดของขวัญได้นานแค่ไหน?</Thai></h2>
           <p className="leading-7 text-ink-soft">นัดเปิดพร้อมกันภายในหนึ่งชั่วโมงใช้ Starter ได้สำหรับของขวัญพื้นฐาน ยกเว้นลูกแก้วหิมะและต้นไม้ที่โตทุกวัน หากอยากให้กลับมาเปิดซ้ำในวันอื่น เลือกแพ็กเกจตามระยะเวลาที่ต้องการ</p>
           <Plans />
         </section>

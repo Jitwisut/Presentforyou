@@ -8,6 +8,7 @@ import { useGiftDraft } from "@/lib/useGiftDraft";
 import { giftUrl } from "@/lib/gifts";
 import { newTree, normalizeTree, options, ornaments, themes, toppers, type Option, type TreeDoc } from "@/lib/christmas";
 import ChristmasReveal from "./ChristmasReveal";
+import StickyPreview from "../StickyPreview";
 import Tree from "./Tree";
 import { preload } from "./LazyTree";
 import Tabs from "../Tabs";
@@ -26,6 +27,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   const [doc, setDoc] = useState(newTree);
   const [step, setStep] = useState(0);
   const wishField = useRef<HTMLTextAreaElement>(null);
+  const controls = useRef<HTMLFieldSetElement>(null);
   const [active, select] = useState(0);
   const [pane, setPane] = useState<keyof typeof PANES>("wishes");
   const [part, setPart] = useState<keyof typeof PARTS>("tree");
@@ -66,7 +68,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
           ซ่อนคำอวยพรไว้ 6 ชิ้น เมื่ออ่านครบ ไฟจะสว่างพร้อมข้อความพิเศษ
         </p>
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
-          <div className={step === 0 && pane !== "wishes" ? "sticky top-1 z-10 md:top-5" : "md:sticky md:top-5"}>
+          <StickyPreview dressing={step === 0 && pane !== "wishes"} controls={controls}>
             <Tree
               className={`${studio.pine} mx-auto w-full max-w-[min(100%,40svh)] md:max-w-full`}
               doc={doc}
@@ -83,8 +85,8 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
                     }
               }
             />
-          </div>
-          <fieldset disabled={!!busy} className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
+          </StickyPreview>
+          <fieldset ref={controls} disabled={!!busy} className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
             {step === 0 ? (
               <>
                 <Tabs label="ส่วนที่แต่ง" items={PANES} value={pane} onChange={setPane} />

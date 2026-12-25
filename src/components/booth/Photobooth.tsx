@@ -12,7 +12,9 @@ import { preload as preloadBooth } from "./LazyBooth";
 import Samples from "./Samples";
 import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import SceneField from "../SceneField";
+import StepButtons from "../StepButtons";
 import Tabs from "../Tabs";
+import ToolTabs from "../ToolTabs";
 import { Parts } from "../christmas/Decor";
 import StripEditor, { type Tool } from "./StripEditor";
 import {
@@ -257,7 +259,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
             {boothPage === "scene" ? (
               <SceneField scene={doc.scene} background={PAGE} onPick={(scene) => update((d) => ({ ...d, scene: scene === "studio" ? undefined : scene }))} />
             ) : (
-              <ul className="grid grid-cols-4 gap-1.5 lg:grid-cols-2 lg:gap-2.5">
+              <ul className="grid grid-cols-4 gap-1.5 max-[359px]:grid-cols-3 lg:grid-cols-2 lg:gap-2.5">
                 {BOOTH_GROUPS[boothPage ?? groupOf(doc.booth)].ids.map((id) => BOOTH_BY_ID[id]).map((b) => (
                   <li key={b.id}>
                     <button
@@ -291,8 +293,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
         <section className="relative flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle,#ffffff,transparent_70%)] p-4 lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]">
           <div className="flex w-full max-w-md items-center justify-between text-sm">
             <div className="flex gap-1">
-              <button className="chip text-xs" onClick={undo} disabled={!hist.p} aria-label="ย้อน">เลิกทำ</button>
-              <button className="chip text-xs" onClick={redo} disabled={!hist.f} aria-label="ทำซ้ำ">ทำซ้ำ</button>
+              <button className="chip text-xs" onClick={undo} disabled={!hist.p} >เลิกทำ</button>
+              <button className="chip text-xs" onClick={redo} disabled={!hist.f}>ทำซ้ำ</button>
             </div>
             <button
               className="chip btn-danger text-xs"
@@ -344,20 +346,10 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
           <div className="sticky top-0 z-10 space-y-3 border-b-2 border-dashed border-ink/20 bg-paper p-3">
             {stepNav}
             {step === 1 && (
-              <div className="flex gap-1 overflow-x-auto">
-                {TABS.map(([id, label]) => (
-                  <button
-                    key={id}
-                    onClick={() => {
-                      setTab(id);
-                      if (id !== "stamp") setTool({ kind: "select" });
-                    }}
-                    className={`flex min-w-14 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ToolTabs label="ส่วนที่แต่ง" items={TABS} value={tab} onChange={(id) => {
+                setTab(id);
+                if (id !== "stamp") setTool({ kind: "select" });
+              }} />
             )}
           </div>
 
@@ -581,10 +573,8 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
               setTool({ kind: "select" });
             })} />}
 
-            <div className="flex justify-between gap-3 pt-2">
-              <button className="btn btn-ghost whitespace-nowrap" onClick={() => goStep(step - 1)}>← ย้อนกลับ</button>
-              {step < 3 && <button className="btn btn-primary" onClick={() => { setCamera(false); setTool({ kind: "select" }); goStep(step + 1); }}>{step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"}{"\u00a0→"}</button>}
-            </div>
+            <StepButtons back={() => goStep(step - 1)} label={step === 1 ? "ต่อไป: ข้อความ" : "ต่อไป: ส่ง"}
+              next={step < 3 ? () => { setCamera(false); setTool({ kind: "select" }); goStep(step + 1); } : undefined} />
           </div>
         </aside>
       </div>

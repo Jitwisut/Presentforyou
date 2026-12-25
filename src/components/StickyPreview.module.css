@@ -1,0 +1,31 @@
+.preview {
+  min-width: 0;
+}
+/* the page's own side padding is 1rem: the strip reaches the edges of the screen */
+@media (width < 48rem) {
+  .dressing {
+    margin-inline: -1rem;
+    padding: 0.25rem 1rem;
+  }
+  .pinned {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--paper);
+  }
+}
+/* two columns: the preview never lies over the controls */
+@media (width >= 48rem) {
+  .preview {
+    position: sticky;
+    top: 1rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+  .preview {
+    position: sticky;
+    top: 4px;
+    margin: 0;
+    padding: 0;
+  }
+}

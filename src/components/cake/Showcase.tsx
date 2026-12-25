@@ -120,7 +120,7 @@ export default function Showcase() {
                 <img onError={event => { if (!event.currentTarget.src.endsWith("/products/cake.webp")) event.currentTarget.src = "/products/cake.webp"; }} src={publicMediaUrl(e.thumb)} alt={e.title} loading="lazy" className="aspect-square w-full bg-[#FFF1E6] object-cover" />
               </button>
               <div className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="truncate text-sm font-bold">{e.title}{e.mine && <span className="ml-1 text-xs font-normal text-ink-soft">(ของฉัน)</span>}</span>
+                <span className="min-w-0 text-sm font-bold [overflow-wrap:anywhere]">{e.title}{e.mine && <span className="ml-1 text-xs font-normal text-ink-soft">(ของฉัน)</span>}</span>
                 <button className={`-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 text-sm ${e.liked ? "text-ink bg-pink" : ""}`} disabled={pending} onClick={() => like(e)} aria-pressed={!!e.liked} aria-label={`กดหัวใจ · ${e.likes.toLocaleString("th-TH")} หัวใจ`}>{e.liked ? "♥" : "♡"} {e.likes.toLocaleString("th-TH")}</button>
               </div>
             </li>
@@ -142,7 +142,7 @@ export default function Showcase() {
             <div className="grid gap-2 p-3">
               <b className="[overflow-wrap:anywhere]">{open.entry.title}</b>
               <div className="flex shrink-0 gap-2">
-                <button className={`chip text-sm ${open.entry.liked ? "bg-pink" : ""}`} disabled={pending} aria-pressed={open.entry.liked} aria-label="กดหัวใจ" onClick={() => like(open.entry)}>{open.entry.liked ? "♥" : "♡"} {open.entry.likes.toLocaleString("th-TH")}</button>
+                <button className={`chip text-sm ${open.entry.liked ? "bg-pink" : ""}`} disabled={pending} aria-pressed={open.entry.liked} aria-label={`กดหัวใจ · ${open.entry.likes.toLocaleString("th-TH")} หัวใจ`} onClick={() => like(open.entry)}>{open.entry.liked ? "♥" : "♡"} {open.entry.likes.toLocaleString("th-TH")}</button>
                 {!open.entry.mine && (
                   <button className="chip text-xs" disabled={pending || reported.has(open.entry.id)} onClick={() => report(open.entry)}>{reported.has(open.entry.id) ? "รายงานแล้ว" : "รายงาน"}</button>
                 )}

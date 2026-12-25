@@ -5,6 +5,8 @@ import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../Gift
 import { minimumPackage } from "@/lib/packages";
 import { PaidExtras } from "../forever/ForeverPicker";
 import PlanSection, { usePackage } from "../PlanSection";
+import StickyPreview from "../StickyPreview";
+import studio from "../christmas/studio.module.css";
 import Plant from "./Plant";
 import PlantLook from "./PlantLook";
 import { preload } from "./LazyPlant";
@@ -28,6 +30,7 @@ export default function Builder({ editId }: { editId: string | null }) {
   const [pane, setPane] = useState<"look" | "words">("look");
   useEffect(preload, []);
   const dressing = pane === "look";
+  const controls = useRef<HTMLFieldSetElement>(null);
   const [step, setStep] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [warning, setWarning] = useState("");
@@ -84,16 +87,18 @@ export default function Builder({ editId }: { editId: string | null }) {
           {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : `แต่งและดูตัวอย่างฟรี · ผู้รับเปิดฟรี`}
         </p>
         <PaidOnlyNotice unlocked={!!paid} what="ต้นไม้" />
-        <div className="grid items-start gap-5 md:grid-cols-2">
-          <div className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 [@media(max-height:420px)]:relative max-w-[min(100%,max(260px,36svh))]" : "max-w-[min(100%,max(260px,44svh))]"}`}>
-            <Plant look={doc} pinned={dressing} stage={shownStage} burst={burst} decor={decorOf(grownOfStage(shownStage))} />
-            <label className={dressing ? "absolute inset-x-0 bottom-1.5 mx-auto flex min-h-11 w-60 max-w-[92%] items-center gap-2 rounded-full bg-white/85 px-3 text-xs font-bold text-ink md:bottom-3" : "mx-auto mt-2 block w-full text-center text-sm font-bold"}>
-              <span className={dressing ? "w-20 shrink-0 truncate" : ""}>{!dressing && "ลองดูการเติบโต · "}{stageNames[shownStage]}</span>
-              <input type="range" aria-label="ลองดูการเติบโต" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage + 1} จาก 5 ${stageNames[shownStage]}`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className="block h-11 w-full min-w-0" />
-            </label>
-          </div>
+        <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
+          <StickyPreview dressing={dressing} controls={controls}>
+            <div className={`${studio.square} relative mx-auto w-full md:max-w-full ${dressing ? "max-w-[min(100%,max(260px,36svh))]" : "max-w-[min(100%,max(260px,44svh))]"}`}>
+              <Plant look={doc} pinned={dressing} stage={shownStage} burst={burst} decor={decorOf(grownOfStage(shownStage))} />
+              <label className={dressing ? "absolute inset-x-0 bottom-1.5 mx-auto flex min-h-11 w-60 max-w-[92%] items-center gap-2 rounded-full bg-white/85 px-3 text-xs font-bold text-ink md:bottom-3" : "mx-auto mt-2 block w-full text-center text-sm font-bold"}>
+                <span className={dressing ? "w-20 shrink-0 truncate" : ""}>{!dressing && "ลองดูการเติบโต · "}{stageNames[shownStage]}</span>
+                <input type="range" aria-label="ลองดูการเติบโต" aria-valuetext={`ตัวอย่างระยะที่ ${shownStage + 1} จาก 5 ${stageNames[shownStage]}`} min={0} max={4} step={1} value={shownStage} onChange={(e) => setShownStage(Number(e.target.value))} className="block h-11 w-full min-w-0" />
+              </label>
+            </div>
+          </StickyPreview>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
-            <fieldset className="min-w-0 space-y-4" disabled={!!busy}>
+            <fieldset ref={controls} className="min-w-0 space-y-4" disabled={!!busy}>
               <legend className="mb-2 font-display text-xl font-bold">แต่งต้นไม้</legend>
               <Tabs label="ส่วนที่แต่ง" items={{ look: "หน้าตาต้นไม้", words: `ข้อความ${doc.message.trim() ? " ✓" : ""}` }} value={pane} onChange={setPane} />
               {pane === "look" ? (

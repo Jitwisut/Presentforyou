@@ -68,7 +68,7 @@ export default function GroupJoin({ token }: { token: string }) {
 
       {failed && <div role="alert" className="alert-error">เชื่อมต่อไม่ได้ <button className="btn btn-ghost" onClick={() => { setFailed(false); retry(n => n + 1); }}>ลองอีกครั้ง</button></div>}
       {!failed && group === undefined && <p className="text-center text-ink-soft">กำลังโหลด…</p>}
-      {group === null && <p className="sticker bg-white p-6 text-center">ไม่พบลิงก์ชวนนี้ อาจถูกปิดไปแล้ว</p>}
+      {group === null && <h1 className="sticker bg-white p-6 text-center">ไม่พบลิงก์ชวนนี้ อาจถูกปิดไปแล้ว</h1>}
 
       {group && (
         <>

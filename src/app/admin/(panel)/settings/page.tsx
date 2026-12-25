@@ -1,4 +1,5 @@
-import { Badge, ErrorPanel, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
+import DataTable from "@/components/DataTable";
+import { Badge, ErrorPanel, PageTitle, Panel } from "@/components/admin/ui";
 import FreeModeSettings from "@/components/admin/FreeModeSettings";
 import { requireAdmin } from "@/lib/adminAuth";
 import { loadAdmins, loadAudit, loadFreeMode } from "@/lib/adminData";
@@ -37,17 +38,16 @@ export default async function Page() {
 
         <Panel title="บันทึกการเปลี่ยนแปลง (audit log)" sub="30 รายการล่าสุด">
           {!audit.ok ? <ErrorPanel message={audit.error} /> : audit.data.length === 0 ? <p className="text-sm text-ink-soft">ยังไม่มีการเปลี่ยนแปลง</p> : (
-            <TableWrap min="min-w-[460px]">
-              <thead><tr><th scope="col" className={th}>เวลา</th><th scope="col" className={th}>การกระทำ</th><th scope="col" className={th}>รายละเอียด</th></tr></thead>
-              <tbody>
-                {audit.data.map((a) => (
-                  <tr key={a.id}>
-                    <td className={`${td} whitespace-nowrap`}>{fmtTime(a.at)}</td><td className={td}>{ACTION_TH[a.action] ?? a.action}</td>
-                    <td className={`${td} font-mono text-xs`}><details><summary className="cursor-pointer py-3">ดูรายละเอียด</summary>{Object.entries(a.detail ?? {}).filter(([key, value]) => ["id", "label", "kind", "last3", "active", "enabled"].includes(key) && ["boolean","string","number"].includes(typeof value)).map(([k, v]) => `${k}: ${String(v)}`).join(" · ") || "—"}</details></td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableWrap>
+            <DataTable few caption="บันทึกการเปลี่ยนแปลง" captionHidden
+              columns={[{ label: "เวลา", nowrap: true }, { label: "การกระทำ" }, { label: "รายละเอียด" }]}
+              rows={audit.data.map((a) => ({
+                key: String(a.id),
+                cells: [
+                  fmtTime(a.at),
+                  ACTION_TH[a.action] ?? a.action,
+                  <details key="detail" className="font-mono text-xs"><summary className="cursor-pointer py-3">ดูรายละเอียด</summary>{Object.entries(a.detail ?? {}).filter(([key, value]) => ["id", "label", "kind", "last3", "active", "enabled"].includes(key) && ["boolean","string","number"].includes(typeof value)).map(([k, v]) => `${k}: ${String(v)}`).join(" · ") || "—"}</details>,
+                ],
+              }))} />
           )}
         </Panel>
 

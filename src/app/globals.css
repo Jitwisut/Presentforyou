@@ -32,8 +32,17 @@
   --color-butter-deep: var(--butter-deep);
   --color-sky: var(--sky);
   --color-peach: var(--peach);
+  /* room for Thai vowels and tone marks above and below: the defaults (1.2, 1.1) make two-line titles touch */
+  --text-3xl--line-height: 1.35;
+  --text-4xl--line-height: 1.3;
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
+}
+
+/* DataTable: `stack:` applies when its box is too narrow for the columns. */
+@custom-variant stack {
+  @container wide (width < 40rem) { @slot; }
+  @container few (width < 26rem) { @slot; }
 }
 
 html {
@@ -57,6 +66,15 @@ body {
 
 .font-display {
   font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+}
+
+@layer base {
+  /* no single word left alone on the last line */
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  input[type="range"] { accent-color: var(--pink-deep); }
+  input:is([type="checkbox"], [type="radio"]) { accent-color: var(--ink); }
+  label:has(> input[type="checkbox"]) { min-height: 44px; }
 }
 
 /* Component classes live in the components layer so Tailwind utilities on the same
@@ -103,10 +121,17 @@ body {
     background: white;
     transition: background 0.15s;
   }
+  /* a button centres its own text; a link in the same shape has to be told */
+  a.chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
   .field {
     width: 100%;
     border: 2px solid var(--ink);
     border-radius: 14px;
+    min-height: 44px;
     padding: 0.65rem 0.9rem;
     background: white;
     outline: none;
@@ -264,6 +289,8 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Preserve keyboard visibility around sticky controls and the audio player. */
 html { scroll-padding-block: 6rem 5rem; }
 body { overflow-wrap: anywhere; }
+/* "anywhere" also lets a narrow column cut a label mid-word. Labels are ours, so they keep whole words. */
+:is(button, .btn, .chip, label, th, caption) { overflow-wrap: break-word; }
 .field:focus-visible, input[type="range"]:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -356,10 +383,11 @@ dialog.overlay > .countdown-preview { padding: 0; }
   header.sticky { position: static; }
 }
 
-@media (width < 64rem) {
-  .admin-tabs {
-    background:
-      linear-gradient(var(--paper), var(--paper)) right / 1.5rem 100% no-repeat local,
-      linear-gradient(to left, #3b2f4a25, transparent) right / 1.5rem 100% no-repeat scroll;
-  }
+/* A shadow on the side where a sideways-scrolling bar has more. The solid layers move with the content and cover it at the ends. */
+.scroll-tabs {
+  background:
+    linear-gradient(var(--paper), var(--paper)) left / 1.5rem 100% no-repeat local,
+    linear-gradient(var(--paper), var(--paper)) right / 1.5rem 100% no-repeat local,
+    linear-gradient(to right, #3b2f4a25, transparent) left / 1.5rem 100% no-repeat scroll,
+    linear-gradient(to left, #3b2f4a25, transparent) right / 1.5rem 100% no-repeat scroll;
 }

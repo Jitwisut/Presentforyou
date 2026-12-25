@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <header className="flex items-center justify-between gap-3 py-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" aria-label="presentmellow — หน้าแรก"><LogoFull width={112} /></Link>
-          <span className="rounded-full border-2 border-ink bg-lilac px-2.5 py-0.5 text-xs font-bold">ADMIN</span>
+          <span className="rounded-full border-2 border-ink bg-lilac px-2.5 py-0.5 text-xs font-bold whitespace-nowrap">ADMIN</span>
         </div>
         <div className="flex shrink-0 items-center gap-3 text-sm">
           <span className="hidden min-w-0 truncate sm:block" title={admin.email}>{admin.email} · {admin.role === "owner" ? "เจ้าของ" : "ดูอย่างเดียว"}</span>

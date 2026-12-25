@@ -1,4 +1,5 @@
-import { Badge, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
+import DataTable from "@/components/DataTable";
+import { Badge, PageTitle, Panel } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/adminAuth";
 import { PLAN_GROUPS, baht } from "@/lib/adminLabels";
 
@@ -10,18 +11,12 @@ export default async function Page() {
       <div className="space-y-5">
         {PLAN_GROUPS.map((g) => (
           <Panel key={g.name} title={g.name}>
-            <TableWrap min="min-w-[480px]">
-              <thead><tr><th scope="col" className={th}>แพ็กเกจ</th><th scope="col" className={`${th} text-right`}>ราคา</th><th scope="col" className={th}>อายุลิงก์</th><th scope="col" className={th}>สิทธิ์</th></tr></thead>
-              <tbody>
-                {g.rows.map((r) => (
-                  <tr key={r.name}>
-                    <td className={`${td} font-bold`}>{r.name}</td>
-                    <td className={`${td} text-right`}>{r.price === 0 ? <Badge bg="bg-mint">ฟรี</Badge> : <b>{baht(r.price)}</b>}</td>
-                    <td className={`${td} whitespace-nowrap`}>{r.duration}</td><td className={td}>{r.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableWrap>
+            <DataTable few caption={g.name} captionHidden
+              columns={[{ label: "แพ็กเกจ", nowrap: true }, { label: "ราคา", end: true, nowrap: true }, { label: "อายุลิงก์", nowrap: true }, { label: "สิทธิ์" }]}
+              rows={g.rows.map((r) => ({
+                key: r.name,
+                cells: [r.name, r.price === 0 ? <Badge key="price" bg="bg-mint">ฟรี</Badge> : <b key="price">{baht(r.price)}</b>, r.duration, r.note],
+              }))} />
           </Panel>
         ))}
       </div>

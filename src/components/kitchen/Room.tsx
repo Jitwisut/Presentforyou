@@ -94,18 +94,19 @@ function Frame({ children, round = 0, bowl = 0, away }: { children: React.ReactN
   const router = useRouter();
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <p className="font-display text-lg font-bold">ครัวสองเรา</p>
+      {/* one row even on a 320px phone, like the other two-person room */}
+      <div className="flex min-h-11 items-center justify-between gap-2 whitespace-nowrap">
+        <p className="font-display text-lg font-bold max-[359px]:text-base">ครัวสองเรา</p>
         {(round === 5 || round === 6) && <p className="text-sm font-bold">ด่าน 3 · {round === 5 ? "แต่งเค้ก" : "เป่าเทียน"}</p>}
         {round > 0 && round < 5 && (
           <p className="flex items-center gap-1.5 text-sm font-bold">
             <span>{round === 4 ? `ด่าน 2 · ชาม ${at}` : `ด่าน 1 · รอบ ${at}`} จาก 3</span>
-            {[1, 2, 3].map((n) => <span key={n} aria-hidden className={`size-3 rounded-full border-2 border-ink ${n <= at ? "bg-pink-deep" : "bg-white"}`} />)}
+            {[1, 2, 3].map((n) => <span key={n} aria-hidden className={`size-3 rounded-full border-2 border-ink max-[359px]:hidden ${n <= at ? "bg-pink-deep" : "bg-white"}`} />)}
           </p>
         )}
-        <button type="button" className="min-h-11 text-sm underline" onClick={async () => {
+        <button type="button" aria-label="ออกจากห้อง" className="min-h-11 min-w-11 text-right text-sm underline" onClick={async () => {
           if (await confirmAction("ออกจากห้องนี้และกลับไปหน้าเริ่มเกมไหม?")) router.push("/kitchen");
-        }}>ออกจากห้อง</button>
+        }}>{round > 0 ? "ออก" : "ออกจากห้อง"}</button>
       </div>
       <p role="status" className={away ? "sticker-sm bg-butter px-3 py-2 text-sm font-bold" : "sr-only"}>{away}</p>
       {children}
@@ -267,7 +268,7 @@ function Tray({ room, state, seat, small, last, onPick }: { room: string; state:
           {jars.map((jar, i) => (
             <button key={i} aria-label={`ขวดที่ ${i + 1} · ${jarName(jar)}`} aria-pressed={chosen === i} onClick={() => setChosen(i)}
               className={`grid place-items-center rounded-2xl border-2 p-1.5 transition ${chosen === i ? "border-ink bg-butter" : "border-ink/20 bg-paper"}`}>
-              <JarPicture jar={jar} className={small ? "w-[4.2rem]" : "w-20"} />
+              <JarPicture jar={jar} className={`w-full ${small ? "max-w-[4.2rem]" : "max-w-20"}`} />
             </button>
           ))}
         </div>

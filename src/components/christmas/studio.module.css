@@ -7,18 +7,10 @@
     grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
     gap: 12px;
   }
-  .studio > :first-child {
-    position: sticky;
-    top: 4px;
-    max-width: 100%;
-  }
   .studio .pine {
     max-width: min(100%, calc((100svh - 66px) * 0.878));
   }
-  .studio .globe {
+  .studio .square {
     max-width: min(100%, 94svh);
-  }
-  .studio .globe:not(.editing) {
-    position: static;
   }
 }

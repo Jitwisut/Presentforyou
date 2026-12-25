@@ -158,12 +158,12 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
           <div className="space-y-3 md:sticky md:top-4">
             <div className="grid grid-cols-3 gap-1 rounded-2xl bg-paper p-1">
               {FACE_KEYS.map((k) => (
-                <button key={k} type="button" className="chip min-h-11 text-sm" aria-pressed={faceKey === k} onClick={() => { setFaceKey(k); select(-1); }}>{FACE_TH[k]}</button>
+                <button key={k} type="button" className="chip min-h-11 px-1 text-sm" aria-pressed={faceKey === k} onClick={() => { setFaceKey(k); select(-1); }}>{FACE_TH[k]}</button>
               ))}
             </div>
             <FaceEditor doc={doc} side={faceKey} face={face} onChange={setFace} checkpoint={checkpoint} selected={selected} select={select} drawing={drawing} pen={pen} />
             <div className="flex gap-2">
-              <button className="btn btn-ghost flex-1" disabled={!hist.length} onClick={undo}>↶ ย้อนกลับ</button>
+              <button className="btn btn-ghost flex-1" disabled={!hist.length} onClick={undo}>เลิกทำ</button>
               <button className="btn btn-ghost flex-1" onPointerDown={preload} onPointerEnter={preload} onFocus={preload} onClick={() => setPreview(true)}>ดูแบบ 3D</button>
             </div>
           </div>

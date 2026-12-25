@@ -1,4 +1,5 @@
-import { Badge, ErrorPanel, PageTitle, Panel, TableWrap, td, th } from "@/components/admin/ui";
+import DataTable from "@/components/DataTable";
+import { Badge, ErrorPanel, PageTitle, Panel } from "@/components/admin/ui";
 import { listing, pageSize, Paging, type Search } from "@/components/admin/Paging";
 import { requireAdmin } from "@/lib/adminAuth";
 import { loadErrors } from "@/lib/adminData";
@@ -16,28 +17,26 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
           <p className="text-sm">24 ชั่วโมงล่าสุด <b>{r.data.lastDay}</b> รายการ</p>
           <Paging query={query} length={r.data.rows.length} />
           {r.data.rows.length === 0 ? <Panel><p className="text-sm text-ink-soft">ยังไม่มีข้อผิดพลาด</p></Panel> : (
-            <TableWrap min="min-w-[640px]">
-              <thead><tr><th scope="col" className={th}>เวลา</th><th scope="col" className={th}>ที่มา</th><th scope="col" className={th}>หน้า</th><th scope="col" className={th}>ข้อความ</th></tr></thead>
-              <tbody>
-                {r.data.rows.slice(0, pageSize).map((e) => (
-                  <tr key={e.id}>
-                    <td className={`${td} whitespace-nowrap`}>{fmtTime(e.at)}</td>
-                    <td className={td}><Badge bg={e.source === "server" ? "bg-pink" : "bg-lilac"}>{e.source === "server" ? "เซิร์ฟเวอร์" : "เบราว์เซอร์"}</Badge></td>
-                    <td className={`${td} font-mono text-xs break-all`}>{e.path ?? "—"}</td>
-                    <td className={`${td} text-sm`}>
-                      <details>
-                        <summary className="cursor-pointer break-words py-2">{e.message}</summary>
-                        <div className="space-y-1 pb-2 font-mono text-xs text-ink-soft">
-                          {e.digest && <div>digest: {e.digest}</div>}
-                          {e.ua && <div className="break-all">{e.ua}</div>}
-                          {e.stack && <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all">{e.stack}</pre>}
-                        </div>
-                      </details>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableWrap>
+            <Panel>
+              <DataTable caption="ข้อผิดพลาดล่าสุด" captionHidden
+                columns={[{ label: "เวลา", nowrap: true }, { label: "ที่มา" }, { label: "หน้า" }, { label: "ข้อความ" }]}
+                rows={r.data.rows.slice(0, pageSize).map((e) => ({
+                  key: String(e.id),
+                  cells: [
+                    fmtTime(e.at),
+                    <Badge key="source" bg={e.source === "server" ? "bg-pink" : "bg-lilac"}>{e.source === "server" ? "เซิร์ฟเวอร์" : "เบราว์เซอร์"}</Badge>,
+                    <span key="path" className="font-mono text-xs">{e.path ?? "—"}</span>,
+                    <details key="message">
+                      <summary className="cursor-pointer break-words py-2">{e.message}</summary>
+                      <div className="space-y-1 pb-2 font-mono text-xs text-ink-soft">
+                        {e.digest && <div>digest: {e.digest}</div>}
+                        {e.ua && <div className="break-all">{e.ua}</div>}
+                        {e.stack && <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all">{e.stack}</pre>}
+                      </div>
+                    </details>,
+                  ],
+                }))} />
+            </Panel>
           )}
         </div>
       )}

@@ -55,7 +55,7 @@ export default function Builder({ editId }: { editId: string | null }) {
         <div className="grid items-start gap-5 md:grid-cols-2">
           <fieldset className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6" disabled={!!busy || locked}>
             <legend className="sr-only">พลุและคำอวยพรของคุณ</legend>
-            <h3 className="font-display text-xl font-bold">พลุของคุณ</h3>
+            <h2 className="font-display text-xl font-bold">พลุของคุณ</h2>
             <FireworkPicker shape={doc.shape} color={doc.color} scene={doc.scene} onShape={(shape) => set({ shape })} onColor={(color) => set({ color })} />
             <label className="block font-bold">ชื่อของคุณ
               <input className="field mt-1 font-normal" maxLength={40} value={doc.from} onChange={(e) => set({ from: e.target.value })} />
@@ -118,7 +118,7 @@ export default function Builder({ editId }: { editId: string | null }) {
             {sent && !saved && <p>บันทึกการแก้ไขก่อนแชร์</p>}
             {sent && saved && (
               <div className="space-y-3">
-                <h3 className="font-display text-xl font-bold">ห้องพร้อมแล้ว ชวนเพื่อนได้เลย</h3>
+                <h2 className="font-display text-xl font-bold">ห้องพร้อมแล้ว ชวนเพื่อนได้เลย</h2>
                 <p className="text-sm">ส่งลิงก์นี้ลิงก์เดียว เพื่อนเขียนคำอวยพรแล้วเข้าห้องรอต่อได้ทันที รับได้ 40 คน</p>
                 <GiftShare link={joinUrl(gift.group_token)} label="ลิงก์ชวนเพื่อน" text={doc.title} lineText={`มา${doc.title}ด้วยกันนะ`} />
                 <Link href={giftUrl(gift.slug)} className="btn btn-primary w-full">เข้าห้องรอ</Link>

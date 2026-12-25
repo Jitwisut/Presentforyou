@@ -1,3 +1,4 @@
+import Thai from "@/components/Thai";
 import CopyNote from "@/components/seo/CopyNote";
 import { minimumPackage } from "@/lib/packages";
 import Image from "next/image";
@@ -41,8 +42,8 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
         <article className="mt-5 space-y-8">
           <header className={`sticker grid items-center gap-5 p-5 sm:grid-cols-[1fr_13rem] sm:p-8 ${idea.color}`}>
             <div>
-              <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl">{idea.heading}</h1>
-              <p data-speakable className="mt-4 leading-7">{idea.intro}</p>
+              <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl"><Thai>{idea.heading}</Thai></h1>
+              <p data-speakable className="mt-4 leading-7"><Thai>{idea.intro}</Thai></p>
             </div>
             <Image
               src={idea.image}
@@ -108,8 +109,6 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             </div>
           </section>
         </article>
-        <div className="mt-8">
-        </div>
       </main>
       <SiteFooter />
     </>

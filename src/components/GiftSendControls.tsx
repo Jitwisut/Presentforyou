@@ -55,7 +55,7 @@ export function GiftSchedule({ schedule, groupHint, disabled }: {
   });
   return (
     <section>
-      <h3 className="mb-2 text-sm font-bold">ส่งเมื่อไหร่</h3>
+      <h2 className="mb-2 text-sm font-bold">ส่งเมื่อไหร่</h2>
       <div className="flex gap-2">
         <button className="chip" disabled={disabled} aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
         <button className="chip" disabled={disabled} aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>

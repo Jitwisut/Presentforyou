@@ -495,6 +495,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
         {cam.stream && cam.state === "recording" && <LiveBubble stream={cam.stream} />}
 
         <div className="pointer-events-none absolute inset-x-0 top-4 flex flex-col items-center gap-2 px-4 text-center">
+          {spread >= 0 && <Title className="sr-only">หนังสือบอกรัก{senderName && ` จาก ${senderName}`}</Title>}
           {spread < 0 && (
             <>
               <Title className={`font-display text-2xl font-bold ${sceneOf(doc).dark ? "text-white drop-shadow-[0_2px_4px_rgba(0,0,0,.5)]" : "drop-shadow-[0_2px_0_white]"}`}>{senderName ? `${senderName} ทำหนังสือเล่มนี้ให้คุณ` : "มีหนังสือเล่มเล็ก ๆ มาถึงคุณ"}</Title>
