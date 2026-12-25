@@ -8,6 +8,7 @@ import { Graph } from "@/components/seo/Graph";
 import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
 import { catalog, occasions } from "@/lib/seo/catalog";
 import { ideas } from "@/lib/seo/ideas";
+import { wishCount } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
 
 export const dynamicParams = false;
@@ -81,7 +82,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-2xl font-bold">ตัวอย่างข้อความที่ฝากไปกับของขวัญ</h2>
               <Link href={`/wishes/${idea.relatedWish}`} className="text-sm font-semibold underline">
-                ดู{catalog[`/wishes/${idea.relatedWish}`].name}เพิ่มอีก 12 แบบ →
+                ดู{catalog[`/wishes/${idea.relatedWish}`].name}เพิ่มอีก {wishCount(idea.relatedWish)} แบบ →
               </Link>
             </div>
             <div className="grid gap-4">

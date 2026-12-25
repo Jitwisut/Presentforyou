@@ -4,7 +4,7 @@ import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
 import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
 import { catalog, wishCategories, type Path } from "@/lib/seo/catalog";
-import { wishes } from "@/lib/seo/wishes";
+import { wishCount, wishes } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/wishes");
@@ -56,7 +56,7 @@ export default function WishesIndex() {
                     className="mx-auto mb-4 size-32 object-contain"
                     unoptimized
                   />
-                  <span className="text-xs font-bold text-ink-soft">{catalog[`/wishes/${slug}`].name} · 12 ข้อความ</span>
+                  <span className="text-xs font-bold text-ink-soft">{catalog[`/wishes/${slug}`].name} · {wishCount(slug)} ข้อความ</span>
                   <h2 className="mt-1 font-display text-xl font-bold">{item.heading}</h2>
                 </Link>
               </li>
