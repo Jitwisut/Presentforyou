@@ -282,6 +282,8 @@ input[type="range"] { min-height: 44px; }
   :focus-visible { outline: 3px solid Highlight; }
 }
 
+body:has(.consent-bar) > p.fixed[role="status"] { bottom: calc(11.5rem + env(safe-area-inset-bottom)); }
+body:has(.consent-bar) { padding-bottom: calc(11.5rem + env(safe-area-inset-bottom)); }
 body:has(audio.fixed) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 
 nav a, a.underline:not(:is(p, li) *), a[href="/"].flex, a[href^="mailto:"]:not(:is(p, li) *) {

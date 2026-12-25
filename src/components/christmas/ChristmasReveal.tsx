@@ -68,7 +68,7 @@ export default function ChristmasReveal({
         </button>
       )}
       {done && slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
-      {done && slug && <Link href="/christmas" className="btn btn-primary w-full">แต่งต้นคริสต์มาสให้คนอื่นบ้าง</Link>}
+      {done && slug && <Link href="/christmas?from=gift" className="btn btn-primary w-full">แต่งต้นคริสต์มาสให้คนอื่นบ้าง</Link>}
     </Container>
   );
 }

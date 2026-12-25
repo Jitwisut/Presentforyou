@@ -130,7 +130,7 @@ export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "วิดีโอสั้น"}</button>
             <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("wall")}>{busy === "wall" ? "…" : "วอลเปเปอร์"}</button>
           </div>
-          <Link href="/photobooth" className="btn btn-primary w-full">ถ่ายแถบรูปตอบกลับ</Link>
+          <Link href="/photobooth?from=gift" className="btn btn-primary w-full">ถ่ายแถบรูปตอบกลับ</Link>
           <p className="text-center text-xs text-ink-soft">
             เปิดดูได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}
           </p>

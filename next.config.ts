@@ -20,6 +20,13 @@ const line = {
   frame: ["https://liff.line.me", "https://liff-subwindow.line.me", "https://access.line.me"],
 };
 const turnstile = "https://challenges.cloudflare.com";
+// Google Analytics, only when it is set up (components/Analytics)
+const ga = process.env.NEXT_PUBLIC_GA_ID ? {
+  script: " https://www.googletagmanager.com",
+  img: " https://www.googletagmanager.com https://*.google-analytics.com",
+  connect: " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://*.g.doubleclick.net",
+  frame: " https://www.googletagmanager.com",
+} : { script: "", img: "", connect: "", frame: "" };
 
 /**
  * Report-Only for now: the browser blocks nothing, it reports what this policy WOULD block to /api/csp-report
@@ -29,13 +36,13 @@ const turnstile = "https://challenges.cloudflare.com";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} ${turnstile} ${line.script.join(" ")}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} ${turnstile} ${line.script.join(" ")}${ga.script}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${sb.http} https://*.line-scdn.net`,
+  `img-src 'self' data: blob: ${sb.http} https://*.line-scdn.net${ga.img}`,
   `media-src 'self' data: blob: ${sb.http}`,
   "font-src 'self' data:",
-  `connect-src 'self' data: blob: ${sb.http} ${sb.ws} ${turnstile} ${line.connect.join(" ")}`,
-  `frame-src ${turnstile} ${line.frame.join(" ")}`,
+  `connect-src 'self' data: blob: ${sb.http} ${sb.ws} ${turnstile} ${line.connect.join(" ")}${ga.connect}`,
+  `frame-src ${turnstile} ${line.frame.join(" ")}${ga.frame}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

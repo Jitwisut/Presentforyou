@@ -578,7 +578,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>}
             <button className="btn btn-ghost w-full" onClick={() => setSpread(-1)}>ปิดหนังสือแล้วอ่านใหม่</button>
-            {!preview && <Link href="/ask" className="btn btn-primary w-full">ทำหนังสือตอบกลับ</Link>}
+            {!preview && <Link href="/ask?from=gift" className="btn btn-primary w-full">ทำหนังสือตอบกลับ</Link>}
             {expiresAt && (
               <p className="text-center text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>
             )}

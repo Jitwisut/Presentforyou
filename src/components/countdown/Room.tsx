@@ -130,7 +130,7 @@ export default function Room({ slug }: { slug: string }) {
     <Center>
       <h1 className="font-display text-2xl font-bold">ห้องนี้ปิดแล้ว</h1>
       <p>ลิงก์หมดอายุหรือเจ้าของห้องลบไปแล้ว</p>
-      <Link href="/countdown" className="btn btn-primary">สร้างห้องของตัวเอง</Link>
+      <Link href="/countdown?from=gift" className="btn btn-primary">สร้างห้องของตัวเอง</Link>
     </Center>
   );
   if (state === "failed") return (
@@ -226,7 +226,7 @@ function After({ room, wishes, gold, seen, onReplay }: { gold: boolean; room: Ro
           </li>
         ))}
       </ul>
-      <Link href="/countdown" className="btn btn-ghost w-full">สร้างห้องของตัวเอง</Link>
+      <Link href="/countdown?from=gift" className="btn btn-ghost w-full">สร้างห้องของตัวเอง</Link>
       <p className="text-center text-xs text-ink-soft">เปิดดูได้ถึง {thaiTime(room.expiresAt)}</p>
     </div>
   );

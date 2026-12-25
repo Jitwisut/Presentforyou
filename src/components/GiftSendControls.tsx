@@ -4,6 +4,7 @@ import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
+import { track } from "@/lib/analytics";
 import { ChooseDraft, type DraftConflict } from "./DraftConflict";
 import LineCardButton from "./line/LineCardButton";
 import { LIFF_ID } from "@/lib/liff";
@@ -82,6 +83,7 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
     try {
       await navigator.clipboard.writeText(link);
       setStatus("copied");
+      if (share) track("share", { method: "copy_link", content_type: "gift" });
     } catch {
       field.current?.focus();
       field.current?.select();
@@ -93,6 +95,7 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
     if (navigator.share) {
       try {
         await navigator.share({ url: link, text });
+        track("share", { method: "share_sheet", content_type: "gift" });
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -111,7 +114,7 @@ export function GiftLinkField({ link, label, share }: { link: string; label: str
       {share && (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <a className={`btn ${LIFF_ID ? "btn-ghost" : "bg-[var(--brand-line)] text-ink"}`} href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer">{LIFF_ID ? "ส่งเป็นข้อความ LINE" : "ส่งทาง LINE"}</a>
+            <a className={`btn ${LIFF_ID ? "btn-ghost" : "bg-[var(--brand-line)] text-ink"}`} href={`https://line.me/R/msg/text/?${encodeURIComponent(`${share.lineText} ${link}`)}`} target="_blank" rel="noreferrer" onClick={() => track("share", { method: "line", content_type: "gift" })}>{LIFF_ID ? "ส่งเป็นข้อความ LINE" : "ส่งทาง LINE"}</a>
             <button className="btn btn-ghost" onClick={() => shareLink(share.text)}>แชร์…</button>
           </div>
           <a className="flex min-h-11 items-center text-sm underline" href={link} target="_blank" rel="noreferrer">เปิดลิงก์แบบผู้รับ</a>

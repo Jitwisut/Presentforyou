@@ -38,7 +38,7 @@ jobs:
         run: npm run build
       - name: Unit and API regression tests
         run: |
-          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages}-test.mjs
+          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics}-test.mjs
           node scripts/release-recovery-test.mjs
       - name: Browser dependencies
         run: npx playwright install --with-deps chromium webkit
@@ -52,5 +52,28 @@ jobs:
           node scripts/pricing-journey.mjs
           node scripts/draft-journey.mjs
           node scripts/accessibility-journey.mjs
+          node scripts/analytics-journey.mjs off
           node scripts/ux-regression.mjs
           UX_BROWSER=webkit node scripts/ux-regression.mjs
+      # The site above is built like today, without an analytics ID. This one has a made-up ID, and Google is never contacted.
+      - name: Build with analytics on
+        env:
+          NEXT_PUBLIC_GA_ID: G-CITEST0000
+        run: npm run build
+      - name: Check consent and what analytics may see
+        run: |
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3218 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3218/ -o /dev/null
+          node scripts/seo-check.mjs http://127.0.0.1:3218
+          node scripts/analytics-journey.mjs
+      # The question only shows once the ID is set in Vercel, so previews do not have it. These pictures do.
+      - name: Keep pictures of the cookie question and the card page
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: analytics-shots
+          path: analytics-shots
+          retention-days: 7
+          if-no-files-found: ignore

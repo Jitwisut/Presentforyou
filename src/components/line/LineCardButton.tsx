@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Liff } from "@line/liff";
 import { LIFF_ID, canPick, cardTarget, fetchCard, getLiff, inLineApp, liffUrl, pickAndSend, shareCardPath } from "@/lib/liff";
 import { captureCover, coverReady } from "@/lib/lineCover";
+import { track } from "@/lib/analytics";
 
 /** Builder routes are named after their gift type (used only to pick the cover's backdrop colour). */
 const TYPES = new Set(["bouquet", "cake", "crochet", "photobooth", "ask", "card", "snowglobe", "christmas", "jar", "grow", "countdown"]);
@@ -42,10 +43,11 @@ export default function LineCardButton({ link }: { link: string }) {
   if (!LIFF_ID || !target) return null;
   const label = "j" in target ? "ชวนเพื่อนทาง LINE" : "ส่งการ์ดทาง LINE";
   const cls = "btn w-full bg-[var(--brand-line)] text-ink";
+  const shared = () => track("share", { method: "line_card", content_type: "g" in target ? "gift" : "invite" });
 
   if (!liff) {
     return (
-      <a className={cls} href={liffUrl(shareCardPath(target))} target="_blank" rel="noreferrer">
+      <a className={cls} href={liffUrl(shareCardPath(target))} target="_blank" rel="noreferrer" onClick={shared}>
         {label}
       </a>
     );
@@ -58,6 +60,7 @@ export default function LineCardButton({ link }: { link: string }) {
       if ("g" in target) await coverReady(target.g);
       const result = await pickAndSend(liff, await fetchCard(target));
       setState(result === "sent" ? "sent" : "idle");
+      if (result === "sent") shared();
     } catch (e) {
       console.error(e);
       setError(e instanceof Error && /[ก-๙]/.test(e.message) ? e.message : "ส่งการ์ดไม่สำเร็จ ลองอีกครั้งนะ");

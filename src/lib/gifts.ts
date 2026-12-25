@@ -2,6 +2,7 @@
 
 import { clearSchedule, draftTime, scheduleAccount, scheduleScope } from "./useSchedule";
 import { extrasPatch, extrasSaved, forgetExtras } from "./forever";
+import { trackGiftCreated } from "./analytics";
 import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
@@ -110,6 +111,7 @@ export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | 
   if (data?.status !== "sent" || !data.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
   clearSchedule(scope);
   forgetExtras();
+  trackGiftCreated(data as GiftRow<P>);
   return data as GiftRow<P>;
 }
 

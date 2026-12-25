@@ -301,7 +301,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("image")}>{busy === "image" ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}</button>
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => save("video")}>{busy === "video" ? "กำลังอัด…" : "ดาวน์โหลดวิดีโอ"}</button>
             </div>
-            {!preview && <Link href="/crochet" className="btn btn-primary w-full">ถักตุ๊กตาตอบกลับ</Link>}
+            {!preview && <Link href="/crochet?from=gift" className="btn btn-primary w-full">ถักตุ๊กตาตอบกลับ</Link>}
             {expiresAt && (
               <p className="text-center text-xs text-ink-soft">
                 เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}

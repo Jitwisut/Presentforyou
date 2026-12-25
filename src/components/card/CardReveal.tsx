@@ -120,7 +120,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
         {saving ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}
       </button>
       {slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
-      {slug && <Link href="/card" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
+      {slug && <Link href="/card?from=gift" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
     </Container>
     </div>

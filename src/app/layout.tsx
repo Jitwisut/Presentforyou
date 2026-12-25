@@ -6,6 +6,7 @@ import "./globals.css";
 import LiffBridge from "@/components/line/LiffBridge";
 import FreeModeBanner from "@/components/FreeModeBanner";
 import ErrorReporter from "@/components/ErrorReporter";
+import Analytics from "@/components/Analytics";
 
 const display = Mali({ variable: "--font-display", subsets: ["thai"], weight: ["500", "600", "700"] });
 const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai"], weight: ["400", "500", "600", "700"] });
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="th-TH" className={`${fontVars} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <a className="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
-        <ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /><ErrorReporter />
+        <ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /><Analytics /><ErrorReporter />
         <ConfirmModal />
       </body>
     </html>

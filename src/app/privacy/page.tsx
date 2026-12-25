@@ -4,6 +4,8 @@ import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
 import { SiteFooter, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
+import { ConsentReset } from "@/components/Analytics";
+import { GA_ID } from "@/lib/analytics";
 
 export const metadata = metadataFor("/privacy");
 export default function Sharing() {
@@ -14,7 +16,7 @@ export default function Sharing() {
         <Graph path="/privacy" />
         <Trail path="/privacy" />
         <h1 className="font-display text-3xl font-bold">นโยบายความเป็นส่วนตัว</h1>
-        <p className="text-sm text-ink-soft">ปรับปรุง 22 ธันวาคม 2569</p>
+        <p className="text-sm text-ink-soft">ปรับปรุง {GA_ID ? "25" : "22"} ธันวาคม 2569</p>
         <p>presentmellow ใช้ข้อมูลเพื่อให้คุณสร้าง ส่ง เปิด และตอบกลับของขวัญออนไลน์ รวมถึงดูแลบัญชี ตรวจรายการชำระเงิน และแก้ปัญหาการใช้งาน</p>
         <div className="sticker-sm bg-mint p-4">
           <p className="font-bold">ติดต่อผู้ดูแลข้อมูล presentmellow</p>
@@ -31,6 +33,15 @@ export default function Sharing() {
         </ul>
         <h2 className="font-display text-xl font-bold">ใครอาจได้รับข้อมูล?</h2>
         <p>เราใช้ Vercel สำหรับให้บริการเว็บและ Supabase สำหรับบัญชี ฐานข้อมูล และไฟล์ ผู้ให้บริการเหล่านี้อาจประมวลผลข้อมูลนอกประเทศไทย รวมถึงสิงคโปร์ เมื่อคุณเลือกใช้ Google, LINE หรือบริการตรวจสลิป ข้อมูลที่จำเป็นจะส่งไปยังผู้ให้บริการที่เกี่ยวข้อง</p>
+        {GA_ID && (
+          <>
+            <h2 id="analytics" className="scroll-mt-20 font-display text-xl font-bold">คุกกี้และสถิติการใช้งาน</h2>
+            <p>เมื่อคุณกดอนุญาตเท่านั้น เราใช้ Google Analytics นับผู้เข้าชมและดูว่าโฆษณาพาคนมาทำของขวัญได้แค่ไหน Google จะได้รับที่อยู่หน้าเว็บสาธารณะที่คุณเปิด เว็บที่พามา รหัสคลิกโฆษณา ชนิดของขวัญและแพ็กเกจ การเริ่มทำ สร้างลิงก์ และแชร์ พร้อมข้อมูลเบราว์เซอร์ อุปกรณ์ และตำแหน่งโดยประมาณ และอาจประมวลผลนอกประเทศไทย</p>
+            <p>เราไม่ส่งชื่อ ข้อความ รูป เสียง หรือลิงก์ของขวัญ และไม่นับในหน้าของขวัญ หน้าชวนเพื่อน ห้องเกม บัญชี และของขวัญของฉัน หากไม่อนุญาต คุณยังใช้เว็บได้ครบทุกอย่าง</p>
+            <p>คุกกี้ของ Google Analytics อยู่ในเบราว์เซอร์นี้ได้ไม่เกิน 2 ปี คุณเปลี่ยนใจได้ทุกเมื่อ ระบบจะหยุดส่งข้อมูลและลบคุกกี้นี้ออกจากเบราว์เซอร์</p>
+            <ConsentReset />
+          </>
+        )}
         <h2 className="font-display text-xl font-bold">เก็บไว้นานแค่ไหน?</h2>
         <p>ร่างในเครื่องอาจอยู่จนกว่าคุณจะลบหรือเคลียร์ข้อมูลเว็บ บัญชี ของขวัญ และไฟล์บนเซิร์ฟเวอร์อาจคงอยู่หลังลิงก์หมดอายุ คุณจัดการของขวัญหรือส่งคำขอลบได้ ระบบตั้งเวลาลบคลิปตอบกลับที่หมดอายุทุกวัน และล้างบันทึกข้อผิดพลาดเกิน 30 วันเมื่อมีการบันทึกรายการใหม่</p>
         <p>รายการชำระเงินยังไม่มีกำหนดลบอัตโนมัติ หากต้องการสอบถามหรือลบข้อมูล โปรดติดต่อเราพร้อมเลขรายการ เราจะตรวจว่าข้อมูลใดยังจำเป็นสำหรับการตรวจสอบยอด ข้อพิพาท หรือการทำบัญชี</p>
