@@ -14,6 +14,7 @@ import { preload } from "./LazyGlobe";
 import Tabs from "../Tabs";
 import { paidPackage, unlockedWord } from "@/lib/packages";
 import { minimumPackage } from "@/lib/packages";
+import { PaidExtras } from "../forever/ForeverPicker";
 import PlanSection, { usePackage } from "../PlanSection";
 import Globe from "./Globe";
 import Reveal from "./Reveal";
@@ -198,6 +199,7 @@ export default function Builder({ editId }: { editId: string | null }) {
                 <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />
               )}
             </fieldset>
+            {paid && !sent && <PaidExtras gift={gift} busy={!!busy} />}
             {!paid ? (
               <PlanSection gift={gift} plan={pkg} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />
             ) : (

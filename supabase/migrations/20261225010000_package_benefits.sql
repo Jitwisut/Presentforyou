@@ -2,7 +2,7 @@
 -- Safe to run before the matching web release: the current site ignores 'paid', and prices do not change.
 -- Gifts already sent keep the expiry they were sent with.
 
--- Same body as 20261219020000_grow.sql, plus 'paid'. Older per-product plans count as paid too.
+-- Run after 20261225000000_forever_extras.sql. Same body as there, plus 'paid'. Older per-product plans count as paid too.
 create or replace function public.open_gift(p_slug text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare g public.gifts;
@@ -29,6 +29,7 @@ begin
     'ask_plan', g.ask_plan, 'sender_name', g.sender_name,
     'recipient_name', g.recipient_name, 'expires_at', g.expires_at, 'group_mode', g.group_mode,
     'unlock_at', g.unlock_at, 'server_now', now(),
+    'extras', forever_extras(g),
     'contributions', coalesce((select jsonb_agg(jsonb_build_object('name', c.name, 'message', c.message, 'flower', c.flower)
                                                 order by c.created_at)
                                from contributions c where c.gift_id = g.id), '[]'::jsonb));

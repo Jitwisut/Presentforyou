@@ -1,5 +1,7 @@
 "use client";
 
+import Special from "../forever/Special";
+import { useForeverItem } from "@/lib/forever";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -159,22 +161,22 @@ function Booth({ booth, printStarted, stripCanvas, scene = "studio", still }: Bo
 
 const LOW = 1.37; // the floor
 const middle = (booth: BoothId) => (TOP[booth] - LOW) / 2;
-function FitCamera({ booth, pad = [0, 0] }: { booth: BoothId; pad?: [number, number] }) {
+function FitCamera({ booth, pad = [0, 0], over }: { booth: BoothId; pad?: [number, number]; /** room above the roof */ over: number }) {
   const { camera, size, invalidate } = useThree();
   const [above, below] = pad;
   /* eslint-disable react-hooks/immutability -- camera is a three.js object */
   useLayoutEffect(() => {
     const lens = camera as THREE.PerspectiveCamera, high = Math.max(1, size.height - above - below), aspect = size.width / high;
-    const z = Math.max((TOP[booth] + LOW) * 1.9, 5 / Math.max(0.1, aspect));
+    const z = Math.max((TOP[booth] + over + LOW) * 1.9, 5 / Math.max(0.1, aspect));
     lens.aspect = aspect;
     // the sky may run past the booth: the view is wider than the frame the booth is fitted to
     if (above || below) lens.setViewOffset(size.width, high, 0, -above, size.width, size.height);
     else lens.clearViewOffset();
     lens.updateProjectionMatrix();
-    camera.position.set(0.17 * z, middle(booth) + 0.075 * z, z);
-    camera.lookAt(0, middle(booth), 0);
+    camera.position.set(0.17 * z, middle(booth) + over / 2 + 0.075 * z, z);
+    camera.lookAt(0, middle(booth) + over / 2, 0);
     invalidate();
-  }, [camera, size.width, size.height, booth, above, below, invalidate]);
+  }, [camera, size.width, size.height, booth, above, below, over, invalidate]);
   /* eslint-enable react-hooks/immutability */
   return null;
 }
@@ -247,6 +249,7 @@ export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProp
   const { ref, dpr } = useSceneQuality();
   const still = !!useReducedMotion();
   const scene: SceneKey = props.scene ?? "studio";
+  const sign = useForeverItem("photobooth") ? 0.66 : 0;
   return (
     <Canvas
       ref={ref}
@@ -262,13 +265,14 @@ export default function BoothScene({ onUnavailable, ...props }: BoothPreviewProp
     >
       {!still && <Motion printing={props.printStarted != null} />}
       <Watch onUnavailable={onUnavailable} />
-      <FitCamera booth={props.booth} pad={props.pad} />
+      <FitCamera booth={props.booth} pad={props.pad} over={sign} />
       {scene !== "studio" && <Air scene={scene} background={props.background ?? "#FFF9F4"} moving={!still} size={1.25} y={middle(props.booth)} behind />}
       <group onClick={props.onTap}>
         <Booth {...props} still={still} />
+        <Special type="photobooth" position={[0, TOP[props.booth] - 0.06, 0]} scale={0.8} />
       </group>
       <Footprint dark={scene === "night"} />
-      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={1.1} maxPolarAngle={1.75} minAzimuthAngle={-0.7} maxAzimuthAngle={0.7} target={[0, middle(props.booth), 0]} />
+      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={1.1} maxPolarAngle={1.75} minAzimuthAngle={-0.7} maxAzimuthAngle={0.7} target={[0, middle(props.booth) + sign / 2, 0]} />
     </Canvas>
   );
 }

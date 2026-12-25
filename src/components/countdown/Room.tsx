@@ -3,6 +3,7 @@ import Link from "@/components/FeedbackLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Modal from "../Modal";
 import { GiftLinkField } from "../GiftSendControls";
+import Falling from "../forever/Falling";
 import Show, { type View } from "./Show";
 import { colors, normalizeCountdown, normalizeLanterns, thaiTime, wishesOf, type CountdownDoc, type Lantern, type Wish } from "@/lib/countdown";
 import { countdownImage, countdownVideo } from "@/lib/countdownMedia";
@@ -10,6 +11,7 @@ import { showMark } from "@/lib/watermark";
 import { createSound, type FireworkSound } from "@/lib/fireworkSound";
 import { shareOrDownload } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
+import { closeForever, openForever, useForever } from "@/lib/forever";
 import { useServerClock } from "@/lib/useServerClock";
 import { joinUrl } from "@/lib/gifts";
 
@@ -37,6 +39,8 @@ export default function Room({ slug }: { slug: string }) {
   /** set when somebody watches the show again: their own private start time */
   const [replay, setReplay] = useState<number | null>(null);
   const [seen, setSeen] = useState(false);
+  const { extras } = useForever();
+  useEffect(() => closeForever, []);
   const onView = useCallback((k: View["k"]) => {
     setView(k);
     if (k === "headline" || k === "wish") setSeen(true);
@@ -46,6 +50,7 @@ export default function Room({ slug }: { slug: string }) {
     const { data, error } = await supabase().rpc("countdown_room", { p_slug: slug });
     if (error) return setState((s) => (s === "open" ? s : "failed"));
     if (!data) return setState("gone");
+    openForever("countdown", data.extras);
     const doc = normalizeCountdown(data as Partial<CountdownDoc>);
     setRoom({
       title: doc.title, headline: doc.headline, scene: doc.scene, host: data.host, token: data.token,
@@ -86,7 +91,7 @@ export default function Room({ slug }: { slug: string }) {
         if (error) return setLate(true);
         if (data?.locked) return;
         if (!data || data.expired) return setState("gone");
-        showMark(!data.paid);
+        showMark(!data.paid && !data.extras);
         setWishes(wishesOf(normalizeCountdown(data.payload), data.contributions));
       } catch {
         if (alive) setLate(true);
@@ -161,9 +166,10 @@ export default function Room({ slug }: { slug: string }) {
             </div>
           )}
         </Show>
+        {extras.effect && view && !waiting && <Falling effect={extras.effect} />}
       </div>
       {ended && wishes && (
-        <After room={room} wishes={wishes} seen={seen} onReplay={() => {
+        <After room={room} wishes={wishes} gold={extras.item} seen={seen} onReplay={() => {
           setReplay(now() + 5000);
           setView("ten");
           window.scrollTo({ top: 0 });
@@ -183,16 +189,16 @@ export default function Room({ slug }: { slug: string }) {
   );
 }
 
-function After({ room, wishes, seen, onReplay }: { room: RoomInfo; wishes: Wish[]; seen: boolean; onReplay: () => void }) {
+function After({ room, wishes, gold, seen, onReplay }: { gold: boolean; room: RoomInfo; wishes: Wish[]; seen: boolean; onReplay: () => void }) {
   const [busy, setBusy] = useState<"image" | "video" | null>(null);
   const [error, setError] = useState("");
   const save = async (kind: "image" | "video") => {
     setBusy(kind);
     setError("");
     try {
-      if (kind === "image") await shareOrDownload(await countdownImage(room, wishes), "countdown.png");
+      if (kind === "image") await shareOrDownload(await countdownImage(room, wishes, gold), "countdown.png");
       else {
-        const v = await countdownVideo(room, wishes);
+        const v = await countdownVideo(room, wishes, gold);
         if (!v) throw new Error("unsupported");
         await shareOrDownload(v.blob, `countdown.${v.ext}`);
       }

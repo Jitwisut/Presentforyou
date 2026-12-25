@@ -1,4 +1,5 @@
 "use client";
+import Special from "../forever/Special";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as T from "three";
@@ -97,6 +98,7 @@ export default function TreeScene(props: Props) {
       dpr={[1, 2]}
     >
       <Model {...props} />
+      <Special type="christmas" />
     </Canvas>
   );
 }

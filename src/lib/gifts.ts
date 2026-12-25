@@ -1,6 +1,7 @@
 "use client";
 
 import { clearSchedule, draftTime, scheduleAccount, scheduleScope } from "./useSchedule";
+import { extrasPatch, extrasSaved, forgetExtras } from "./forever";
 import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
@@ -19,6 +20,7 @@ export interface GiftRow<P = BouquetPayload> {
   doll_plan?: import("./dollPlans").DollPlan | "free";
   ask_plan?: import("./askPlans").AskPlan;
   package?: import("./packages").PackageId;
+  extras?: unknown;
   tier: "free" | "days_7" | "days_15" | "month" | "year";
   status: "draft" | "sent";
   unlock_at: string | null;
@@ -64,7 +66,7 @@ export async function saveGift<P = BouquetPayload>(
     payload = { ...payload, media: { ...media, music: null } };
   }
   const scope = scheduleScope();
-  const timing = draftOnly || !id ? { draft_unlock_at: draftTime()?.toISOString() ?? null } : {};
+  const timing = draftOnly || !id ? { draft_unlock_at: draftTime()?.toISOString() ?? null, ...extrasPatch() } : {};
   const user = await ensureUser();
   if (scope !== scheduleScope() || scheduleAccount() !== (user.is_anonymous ? null : user.id)) {
     throw new Error("บัญชีหรือร่างที่เปิดเปลี่ยนไป กรุณาเปิดร่างใหม่จากของขวัญของฉัน");
@@ -84,6 +86,7 @@ export async function saveGift<P = BouquetPayload>(
       if (row) throw new Error("ร่างถูกแก้ไขแล้วในอีกหน้าหรืออุปกรณ์ กรุณาเก็บสำเนาข้อความและเปิดฉบับล่าสุดก่อนส่ง");
       throw new Error("ไม่พบของขวัญชิ้นนี้");
     }
+    extrasSaved(data);
     return data as GiftRow<P>;
   }
   const { data, error } = await sb
@@ -92,6 +95,7 @@ export async function saveGift<P = BouquetPayload>(
     .select()
     .single();
   if (error) throw error;
+  extrasSaved(data);
   return data as GiftRow<P>;
 }
 
@@ -105,6 +109,7 @@ export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | 
   if (error) throw error;
   if (data?.status !== "sent" || !data.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
   clearSchedule(scope);
+  forgetExtras();
   return data as GiftRow<P>;
 }
 

@@ -1,4 +1,6 @@
 "use client";
+import Special from "../forever/Special";
+import { useForeverItem } from "@/lib/forever";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 /* eslint-disable react-hooks/immutability -- imperative three.js: per-frame animation, shared clip plane, rebuilt yarn strand */
 
@@ -458,12 +460,17 @@ function Doll({ props, spin, low }: { props: Props; spin: React.RefObject<{ acti
   const depth = build.base?.depth ?? 0;
   const room = (nap ? 2.65 : Math.max(1.7, build.rig.head.r.x * 2 + .9)) + (second ? (nap ? 2.12 : 1.4) : 0);
   const width = showFriends ? Math.max(room, 2 * Math.max(...spots.map((p) => Math.abs(p.x))) + 0.75) : Math.max(room, build.base ? build.base.radius * (second ? 3.1 : 1.9) : 0);
+  // room beside the doll for the golden balloon, which arrives once the doll is finished
+  const balloon = useForeverItem("crochet") && (!knitting || showFriends || props.extrasShown === undefined || props.extrasShown > 0);
+  const holding = doc.hold.kind.startsWith("balloon"); // fly above the one in its hand
+  const span = width + (balloon ? 0.5 : 0);
   const finished = !knitting || props.showFriends !== false;
 
   return (
     <Materials.Provider value={mats}>
-      <FitCamera height={height} width={width} drop={build.base ? Math.max(0, depth + build.base.radius * 0.36 - 0.18) : 0} />
+      <FitCamera height={height} width={span} drop={build.base ? Math.max(0, depth + build.base.radius * 0.36 - 0.18) : 0} />
       <group ref={root}>
+        {balloon && <Special type="crochet" position={[room / 2 + 0.02, Math.max(1.35, height * 0.86) + (holding ? 0.42 : 0), -0.1]} />}
         <group ref={squash} onClick={tap}>
             <Figure doc={doc} build={build} side={second ? -1 : 0} shown={shown} finished={finished} />
             {second && partner && <Figure doc={{...partner, name: doc.partnerName}} build={second} side={1} shown={shown} finished={finished} />}

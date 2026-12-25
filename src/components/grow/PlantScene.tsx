@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- update Three.js objects and the shared burst ref inside the frame loop */
+import Special from "../forever/Special";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import * as T from "three";
@@ -323,6 +324,7 @@ function Stage({ capture, look, stage, burst, decor, dim, angle, reduced }: Prop
       </mesh>
       <Nook left={look.left} right={look.right} base={look.base} accent={pots[pot].color} y={FLOOR} night={dim} out={0.9} near={0.42} />
       <Ground set={look.set} count={decor} look={look} clay={clay} night={dim} reduced={reduced} />
+      <Special type="grow" position={[0, 0.05, -0.8]} scale={1.08} night={dim} />
       <group ref={spin}>
         <mesh geometry={base} material={clay} />
         <mesh position={[0, SOIL + 0.028, 0]} rotation-x={-Math.PI / 2}>

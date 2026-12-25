@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- update Three.js objects inside the frame loop */
+import Special from "../forever/Special";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import * as T from "three";
@@ -203,6 +204,7 @@ export default function Scene(props: Controls & { doc: GlobeDoc; active: boolean
       frameloop={props.active ? "always" : "never"}
     >
       <Village {...props} />
+      <Special type="snowglobe" />
     </Canvas>
   );
 }
