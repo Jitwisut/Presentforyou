@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { globePlan } from "@/lib/globe";
 import { DOLL_PLANS } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
-import { PACKAGE_ORDERS } from "@/lib/packages";
+import { movesUp, orderPlan, PACKAGE_ORDERS, type PackageOrder } from "@/lib/packages";
 import { checkSlip } from "@/lib/slip2go";
 import { freeModeOn, livePaymentConfig } from "@/lib/payments";
 import { serverSupabase } from "@/lib/supabase-server";
@@ -13,7 +13,7 @@ import { serverSupabase } from "@/lib/supabase-server";
 // the packages launched can still be verified with their slip.
 const products = { ...ASK_PLANS, ...DOLL_PLANS, snowglobe: globePlan, ...PACKAGE_ORDERS };
 const validOrder = (plan: unknown): plan is keyof typeof products => typeof plan === "string" && Object.hasOwn(products, plan) && plan !== "free";
-const validNewPlan = (plan: unknown): plan is keyof typeof PACKAGE_ORDERS => plan === "pkg_lover" || plan === "pkg_forever";
+const validNewPlan = (plan: unknown): plan is PackageOrder => typeof plan === "string" && Object.hasOwn(PACKAGE_ORDERS, plan);
 
 /** Lets client components know whether checkout is open before they show a pay button. */
 export async function GET(req: Request) {
@@ -61,9 +61,9 @@ export async function POST(req: Request) {
     const plan: unknown = body?.plan;
     if (!validNewPlan(plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");
     const amount = products[plan].price;
-    const { data: gift, error: readError } = await db.from("gifts").select("type,package,status")
+    const { data: gift, error: readError } = await db.from("gifts").select("tier,package,free_unlocked_at,ask_plan,doll_plan")
       .eq("owner_id", user.id).eq("id", body.giftId).maybeSingle();
-    if (readError || !gift || gift.status !== "draft" || gift.package !== "starter")
+    if (readError || !gift || !movesUp(gift).some((p) => orderPlan(p, gift) === plan))
       return fail("โปรดตรวจสถานะในของขวัญของฉันก่อนชำระเงิน", 409);
     const { data, error } = await db.rpc("ask_checkout", {
       p_owner: user.id, p_gift: body.giftId, p_plan: plan, p_baht: amount,

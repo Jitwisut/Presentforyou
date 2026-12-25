@@ -228,7 +228,7 @@ export default function Builder({ editId }: { editId: string | null }) {
               {!sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}
             </fieldset>
             {paid && !sent && <PaidExtras gift={gift} busy={!!busy} />}
-            {!paid && !sent && <PlanSection gift={gift} plan={plan} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />}
+            {!paid && <PlanSection gift={gift} plan={plan} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />}
             {(paid || plan.picked === "starter" || sent) && (
               <button className="btn btn-primary w-full" disabled={!!busy || !valid || !!gift?.opened_at} onClick={send}>
                 {busy ? "กำลังบันทึก…" : sent ? "บันทึกการแก้ไข" : "สร้างลิงก์ของขวัญ"}

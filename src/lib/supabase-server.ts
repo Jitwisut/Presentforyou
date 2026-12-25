@@ -20,6 +20,8 @@ export interface GiftPeek {
   locked: boolean;
   expired: boolean;
   server_now: string;
+  /** Until when the sender can still upgrade it, even after the link ended; null when there is nothing to upgrade. */
+  keep_until?: string | null;
   /** The special box of a Forever gift, else null. */
   extras?: unknown;
 }

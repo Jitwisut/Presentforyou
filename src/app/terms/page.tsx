@@ -3,7 +3,7 @@ import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { SiteFooter, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
-import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
+import { KEEP_DAYS, PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import { catalog, contact } from "@/lib/seo/catalog";
 import { metadataFor } from "@/lib/seo/site";
 
@@ -38,6 +38,7 @@ const sections = [
     id: "payment", title: "ราคา การชำระเงิน และอายุลิงก์",
     body: <>
       <p>แพ็กเกจคิดราคาต่อของขวัญหนึ่งชิ้น จ่ายหนึ่งครั้งใช้ส่งได้หนึ่งชิ้นและย้ายไปชิ้นอื่นไม่ได้ ผู้รับเปิดดูฟรี อายุลิงก์เริ่มนับเมื่อถึงเวลาเปิดที่กำหนด แม้ผู้รับจะยังไม่ได้เปิดดู เมื่อหมดอายุจะเปิดผ่านลิงก์เดิมไม่ได้</p>
+      <p>หลังส่งแล้วยังอัปเกรดของขวัญเป็น Lover หรือ Forever ได้จากหน้า <Link href="/my" className="underline">ของขวัญของฉัน</Link> จนถึง {KEEP_DAYS} วันหลังลิงก์หมดอายุ ผู้รับใช้ลิงก์เดิม และอายุลิงก์นับใหม่จากเวลาที่ปลดล็อก หรือจากเวลาเปิดหากยังไม่ถึงกำหนด ของขวัญที่ชำระเป็น Lover แล้วเปลี่ยนเป็น Forever โดยจ่ายเฉพาะส่วนต่าง</p>
       <ul className="divide-y divide-ink/15 rounded-2xl bg-lilac/40 px-4">
         {PACKAGE_IDS.map(id => {
           const plan = PACKAGES[id];
@@ -102,7 +103,7 @@ export default function TermsPage() {
                 <h3 className="mt-4 font-bold">ต้องมีบัญชี LINE เพื่อรับของขวัญไหม?</h3>
                 <p>ไม่ต้องมีบัญชี LINE ผู้รับเปิดลิงก์ผ่านเว็บเบราว์เซอร์ได้เมื่อถึงเวลาเปิด โดยไม่ต้องสมัครสมาชิก presentmellow</p>
                 <h3 className="mt-4 font-bold">ถ้าผู้รับเปิดช้า อายุลิงก์จะเลื่อนออกไปไหม?</h3>
-                <p>ไม่เลื่อน เช่น หากตั้งเวลาเปิดแพ็กเกจ Starter ไว้ตอน 18.00 น. ลิงก์จะหมดอายุตอน 19.00 น. แม้ผู้รับจะเพิ่งเปิดตอน 18.45 น.</p>
+                <p>ไม่เลื่อน เช่น หากตั้งเวลาเปิดแพ็กเกจ Starter ไว้ตอน 18.00 น. ลิงก์จะหมดอายุตอน 19.00 น. แม้ผู้รับจะเพิ่งเปิดตอน 18.45 น. หากอยากเก็บไว้นานขึ้น ผู้ส่งอัปเกรดได้จากหน้าของขวัญของฉันโดยใช้ลิงก์เดิม</p>
                 {contact.email && <p className="mt-4">สอบถามเรื่องข้อกำหนดได้ที่ <a className="underline" href={`mailto:${contact.email}`}>{contact.email}</a></p>}
               </section>
             </div>
