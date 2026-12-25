@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { OPENING, buildShow, random, type Burst, type Show as Timeline } from "@/lib/fireworks";
 import type { FireworkSound } from "@/lib/fireworkSound";
 import { colors, type Lantern, type Wish } from "@/lib/countdown";
+import { useForeverItem } from "@/lib/forever";
 import Stage from "./Stage";
 
 export type View =
@@ -35,7 +36,9 @@ const AMBIENT: Burst[] = (() => {
     at: 1.5 + i * 3.1, x: 0.16 + r() * 0.68, y: 0.16 + r() * 0.26, size: 0.17 + r() * 0.12, shape: Math.floor(r() * 5), color: Math.floor(r() * colors.length), seed: 300 + i,
   }));
 })();
-const NO_WISHES = buildShow([]).bursts.filter((b) => b.at < OPENING);
+const opening = (gold: boolean) => buildShow([], gold).bursts.filter((b) => b.at < OPENING);
+const NO_WISHES = opening(false), NO_WISHES_GOLD = opening(true);
+const AMBIENT_GOLD = AMBIENT.map((b, i) => (i % 3 ? b : { ...b, shape: 1, color: 1 }));
 
 /**
  * Countdown → opening → every wish as its own firework → finale, on the clock everybody shares.
@@ -54,7 +57,8 @@ export default function Show({ preview, title, headline, scene, lanterns, wishes
   onView?: (k: View["k"]) => void;
   children?: ReactNode;
 }) {
-  const show = useMemo(() => (wishes ? buildShow(wishes) : null), [wishes]);
+  const gold = useForeverItem("countdown");
+  const show = useMemo(() => (wishes ? buildShow(wishes, gold) : null), [wishes, gold]);
   const [view, setView] = useState<View>(() => viewAt((now() - t0) / 1000, show));
 
   useEffect(() => {
@@ -82,7 +86,7 @@ export default function Show({ preview, title, headline, scene, lanterns, wishes
   const Heading = preview ? "h2" : "h1";
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0e1433] text-white">
-      <Stage scene={scene} bursts={ended ? AMBIENT : (show?.bursts ?? NO_WISHES)} lanterns={lanterns} clock={clock} sound={ended ? null : sound} />
+      <Stage scene={scene} bursts={ended ? (gold ? AMBIENT_GOLD : AMBIENT) : (show?.bursts ?? (gold ? NO_WISHES_GOLD : NO_WISHES))} lanterns={lanterns} clock={clock} sound={ended ? null : sound} />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[72%] flex-col items-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-center [text-shadow:0_2px_10px_#0e1433]">
         {(view.k === "wait" || view.k === "ten") && <Heading className="font-display text-2xl font-bold sm:text-3xl">{title}</Heading>}
         {view.k === "wait" && (

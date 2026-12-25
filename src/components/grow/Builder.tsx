@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import PaidOnlyNotice from "@/components/PaidOnlyNotice";
 import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../GiftSendControls";
 import { minimumPackage } from "@/lib/packages";
+import { PaidExtras } from "../forever/ForeverPicker";
 import PlanSection, { usePackage } from "../PlanSection";
 import Plant from "./Plant";
 import PlantLook from "./PlantLook";
@@ -155,6 +156,7 @@ export default function Builder({ editId }: { editId: string | null }) {
               </button>
               {paid && !sent && <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />}
             </fieldset>
+            {paid && !sent && <PaidExtras gift={gift} busy={!!busy} />}
             {!paid ? (
               <PlanSection gift={gift} plan={plan} disabled={!valid} persist={persist} setGift={setGift} run={run} busy={busy} />
             ) : (

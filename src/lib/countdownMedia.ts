@@ -23,7 +23,7 @@ function write(g: CanvasRenderingContext2D, text: string, y: number, size: numbe
 }
 
 /** Story picture (1080×1920): everybody's firework in one sky, with their names. */
-export async function countdownImage(doc: Pick<CountdownDoc, "headline" | "title" | "scene">, wishes: Wish[]): Promise<Blob> {
+export async function countdownImage(doc: Pick<CountdownDoc, "headline" | "title" | "scene">, wishes: Wish[], gold = false): Promise<Blob> {
   await document.fonts?.ready;
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -40,6 +40,8 @@ export async function countdownImage(doc: Pick<CountdownDoc, "headline" | "title
       y: all.length === 1 ? 0.24 : top + r() * Math.max(0, 0.4 - top * 1.5),
     };
   });
+  // a golden heart around the headline
+  if (gold) bursts.push({ at: 0, x: 0.5, y: 0.47, size: 0.4, shape: 1, color: 1, seed: 7 });
   drawSky(g, { backdrop: makeBackdrop(doc.scene, 1080, 1920), bursts }, 0.75);
   write(g, doc.headline, 960, 118);
   const names: string[] = [];
@@ -62,13 +64,13 @@ export async function countdownImage(doc: Pick<CountdownDoc, "headline" | "title
 const VIDEO_SECONDS = 10;
 
 /** Vertical clip: 3, 2, 1, headline and the opening fireworks. Null where the browser cannot record. */
-export async function countdownVideo(doc: Pick<CountdownDoc, "headline" | "title" | "scene">, wishes: Wish[]) {
+export async function countdownVideo(doc: Pick<CountdownDoc, "headline" | "title" | "scene">, wishes: Wish[], gold = false) {
   await document.fonts?.ready;
   const canvas = document.createElement("canvas");
   canvas.width = 720;
   canvas.height = 1280;
   const g = canvas.getContext("2d")!;
-  const sky = { backdrop: makeBackdrop(doc.scene, 720, 1280), bursts: buildShow(wishes).bursts };
+  const sky = { backdrop: makeBackdrop(doc.scene, 720, 1280), bursts: buildShow(wishes, gold).bursts };
   let timer = 0;
   const animate = (on: boolean) => {
     window.clearInterval(timer);

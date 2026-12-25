@@ -1,0 +1,57 @@
+/* Every moving part turns around its own box, in the drawing's own units. */
+.box g, .box path, .box ellipse { transform-box: fill-box; transform-origin: center; }
+.bit { opacity: 0; }
+.glow { opacity: 0; transform-origin: 50% 100%; }
+
+/* ---- waiting to be opened */
+.idle.ribbon .lid { animation: peek 2.6s ease-in-out infinite; }
+.idle.chest .hinge { transform-origin: 50% 100%; animation: peek 2.6s ease-in-out infinite; }
+.idle.chest .glow { animation: glimmer 2.6s ease-in-out infinite; }
+.idle.wax { animation: sway 3s ease-in-out infinite; }
+.idle.balloon { animation: float 3.4s ease-in-out infinite; }
+@keyframes peek { 0%, 62%, 100% { transform: none; } 70% { transform: translateY(-7px) rotate(-2.5deg); } 78% { transform: translateY(0) rotate(1.5deg); } 86% { transform: translateY(-4px); } }
+@keyframes glimmer { 0%, 60%, 100% { opacity: 0; } 74% { opacity: .55; } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) translateY(-4px); } }
+@keyframes float { 0%, 100% { transform: translateY(4px) rotate(-1.4deg); } 50% { transform: translateY(-9px) rotate(1.4deg); } }
+
+/* ---- opening */
+.open .bit { animation: burst .95s cubic-bezier(.15, .75, .35, 1) calc(var(--w) + .42s) both; }
+@keyframes burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3); }
+  18% { opacity: 1; }
+  70% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.12), calc(var(--y) * .72)) rotate(calc(var(--r) * 1.4)) scale(.9); }
+}
+.open .lid { animation: lift 1s cubic-bezier(.3, 0, .4, 1) both; }
+@keyframes lift { 22% { transform: translateY(6px) scale(1.03, .9); } 100% { transform: translate(34px, -128px) rotate(38deg); opacity: 0; } }
+.open .tag { animation: fall .7s ease-in .2s both; }
+@keyframes fall { 100% { transform: translate(12px, 46px) rotate(50deg); opacity: 0; } }
+
+.open .lock { animation: fall .55s ease-in both; }
+.open .hinge { transform-origin: 50% 100%; animation: hinge .8s cubic-bezier(.3, 0, .3, 1) .28s both; }
+@keyframes hinge { 100% { transform: translateY(-34px) scaleY(-.42); } }
+.open .glow { animation: shine 1.1s ease-out .4s both; }
+@keyframes shine { 0% { opacity: 0; transform: scale(.4, .2); } 40%, 100% { opacity: .9; transform: none; } }
+
+.open .crackL { animation: crackL .75s ease-in .1s both; }
+.open .crackR { animation: crackR .75s ease-in .1s both; }
+@keyframes crackL { 25% { transform: translateX(-4px) rotate(-4deg); } 100% { transform: translate(-34px, 70px) rotate(-46deg); opacity: 0; } }
+@keyframes crackR { 25% { transform: translateX(4px) rotate(4deg); } 100% { transform: translate(34px, 66px) rotate(52deg); opacity: 0; } }
+.open .flap { transform-origin: 50% 0; animation: flap .55s ease-in .4s both; }
+@keyframes flap { 100% { transform: scaleY(-.86); opacity: 0; } }
+.open .letter { animation: slide .8s cubic-bezier(.2, .8, .3, 1) .72s both; }
+@keyframes slide { 100% { transform: translateY(-58px); } }
+
+.open .sky { animation: away 1.3s cubic-bezier(.5, 0, .8, .6) .25s both; }
+@keyframes away { 15% { transform: translateY(5px); } 100% { transform: translateY(-190px) rotate(6deg); opacity: 0; } }
+.open .knot { animation: fall .4s ease-in both; }
+.open .parcelL { transform-origin: 0 100%; animation: partL .6s cubic-bezier(.3, 0, .3, 1.3) .4s both; }
+.open .parcelR { transform-origin: 100% 100%; animation: partR .6s cubic-bezier(.3, 0, .3, 1.3) .4s both; }
+@keyframes partL { 100% { transform: translateX(-20px) rotate(-17deg); } }
+@keyframes partR { 100% { transform: translateX(20px) rotate(17deg); } }
+
+/* Calm mode: the box fades out, nothing flies. */
+@media (prefers-reduced-motion: reduce) {
+  .idle, .idle *, .open * { animation: none !important; }
+  .open { opacity: .35; transition: opacity .3s; }
+}

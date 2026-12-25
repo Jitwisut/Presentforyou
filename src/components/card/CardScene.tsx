@@ -2,6 +2,8 @@
 /* eslint-disable react-hooks/immutability -- update Three.js objects inside the frame loop */
 // The folded card in 3D: a hinged cover that swings open over the inside-right page, curling a little as paper does.
 // Each page is a canvas (see cardRender.ts) used as a texture, so text and stickers stay crisp.
+import Special from "../forever/Special";
+import { useForeverItem } from "@/lib/forever";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as T from "three";
@@ -44,6 +46,7 @@ function Edge({ geo, look }: { geo: T.BufferGeometry; look: Paper }) {
 function Card({ doc, faces, open, onToggle, moving }: { doc: CardDoc; faces: Partial<Record<Side, Printed>>; open: boolean; onToggle: () => void; moving: boolean }) {
   const { cover, left, right } = doc.faces, { front, back, edge } = leaf(doc.cut), solid = !!doc.tie && doc.tie !== "washi";
   const group = useRef<T.Group>(null), hinge = useRef<T.Group>(null), shadow = useRef<T.Mesh>(null);
+  const cranes = useForeverItem("card"); // they fly above and below the open card
   const amount = useRef(0), curl = useRef(0);
   const turning = useMemo(() => paper(), []), lying = useMemo(() => paper(), []);
   // one soft shadow per half, in the shape the paper is cut to
@@ -76,7 +79,7 @@ function Card({ doc, faces, open, onToggle, moving }: { doc: CardDoc; faces: Par
     }
     const cam = camera as T.PerspectiveCamera;
     const tan = Math.tan((cam.fov * Math.PI) / 360), aspect = size.width / size.height;
-    const needW = W * (1.35 + ease * 0.85), needH = H * 1.12;
+    const needW = W * (1.35 + ease * 0.85), needH = H * 1.12 + (cranes ? ease * 0.7 : 0);
     cam.position.z = Math.max(needH / 2 / tan, needW / 2 / (tan * aspect)) + 0.05;
   });
 
@@ -115,6 +118,7 @@ function Stage({ doc, open, onToggle, className = "", onLost }: Props & { onLost
         <Canvas ref={ref} dpr={dpr} flat camera={{ fov: 35, position: [0, 0, 6] }} gl={canvasGl({ fx: false, alpha: true })}>
           {doc.scene && <Air scene={doc.scene} background="#FFFFFF" moving={moving} behind clear />}
           <Card doc={doc} faces={faces} open={open} onToggle={onToggle} moving={moving} />
+          <Special type="card" open={open} />
         </Canvas>
       ) : (
         <p className="grid h-full place-items-center text-sm text-ink-soft">กำลังเตรียมการ์ด…</p>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { saveGift, type GiftRow, type GiftType } from "./gifts";
 import { useDraftConflict } from "@/components/DraftConflict";
 import { bindSchedule } from "@/lib/useSchedule";
+import { bindForever, closeForever, newExtras, ownForever } from "./forever";
 import { draftKey, watchDraft, writeLocalDraft } from "./draftStorage";
 import { supabase } from "./supabase";
 
@@ -66,9 +67,12 @@ export function useGiftDraft<P>({
     return watchDraft(storage.current, () => { conflict.current = true; });
   }, [ready]);
 
+  useEffect(() => closeForever, []);
+
   const setGift = useCallback((row: GiftRow<P> | null) => {
     giftRef.current = row;
     giftId.current = row?.id ?? null;
+    ownForever(row);
     if (row?.status === "sent") clearSentDraft(storage.current, row.id);
     setGiftState(row);
   }, []);
@@ -97,6 +101,7 @@ export function useGiftDraft<P>({
       const keepLocal = changed && row?.updated_at ? await resolve(row.updated_at) : false;
       if (!active) return;
       bindSchedule(scoped, account, row, keepLocal ? row?.updated_at : draft?.version);
+      bindForever(type, scoped, row, keepLocal ? row?.updated_at : draft?.version);
 
       if ((editId || changed) && row) {
         const local = !row.opened_at && draft?.giftId === row.id && (keepLocal || draft.version === row.updated_at) ? draft : null;
@@ -156,6 +161,7 @@ export function useGiftDraft<P>({
       router.push(path);
     } else {
       setGift(null);
+      newExtras();
       resetEditor();
     }
   };

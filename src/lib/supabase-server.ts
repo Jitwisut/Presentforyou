@@ -20,6 +20,8 @@ export interface GiftPeek {
   locked: boolean;
   expired: boolean;
   server_now: string;
+  /** The special box of a Forever gift, else null. */
+  extras?: unknown;
 }
 
 // Metadata and page share one lookup within this request only.

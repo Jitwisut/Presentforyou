@@ -52,9 +52,16 @@ function barrage(from: number, seconds: number, seed: number): Burst[] {
 /** Seconds a wish stays up: long enough to read it. */
 export const readTime = (text: string) => Math.min(8, 4 + text.length * 0.035);
 
-export function buildShow(wishes: Pick<Wish, "text" | "shape" | "color">[]): Show {
+/** The golden heart of a Forever room: a big one with two small ones beside it, all in the same flash. */
+const goldHearts = (at: number): Burst[] => [
+  { at, x: 0.5, y: 0.28, size: 0.46, shape: 1, color: 1, seed: 7 },
+  { at, x: 0.17, y: 0.15, size: 0.15, shape: 1, color: 1, seed: 8 },
+  { at, x: 0.83, y: 0.15, size: 0.15, shape: 1, color: 1, seed: 9 },
+];
+
+export function buildShow(wishes: Pick<Wish, "text" | "shape" | "color">[], gold = false): Show {
   const bursts: Burst[] = [
-    { at: 0, x: 0.5, y: 0.26, size: 0.42, shape: 1, color: 0, seed: 7 },
+    ...(gold ? goldHearts(0) : [{ at: 0, x: 0.5, y: 0.26, size: 0.42, shape: 1, color: 0, seed: 7 }]),
     ...barrage(0.9, OPENING - 2, 2027),
   ];
   const cues: Cue[] = [];
@@ -70,7 +77,8 @@ export function buildShow(wishes: Pick<Wish, "text" | "shape" | "color">[]): Sho
     cues.push({ from: t, to, wish: i });
     t = to;
   });
-  bursts.push(...barrage(t + 0.4, 5, 4054));
+  if (gold) bursts.push(...goldHearts(t));
+  bursts.push(...barrage(t + (gold ? 0.9 : 0.4), 5, 4054));
   bursts.sort((a, b) => a.at - b.at);
   return { bursts, cues, finale: t, end: t + 8.5 };
 }

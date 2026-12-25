@@ -5,6 +5,7 @@
 // (with the words), the next page lies flat as the "floor", and the pop-ups are parallel folds between the two,
 // so they rise and fold exactly with the angle between those two pages (like real paper engineering).
 
+import Special from "../forever/Special";
 import { recordScene } from "@/lib/video";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -761,6 +762,7 @@ function CanvasBook(props: BookProps & { onLost: () => void }) {
       {!props.transparent && !drift && !scene && <Backdrop moving={moving} />}
       {!props.transparent && drift && <Drift key={drift} items={DRIFTS.find((d) => d.id === drift)?.items ?? []} moving={moving} open={props.spread >= 0} />}
       <Book props={props} demo={demo} />
+      <Special type="ask" />
       <Confetti burst={props.celebrate ?? 0} rain={props.doc.rain ?? "hearts"} />
       <FitCamera open={open} />
       <OrbitControls
