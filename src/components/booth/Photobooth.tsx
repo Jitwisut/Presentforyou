@@ -665,9 +665,9 @@ function SendStep({ doc, gift, setGift, persist, reset }: {
     <>
       <Title t={sent ? "ส่งแล้ว!" : "พร้อมส่ง"} d={sent ? undefined : "ส่งเป็นลิงก์ให้ผู้รับเห็นแถบรูปค่อย ๆ ออกมาจากตู้"} />
 
+      <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={!hasPhoto} />
       {!sent && (
         <>
-          <PlanSection gift={gift} plan={pkg} persist={persist} setGift={setGift} run={run} busy={busy} disabled={!hasPhoto} />
           <GiftSchedule schedule={scheduleChoice} disabled={!!busy} />
           {!pkg.needsPayment && (
             <button className="btn btn-primary w-full py-3 text-lg" disabled={!hasPhoto || !!busy} onClick={send}>

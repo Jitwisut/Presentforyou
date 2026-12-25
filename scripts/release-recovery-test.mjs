@@ -29,7 +29,7 @@ const mock = createServer(async (req, res) => {
     case "site_settings":
       if (url.searchParams.get("key") === "eq.free_mode") return flagError ? send({}, 503) : send([{ value: promotion }]);
       return unavailable ? send({ message: "unavailable" }, 400) : send([{ value: true }]);
-    case "gifts": return send([{ type: "jar", status: "draft", package: paid ? "forever" : "starter" }]);
+    case "gifts": return send([{ type: "jar", status: "draft", package: paid ? "forever" : "starter", tier: paid ? "year" : "free" }]);
     case "ask_checkout":
       plan = body;
       return send({ id, created_at: now });

@@ -593,7 +593,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
             <h2 className="font-display text-xl font-bold">อยากให้{senderName ? ` ${senderName}` : "ผู้ส่ง"}เห็นหน้าคุณตอนตอบไหม?</h2>
             <p className="text-sm text-ink-soft">
               กล้องหน้าจะอัดคลิปสั้น ๆ (พร้อมเสียง ไม่เกิน 30 วินาที) ตั้งแต่เห็นคำถามจนตอบ คุณดูคลิปก่อน แล้วค่อยเลือกว่าจะส่งหรือไม่
-              · คลิปเห็นได้แค่{senderName ? ` ${senderName}` : "ผู้ส่ง"}คนเดียว และหมดอายุพร้อมลิงก์{expiresAt && " วันที่ " + new Date(expiresAt).toLocaleDateString("th-TH")}
+              · คลิปเห็นได้แค่{senderName ? ` ${senderName}` : "ผู้ส่ง"}คนเดียว และหมดอายุพร้อมลิงก์{expiresAt && " วันที่ " + new Date(expiresAt).toLocaleDateString("th-TH")} ถ้าผู้ส่งต่ออายุลิงก์ คลิปจะอยู่นานขึ้นตามลิงก์
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <button disabled={cam.state === "starting"} className="btn btn-ghost" onClick={() => { setConsent(false); cam.setState("skipped"); toQuestion(); }}>ไม่เป็นไร</button>

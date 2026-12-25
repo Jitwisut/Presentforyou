@@ -3,7 +3,7 @@ import { usePricing, refreshPricing } from "@/lib/siteFlags";
 import Modal from "@/components/Modal";
 
 import { useState } from "react";
-import { PACKAGES, orderPlan, type PaidPackage } from "@/lib/packages";
+import { PACKAGE_ORDERS, PACKAGES, movesUp, orderPlan, type PackageOrder, type PaidPackage } from "@/lib/packages";
 import type { GiftRow } from "@/lib/gifts";
 import { supabase } from "@/lib/supabase";
 
@@ -15,7 +15,7 @@ interface Order {
   expires: string;
 }
 
-async function request(body: FormData | { plan: ReturnType<typeof orderPlan>; giftId: string }) {
+async function request(body: FormData | { plan: PackageOrder; giftId: string }) {
   const { data } = await supabase().auth.getSession();
   if (!data.session) throw new Error("เปิดร่างในเบราว์เซอร์เดิมเพื่อตรวจสอบสถานะ");
   const headers = new Headers({ Authorization: "Bearer " + data.session.access_token });
@@ -31,36 +31,37 @@ async function request(body: FormData | { plan: ReturnType<typeof orderPlan>; gi
   return result;
 }
 
-export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run, busy }: {
-  plan: PaidPackage; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
+/** `gift` is a gift that was already sent: same checkout, but the link it has lives on. */
+export default function GiftCheckout<P>({ plan, gift, disabled, persist, setGift, run, busy }: {
+  plan: PaidPackage; gift?: GiftRow<P>; disabled: boolean; persist: () => Promise<GiftRow<P>>; setGift: (row: GiftRow<P>) => void;
   run: (label: string, action: () => Promise<void>) => Promise<void>; busy: string | null;
 }) {
-  const [order, setOrder] = useState<(Order & { giftId: string }) | null>(null);
+  const [order, setOrder] = useState<(Order & { giftId: string; from: string }) | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const mode = usePricing();
   const enabled = mode === "paid";
   const product = PACKAGES[plan];
+  const { price } = PACKAGE_ORDERS[orderPlan(plan, gift)];
 
   const start = () => run("order", async () => {
     const row = await persist();
-    if (row.status !== "draft" || row.tier !== "free") return;
     const { data: current, error } = await supabase().from("gifts").select("*").eq("id", row.id).single();
     if (error || !current) throw new Error("ตรวจสถานะไม่ได้ กรุณาตรวจสอบก่อนโอน");
-    if (current.package !== "starter" || current.status !== "draft") {
+    if (!movesUp(current).includes(plan)) {
       setGift(current as GiftRow<P>);
       return;
     }
-    const result: Order = await request({ giftId: row.id, plan: orderPlan(plan) });
+    const result: Order = await request({ giftId: row.id, plan: orderPlan(plan, current) });
     setFile(null);
     setMessage("");
-    setOrder({ ...result, giftId: row.id });
+    const counting = current.status === "sent" && Date.parse(current.unlock_at) <= Date.now();
+    setOrder({ ...result, giftId: row.id, from: counting ? "ลิงก์เดิม นับจากเวลาที่ตรวจสลิปผ่าน" : "นับจากเวลาเปิดของขวัญ" });
   });
 
   // Free mode: the server unlocks the package directly, no QR or slip.
   const unlockFree = () => run("order", async () => {
     const row = await persist();
-    if (row.status !== "draft") return;
     const { data } = await supabase().auth.getSession();
     if (!data.session) throw new Error("เปิดร่างในเบราว์เซอร์เดิมเพื่อรับแพ็กฟรี");
     const response = await fetch("/api/free-upgrade", {
@@ -70,7 +71,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
     });
     const result = await response.json().catch(() => ({}));
     const { data: current } = await supabase().from("gifts").select("*").eq("id", row.id).single();
-    if (current && current.package !== "starter") {
+    if (current && !movesUp(current).includes(plan)) {
       setGift(current as GiftRow<P>);
       return;
     }
@@ -104,7 +105,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
   if (!order && mode === "free") {
     return (
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void unlockFree(); }}>
-        {busy === "order" ? "กำลังปลดล็อก…" : `รับแพ็ก ${product.name} ฟรี`}
+        {busy === "order" ? "กำลังปลดล็อก…" : gift ? `เก็บไว้ ${product.duration} ฟรี` : `รับแพ็ก ${product.name} ฟรี`}
       </button>
     );
   }
@@ -112,9 +113,9 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
   return (
     <>
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled || !enabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void start(); }}>
-        {busy === "order" ? "กำลังสร้าง QR…" : `ชำระด้วย PromptPay · ${product.price} บาท`}
+        {busy === "order" ? "กำลังสร้าง QR…" : `ชำระด้วย PromptPay · ${price} บาท`}
       </button>
-      {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง</p>}
+      {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน {gift ? "กรุณากลับมาอีกครั้งก่อนหมดเวลาเก็บ" : "แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง"}</p>}
       {order && (
         <Modal title="ชำระด้วย PromptPay" close={() => setOrder(null)} busy={!!busy}><div className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-ink/50 p-3">
           <div className="sticker mx-auto my-3 max-w-sm space-y-3 bg-white p-4 text-center">
@@ -123,7 +124,7 @@ export default function GiftCheckout<P>({ plan, disabled, persist, setGift, run,
               <button className="btn btn-ghost" disabled={!!busy} onClick={() => setOrder(null)}>ปิด</button>
             </div>
             <p className="font-display text-3xl font-bold">{order.amount.toFixed(2)} บาท</p>
-            <p className="text-sm">สำหรับของขวัญชิ้นนี้ 1 ชิ้น · ลิงก์ใช้ได้ {product.duration} นับจากเวลาเปิดของขวัญ</p>
+            <p className="text-sm">สำหรับของขวัญชิ้นนี้ 1 ชิ้น · ลิงก์ใช้ได้ {product.duration} · {order.from}</p>
             <p className="text-sm font-bold">หากโอนแล้ว อย่าโอนซ้ำ เลือกสลิปอีกครั้งหรือตรวจสถานะด้านล่าง</p>
             {enabled ? <>
             <p className="text-sm">ตรวจชื่อผู้รับก่อนโอน<br /><b>{order.name}</b></p>

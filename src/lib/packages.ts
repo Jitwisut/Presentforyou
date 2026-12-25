@@ -3,6 +3,8 @@
  * Starter is free (the link lives 1 hour), Lover and Forever are paid through the same PromptPay checkout.
  * Legacy paid gifts (the old per-product plans) keep their own tier and are shown as "แพ็กเกจเดิม".
  */
+import type { GiftRow } from "./gifts";
+
 export type PackageId = "starter" | "lover" | "forever";
 export type PaidPackage = Exclude<PackageId, "starter">;
 
@@ -12,7 +14,7 @@ export const minimumPackage = (type: string): PackageId =>
 export const PACKAGES = {
   starter: {
     name: "Starter", price: 0, duration: "1 ชั่วโมง",
-    perks: ["ใช้ได้กับของขวัญพื้นฐาน 9 แบบ ลูกแก้วหิมะและต้นไม้ใช้ Lover หรือ Forever", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้"],
+    perks: ["ใช้ได้กับของขวัญพื้นฐาน 9 แบบ ลูกแก้วหิมะและต้นไม้ใช้ Lover หรือ Forever", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้", "ส่งแล้วค่อยอัปเกรดเพื่อเก็บลิงก์เดิมต่อได้"],
     bg: "bg-white",
   },
   lover: {
@@ -31,8 +33,30 @@ export const PACKAGE_IDS = ["starter", "lover", "forever"] as const;
 export const isPaidPackage = (v: unknown): v is PaidPackage => v === "lover" || v === "forever";
 
 /** DB order ids. 'forever' alone is already a legacy 79-baht book order, so packages use their own ids. */
-export const orderPlan = (p: PaidPackage) => (p === "lover" ? "pkg_lover" : "pkg_forever") as "pkg_lover" | "pkg_forever";
-export const PACKAGE_ORDERS = { pkg_lover: PACKAGES.lover, pkg_forever: PACKAGES.forever } as const;
+export const PACKAGE_ORDERS = {
+  pkg_lover: PACKAGES.lover, pkg_forever: PACKAGES.forever,
+  /** A Lover that was paid for moves to Forever for the difference. The amount is also fixed in the database (ask_price). */
+  pkg_forever_up: { ...PACKAGES.forever, price: PACKAGES.forever.price - PACKAGES.lover.price },
+} as const;
+export type PackageOrder = keyof typeof PACKAGE_ORDERS;
+
+type Buyer = Pick<GiftRow<unknown>, "status" | "tier" | "package" | "free_unlocked_at" | "ask_plan" | "doll_plan" | "expires_at">;
+export const orderPlan = (p: PaidPackage, g?: Partial<Buyer> | null): PackageOrder =>
+  p === "lover" ? "pkg_lover" : g?.package === "lover" && !g.free_unlocked_at ? "pkg_forever_up" : "pkg_forever";
+
+/** A sent gift can still be upgraded for this long after its link ended (keep_until in the database). */
+export const KEEP_DAYS = 7;
+export const keepUntil = (g: Pick<Buyer, "expires_at">) => (g.expires_at ? Date.parse(g.expires_at) + KEEP_DAYS * 86_400_000 : 0);
+
+/** The packages above the one this gift has. The database decides at checkout whether it is still in time. */
+export function movesUp(g: Omit<Buyer, "status" | "expires_at">): PaidPackage[] {
+  if ((g.ask_plan ?? "free") !== "free" || (g.doll_plan ?? "free") !== "free") return [];
+  if (g.package === "lover") return ["forever"];
+  return (g.package ?? "starter") === "starter" && g.tier === "free" ? ["lover", "forever"] : [];
+}
+
+/** What can be offered now, as a draft or after sending. */
+export const upgradesFor = (g: Buyer, now = Date.now()) => (g.status === "sent" && keepUntil(g) <= now ? [] : movesUp(g));
 
 /** The tier saved on the gift decides how long its link lives: a Forever gift from before the 1-year change keeps 30 days. */
 const TIER_DURATION: Record<string, string> = { days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี" };

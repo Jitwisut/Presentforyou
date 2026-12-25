@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "./FeedbackLink";
 import GiftCheckout from "./GiftCheckout";
 import type { GiftRow } from "@/lib/gifts";
-import { PACKAGES, PACKAGE_IDS, paidPackage, unlockedWord, type PackageId } from "@/lib/packages";
+import { PACKAGES, PACKAGE_IDS, paidPackage, unlockedWord, upgradesFor, type PackageId } from "@/lib/packages";
 import { changeExtras, hasExtras, useForever } from "@/lib/forever";
 import { confirmAction } from "./ConfirmModal";
 import ForeverPicker, { PaidExtras } from "./forever/ForeverPicker";
@@ -45,7 +46,9 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
   disabled?: boolean;
 }) {
   const mode = usePricing();
-  if (gift?.status === "sent") return null;
+  if (gift?.status === "sent") return upgradesFor(gift).length > 0 && (
+    <Link href={`/my?keep=${gift.slug}`} className="flex min-h-11 items-center justify-center text-sm underline">อยากให้ลิงก์นี้อยู่นานขึ้น? เก็บต่อได้ทีหลัง</Link>
+  );
   if (plan.paid) {
     return (
       <>

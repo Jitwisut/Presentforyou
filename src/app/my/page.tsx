@@ -2,7 +2,7 @@
 import { confirmAction } from "@/components/ConfirmModal";
 
 import Link from "@/components/FeedbackLink";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
 import { paidPackage, unlockedWord } from "@/lib/packages";
@@ -17,6 +17,7 @@ import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
+import KeepGift from "@/components/KeepGift";
 import OrderStatus from "@/components/OrderStatus";
 import AskResult, { oneAnswer, type AnswerRow } from "@/components/ask/AskResult";
 
@@ -50,7 +51,14 @@ function CountdownWishes({ gift }: { gift: Row }) {
   );
 }
 
+const noStore = () => () => {};
+/** A recipient who wants to keep a gift sends the maker here: /my?keep=<slug> opens that gift's upgrade. */
+const inLine = () => /\bLine\//i.test(navigator.userAgent);
+const askedToKeep = () => new URLSearchParams(location.search).get("keep") ?? "";
+
 export default function MyGifts() {
+  const keep = useSyncExternalStore(noStore, askedToKeep, () => "");
+  const line = useSyncExternalStore(noStore, inLine, () => false);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [seenError, setSeenError] = useState<string | null>(null);
@@ -74,6 +82,11 @@ export default function MyGifts() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+
+  const found = !!keep && !!rows?.some((g) => g.slug === keep);
+  useEffect(() => {
+    if (found) document.getElementById("keep")?.scrollIntoView({ block: "center" });
+  }, [found]);
 
   const markRead = async (gift: Row) => {
     const ids = gift.replies.filter(r => !r.seen).map(r => r.id);
@@ -125,6 +138,16 @@ export default function MyGifts() {
 
         {loadFailed && <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
+        {keep && rows && !found && (
+          <div role="status" className="sticker mb-6 bg-butter p-4 text-sm">
+            <p><b>ไม่พบของขวัญที่ผู้รับอยากเก็บไว้</b> ลองเปิดลิงก์นี้ในเบราว์เซอร์ที่ใช้ทำของขวัญ หรือเข้าสู่ระบบด้วยบัญชีที่ใช้ทำ</p>
+            <div className="mt-2 flex flex-wrap gap-x-4">
+              {/* LINE opens links in its own browser, which does not know a guest who made the gift in Safari or Chrome */}
+              {line && <a href={`/my?keep=${encodeURIComponent(keep)}&openExternalBrowser=1`} className="btn btn-primary px-4 py-2">เปิดในเบราว์เซอร์ของเครื่อง</a>}
+              <Link href={`/login?next=${encodeURIComponent(`/my?keep=${keep}`)}`} className="inline-flex min-h-11 items-center underline">เข้าสู่ระบบ</Link>
+            </div>
+          </div>
+        )}
         {rows?.length === 0 && (
           <div className="sticker bg-white p-8 text-center">
             <p>ยังไม่มีของขวัญเลย</p>
@@ -140,7 +163,7 @@ export default function MyGifts() {
             const ans = oneAnswer(g.answers);
             const newCount = g.replies.filter((r) => !r.seen).length + (ans && !ans.seen ? 1 : 0);
             return (
-              <li key={g.id} className="sticker bg-white p-4">
+              <li key={g.id} id={g.slug === keep ? "keep" : undefined} className="sticker bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="font-display text-lg font-bold">
@@ -170,6 +193,8 @@ export default function MyGifts() {
                 </div>
 
                 {g.status === "draft" && <OrderStatus giftId={g.id} />}
+                <KeepGift gift={g} startOpen={g.slug === keep}
+                  onChange={(row) => setRows((rs) => rs?.map((x) => (x.id === g.id ? { ...x, ...row, replies: x.replies, contributions: x.contributions, answers: x.answers } : x)) ?? null)} />
                 {(ans || g.replies.length > 0) && <details className="mt-3" onToggle={event => {
                   if (event.currentTarget.open) void markRead(g);
                 }}>

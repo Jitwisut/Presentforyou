@@ -1,5 +1,5 @@
 // Labels and formatting for the admin panel. Prices come from the same plan tables the checkout uses.
-import { PACKAGES, PACKAGE_IDS } from "./packages";
+import { PACKAGES, PACKAGE_IDS, PACKAGE_ORDERS } from "./packages";
 import { ASK_PLANS } from "./askPlans";
 import { DOLL_PLANS } from "./dollPlans";
 import type { GiftType } from "./gifts";
@@ -30,6 +30,7 @@ export const PLAN_NAME: Record<string, string> = {
   ...Object.fromEntries(Object.entries(ASK_PLANS).map(([k, v]) => [k, v.name])),
   single: DOLL_PLANS.single.name, duo: DOLL_PLANS.duo.name, snowglobe: "ลูกแก้วหิมะ 7 วัน (เดิม)", free: "ฟรี",
   starter: "Starter", lover: "Lover", pkg_lover: `Lover ${PACKAGES.lover.price}฿`, pkg_forever: `Forever ${PACKAGES.forever.price}฿`,
+  pkg_forever_up: `Lover → Forever ${PACKAGE_ORDERS.pkg_forever_up.price}฿`,
   days_7: "7 วัน", days_15: "15 วัน", month: "30 วัน", year: "1 ปี",
 };
 export const productOfPlan = (plan: string): GiftType => (plan === "snowglobe" ? "snowglobe" : plan === "single" || plan === "duo" ? "crochet" : "ask");

@@ -23,6 +23,7 @@ import { sceneOf, storySky } from "@/lib/skies";
 import type { SceneHandle } from "./bouquet/BouquetScene";
 import { LetterDoodle, LogoMark, Sparkle } from "./Doodles";
 import ReplyPanel, { useFloaters } from "./ReplyPanel";
+import KeepTimer, { AskToKeep } from "./KeepTimer";
 import Watermark from "./Watermark";
 import { showMark } from "@/lib/watermark";
 import Falling from "./forever/Falling";
@@ -144,7 +145,13 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
     </Shell>
   );
   if (!peek) return <Shell><Notice title="ไม่พบของขวัญนี้" body="ลิงก์อาจพิมพ์ผิด หรือผู้ส่งลบไปแล้ว" /></Shell>;
-  if (expired) return <Shell><Notice title="ลิงก์นี้หมดอายุแล้ว" body={`ลองบอก${peek.sender_name ? ` ${peek.sender_name} ` : "ผู้ส่ง"}ให้ส่งมาใหม่นะ`} /></Shell>;
+  if (expired) {
+    const keep = peek.keep_until && Date.parse(peek.keep_until) > Date.parse(peek.server_now) ? peek.keep_until : null;
+    const who = peek.sender_name ? ` ${peek.sender_name} ` : "ผู้ส่ง";
+    return <Shell><Notice title="ลิงก์นี้หมดอายุแล้ว" body={keep
+      ? `แต่ยังเปิดกลับมาได้ บอก${who}ก่อน ${new Date(keep).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}`
+      : `ลองบอก${who}ให้ส่งมาใหม่นะ`}>{keep && <AskToKeep slug={slug} ended />}</Notice></Shell>;
+  }
   // a countdown is a room to wait in, not an envelope to open
   if (peek.type === "countdown") return <CountdownRoom slug={slug} />;
 
@@ -206,6 +213,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         <>
           <OpenedGift gift={gift} slug={slug} stage={stage} setStage={setStage} />
           {effect && <Falling effect={effect} />}
+          {!gift.paid && <KeepTimer slug={slug} senderName={gift.sender_name} expiresAt={gift.expires_at} serverNow={gift.server_now} />}
         </>
       ) : (
         <Shell>
@@ -272,12 +280,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Notice({ title, body }: { title: string; body: string }) {
+function Notice({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
     <div className="sticker max-w-sm bg-white p-6 text-center">
       <h1 className="font-display text-2xl font-bold">{title}</h1>
       <p className="mt-2 text-ink-soft">{body}</p>
-      <Link href="/" className="btn btn-primary mt-5">ทำของขวัญของคุณเอง</Link>
+      {children && <div className="mt-4">{children}</div>}
+      <Link href="/" className={children ? "mt-2 flex min-h-11 items-center justify-center text-sm underline" : "btn btn-primary mt-5"}>ทำของขวัญของคุณเอง</Link>
     </div>
   );
 }
