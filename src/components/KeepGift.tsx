@@ -70,7 +70,7 @@ export default function KeepGift<P>({ gift, startOpen, onChange }: {
   return (
     <>
       {done}
-      <section aria-label="เก็บของขวัญไว้ต่อ" className={`mt-3 rounded-2xl border-2 border-ink p-3 ${late || (lover && !ended) ? "bg-white" : "bg-butter"}`}>
+      <div role="group" aria-label="เก็บของขวัญไว้ต่อ" className={`mt-3 rounded-2xl border-2 border-ink p-3 ${late || (lover && !ended) ? "bg-white" : "bg-butter"}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="min-w-0 flex-1 basis-48 text-sm">
             {late ? <><b>หมดเวลาเก็บของขวัญชิ้นนี้แล้ว</b> ถ้าโอนไว้แล้ว เลือกแพ็กเดิมเพื่อแนบสลิปได้ถึง {formatThaiDate(new Date(keepUntil(gift) + 86_400_000).toISOString())} อย่าโอนซ้ำ</>
@@ -101,7 +101,7 @@ export default function KeepGift<P>({ gift, startOpen, onChange }: {
           {error && <p role="alert" className="alert-error text-sm">{error}</p>}
           <OrderStatus giftId={gift.id} sent />
         </div>
-      </section>
+      </div>
     </>
   );
 }

@@ -113,7 +113,7 @@ export default function GiftCheckout<P>({ plan, gift, disabled, persist, setGift
   return (
     <>
       <button className="btn btn-primary w-full py-3" disabled={!!busy || disabled || !enabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); void start(); }}>
-        {busy === "order" ? "กำลังสร้าง QR…" : `ชำระด้วย PromptPay · ${price} บาท`}
+        {busy === "order" ? "กำลังสร้าง QR…" : <>ชำระด้วย PromptPay · <span className="whitespace-nowrap">{price} บาท</span></>}
       </button>
       {!enabled && <p className="sticker-sm bg-butter p-3 text-sm">ยังไม่เปิดรับโอน {gift ? "กรุณากลับมาอีกครั้งก่อนหมดเวลาเก็บ" : "แต่งและดูตัวอย่างได้ฟรี กรุณากลับมาชำระภายหลัง"}</p>}
       {order && (

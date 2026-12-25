@@ -5,6 +5,8 @@ import { GiftEditorPending, GiftSchedule, GiftShare, useGiftSend } from "../Gift
 import { VoiceRecorder } from "../MediaFields";
 import { PaidExtras } from "../forever/ForeverPicker";
 import PlanSection, { usePackage } from "../PlanSection";
+import StickyPreview from "../StickyPreview";
+import studio from "../christmas/studio.module.css";
 import Jar from "./Jar";
 import JarLook from "./JarLook";
 import { preload } from "./LazyJar";
@@ -40,6 +42,7 @@ export default function Builder({ editId }: { editId: string | null }) {
   const [pane, setPane] = useState<"look" | "letters">("letters");
   useEffect(preload, []);
   const dressing = pane === "look";
+  const controls = useRef<HTMLFieldSetElement>(null);
   const [step, setStep] = useState(0);
   const [busyPhoto, setBusyPhoto] = useState<string | null>(null);
   const [warning, setWarning] = useState("");
@@ -122,16 +125,18 @@ export default function Builder({ editId }: { editId: string | null }) {
         <p className="mb-5 mt-2 text-center text-sm">
           {paid ? `${unlockedWord(paid)} · ${paid.name} · ผู้รับเปิดได้ ${paid.duration}` : "แต่งฟรี · ส่งฟรีแบบ Starter (ลิงก์เปิดได้ 1 ชั่วโมง) หรืออัปเกรดให้ลิงก์อยู่นานขึ้น"}
         </p>
-        <div className="grid items-start gap-5 md:grid-cols-2">
-          <div className={`mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 max-w-[min(100%,36svh)]" : "max-w-[min(100%,44svh)]"}`}>
-            <Jar doc={doc} pinned={dressing} stars={stars.length || !dressing ? stars : SAMPLE} selected={dressing ? null : openId} onPick={(id) => {
-              if (!stars.length) return;
-              setOpenId(id);
-              setPane("letters");
-            }} />
-          </div>
+        <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
+          <StickyPreview dressing={dressing} controls={controls}>
+            <div className={`${studio.square} mx-auto w-full md:max-w-full ${dressing ? "max-w-[min(100%,36svh)]" : "max-w-[min(100%,44svh)]"}`}>
+              <Jar doc={doc} pinned={dressing} stars={stars.length || !dressing ? stars : SAMPLE} selected={dressing ? null : openId} onPick={(id) => {
+                if (!stars.length) return;
+                setOpenId(id);
+                setPane("letters");
+              }} />
+            </div>
+          </StickyPreview>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
-            <fieldset className="min-w-0 space-y-4" disabled={!!busy}>
+            <fieldset ref={controls} className="min-w-0 space-y-4" disabled={!!busy}>
               <legend className="mb-2 font-display text-xl font-bold">แต่งขวดโหล</legend>
               <Tabs label="ส่วนที่แต่ง" items={{ letters: `จดหมาย ${letters.length}/${JAR_MAX}`, look: "หน้าตาขวด" }} value={pane} onChange={setPane} />
               {pane === "look" ? (
@@ -158,7 +163,7 @@ export default function Builder({ editId }: { editId: string | null }) {
               </label>
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-bold">จดหมายในขวด ({letters.length}/{JAR_MAX})</h3>
+                  <h2 className="font-bold">จดหมายในขวด ({letters.length}/{JAR_MAX})</h2>
                   {!paid && <span className="text-xs text-ink-soft">ล็อกได้ไม่เกิน {windowText}</span>}
                 </div>
                 {letters.length === 0 && <p className="text-sm text-ink-soft">เริ่มจากเขียนจดหมายใบแรก เช่น &ldquo;เปิดเมื่อคิดถึง&rdquo;</p>}

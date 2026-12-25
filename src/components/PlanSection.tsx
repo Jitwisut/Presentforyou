@@ -61,7 +61,7 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
   return (
     <section className="@container space-y-2">
       <ForeverPicker unlocked={false} busy={!!busy} />
-      <h3 className="font-bold">เลือกแพ็กเกจ</h3>
+      <h2 className="font-bold">เลือกแพ็กเกจ</h2>
       <p className="text-xs text-ink-soft">{mode === "free" ? "ช่วงนี้ส่งฟรีทุกแพ็ก ไม่ต้องโอน" : "จ่ายหนึ่งครั้ง ส่งได้หนึ่งชิ้น ราคานี้ใช้กับของขวัญชิ้นนี้เท่านั้น"} · ผู้รับเปิดดูฟรี · เริ่มนับเวลาเมื่อถึงเวลาเปิด</p>
       <div className="grid gap-2 @[460px]:grid-cols-3">
         {order.map((id) => {

@@ -8,7 +8,9 @@ import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import type { DollSceneHandle } from "./DollScene";
 import { Scene as DollScene } from "./LazyScene";
 import SceneField from "../SceneField";
+import StepButtons from "../StepButtons";
 import Tabs from "../Tabs";
+import ToolTabs from "../ToolTabs";
 import AnimalPicker from "./AnimalPicker";
 import { isDollPlan } from "@/lib/dollPlans";
 import type { GiftRow } from "@/lib/gifts";
@@ -179,13 +181,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
           <div className="sticky top-0 z-10 space-y-3 border-b-2 border-dashed border-ink/20 bg-paper p-3">
             {stepNav}
             {step === 0 && (
-              <div className="flex gap-1 overflow-x-auto">
-                {TABS.map(([id, label]) => (
-                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-13 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ToolTabs label="ส่วนที่แต่ง" items={TABS} value={tab} onChange={setTab} />
             )}
           </div>
 
@@ -326,10 +322,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
 
             {step === 1 && <CardStep doc={doc} update={update} onFocusText={checkpoint} setLive={setLive} docRef={docRef} />}
             {step === 1 && (
-              <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-ghost whitespace-nowrap" onClick={() => goStep(0)}>← ย้อนกลับ</button>
-                <button className="btn btn-primary" onClick={() => goStep(2)}>ต่อไป: ส่ง →</button>
-              </div>
+              <StepButtons back={() => goStep(0)} next={() => goStep(2)} label="ต่อไป: ส่ง" />
             )}
             {step === 2 && <DollSend preview={preview} setPreview={setPreview} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
           </div>

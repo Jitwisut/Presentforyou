@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "@/components/FeedbackLink";
 import { usePathname } from "next/navigation";
+import { useCenterActive } from "@/lib/useCenterActive";
 
 const ITEMS = [
   { href: "/admin", label: "ภาพรวม", icon: "▦" },
@@ -17,21 +17,9 @@ const ITEMS = [
 
 export default function AdminNav() {
   const path = usePathname();
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = nav.current!;
-    const center = () => {
-      const active = el.querySelector<HTMLElement>('[aria-current="page"]');
-      if (active && el.scrollWidth > el.clientWidth) {
-        el.scrollLeft += active.getBoundingClientRect().left - el.getBoundingClientRect().left + (active.offsetWidth - el.clientWidth) / 2;
-      }
-    };
-    const resize = new ResizeObserver(center);
-    resize.observe(el);
-    return () => resize.disconnect();
-  }, [path]);
+  const nav = useCenterActive<HTMLElement>('[aria-current="page"]', path);
   return (
-    <nav ref={nav} aria-label="เมนูผู้ดูแล" className="admin-tabs flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+    <nav ref={nav} aria-label="เมนูผู้ดูแล" className="scroll-tabs flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
       {ITEMS.map((it) => {
         const on = it.href === "/admin" ? path === "/admin" : path.startsWith(it.href);
         return (

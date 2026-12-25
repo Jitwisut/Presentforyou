@@ -1,4 +1,5 @@
 import { LogoFull } from "../Doodles";
+import DataTable from "@/components/DataTable";
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import { catalog, type Path, tools } from "@/lib/seo/catalog";
@@ -31,12 +32,13 @@ export function Faq({ items }: { items: Questions }) {
     <section id="faq" className="scroll-mt-20 space-y-3 py-6">
       <h2 className="font-display text-2xl font-bold sm:text-3xl">คำถามที่พบบ่อย</h2>
       {items.map(([q, a]) => (
-        <details key={q} className="sticker-sm group bg-white px-5 py-4">
-          <summary className="cursor-pointer list-none font-bold">
-            <span aria-hidden className="mr-2 inline-block transition group-open:rotate-45">+</span>
-            {q}
+        <details key={q} className="sticker-sm group bg-white">
+          {/* the padding belongs to the summary, so the whole card opens the answer */}
+          <summary className="list-none gap-2 px-4 py-3 font-bold sm:px-5">
+            <span aria-hidden className="shrink-0 transition group-open:rotate-45">+</span>
+            <span>{q}</span>
           </summary>
-          <p className="mt-2 leading-7 text-ink-soft">{a}</p>
+          <p className="px-4 pb-4 leading-7 text-ink-soft sm:px-5">{a}</p>
         </details>
       ))}
     </section>
@@ -45,79 +47,57 @@ export function Faq({ items }: { items: Questions }) {
 
 export function Plans() {
   return (
-    <>
-      <p className="mb-2 text-sm text-ink-soft lg:hidden">เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์</p>
-      <div className="sticker-sm overflow-x-auto bg-white" tabIndex={0} role="region" aria-label="เปรียบเทียบแพ็กเกจ">
-        <table className="w-full min-w-[460px] text-left text-sm sm:text-base [&_th]:whitespace-nowrap [&_td:nth-child(-n+3)]:whitespace-nowrap">
-          <caption className="p-3 text-left font-bold">ราคาและอายุลิงก์ เริ่มนับเมื่อถึงเวลาเปิด</caption>
-          <thead className="bg-butter">
-            <tr>{["แพ็กเกจ", "ต่อชิ้น", "เปิดได้", "ชนิดที่ส่งได้"].map(label => <th scope="col" key={label} className="p-2 sm:p-3">{label}</th>)}</tr>
-          </thead>
-          <tbody>
-            {PACKAGE_IDS.map(id => {
-              const plan = PACKAGES[id];
-              return (
-                <tr className="border-t border-ink/15" key={id}>
-                  <th scope="row" className="p-2 sm:p-3">{plan.name}</th>
-                  <td className="p-2 sm:p-3"><PackagePrice price={plan.price} /></td>
-                  <td className="p-2 sm:p-3">{plan.duration}</td>
-                  <td className="p-2 sm:p-3">{id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : "ทุกชนิด"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </>
+    <div className="sticker-sm overflow-hidden bg-white px-2 sm:px-0">
+      <DataTable
+        caption="ราคาและอายุลิงก์ เริ่มนับเมื่อถึงเวลาเปิด"
+        roomy
+        headClass="bg-butter"
+        columns={[{ label: "แพ็กเกจ" }, { label: "ต่อชิ้น", nowrap: true }, { label: "เปิดได้", nowrap: true }, { label: "ชนิดที่ส่งได้" }]}
+        rows={PACKAGE_IDS.map(id => ({
+          key: id,
+          cells: [
+            PACKAGES[id].name,
+            <PackagePrice key="price" price={PACKAGES[id].price} />,
+            PACKAGES[id].duration,
+            id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : "ทุกชนิด",
+          ],
+        }))}
+      />
+    </div>
   );
 }
 
 export function GiftComparisonTable() {
   return (
-    <>
-      <p className="mb-2 text-sm text-ink-soft lg:hidden">เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์</p>
-      <div className="sticker-sm overflow-x-auto bg-white" role="region" aria-label="ตารางเปรียบเทียบของขวัญ เลื่อนซ้ายขวาได้" tabIndex={0}>
-        <table className="w-full min-w-[52rem] text-left text-sm sm:text-base">
-          <caption className="sr-only">เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบบน presentmellow</caption>
-          <thead className="bg-butter">
-            <tr>
-              <th scope="col" className="p-2 sm:p-3">ของขวัญ</th>
-              <th scope="col" className="p-2 sm:p-3">เหมาะกับโอกาส</th>
-              <th scope="col" className="p-2 sm:p-3">ลูกเล่นเด่น</th>
-              <th scope="col" className="p-2 sm:p-3">แพ็กเกจเริ่มต้น</th>
-              <th scope="col" className="p-2 sm:p-3">ทำหลายคน</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tools.map(tool => {
-              const path = `/${tool}` as const;
-              const guide = toolGuides[tool];
-              const minPkg = minimumPackage(tool);
-              return (
-                <tr key={tool} className="border-t border-ink/15 align-top">
-                  <th scope="row" className="p-2 sm:p-3 whitespace-nowrap">
-                    <Link href={path} className="underline">{catalog[path].name}</Link>
-                  </th>
-                  <td className="p-2 sm:p-3">{guide.bestFor}</td>
-                  <td className="p-2 sm:p-3">{guide.highlight}</td>
-                  <td className="p-2 sm:p-3 whitespace-nowrap">
-                    {minPkg === "starter" ? "Starter (ฟรี)" : "Lover ขึ้นไป"}
-                  </td>
-                  <td className="p-2 sm:p-3 whitespace-nowrap">{guide.groupSupport ? "ชวนเพื่อนได้" : "ทำ 1–2 คน"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </>
+    <div className="sticker-sm overflow-hidden bg-white px-2 sm:px-0">
+      <DataTable
+        caption="เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบบน presentmellow"
+        captionHidden
+        roomy
+        headClass="bg-butter"
+        columns={[{ label: "ของขวัญ" }, { label: "เหมาะกับโอกาส" }, { label: "ลูกเล่นเด่น" }, { label: "แพ็กเกจเริ่มต้น", nowrap: true }, { label: "ทำหลายคน", nowrap: true }]}
+        rows={tools.map(tool => {
+          const guide = toolGuides[tool];
+          return {
+            key: tool,
+            cells: [
+              <Link key="name" href={`/${tool}`} className="underline">{catalog[`/${tool}`].name}</Link>,
+              guide.bestFor,
+              guide.highlight,
+              minimumPackage(tool) === "starter" ? "Starter (ฟรี)" : "Lover ขึ้นไป",
+              guide.groupSupport ? "ชวนเพื่อนได้" : "ทำ 1–2 คน",
+            ],
+          };
+        })}
+      />
+    </div>
   );
 }
 
 function GuideLinks() {
   return (
-    <div className="space-y-2 border-t border-ink/15 pt-5 text-sm">
-      <nav aria-label="ของขวัญออนไลน์ทั้งหมด" className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-ink-soft">
+    <div className="w-full space-y-3 text-sm max-sm:max-w-sm max-sm:text-left">
+      <nav aria-label="ของขวัญออนไลน์ทั้งหมด" className="grid grid-cols-2 gap-x-4 text-ink-soft sm:flex sm:flex-wrap sm:justify-center sm:gap-y-1">
         {tools.map(tool => {
           const path = `/${tool}` as const;
           return (
@@ -127,7 +107,7 @@ function GuideLinks() {
           );
         })}
       </nav>
-      <nav aria-label="ข้อมูลเพิ่มเติม" className="flex flex-wrap justify-center gap-x-5 gap-y-1 py-2 underline">
+      <nav aria-label="ข้อมูลเพิ่มเติม" className="grid grid-cols-2 gap-x-4 underline sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:gap-y-1">
         <Link href="/gifts">เลือกของขวัญตามโอกาส</Link>
         <Link href="/wishes">รวมคำอวยพร</Link>
         <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>

@@ -1,5 +1,6 @@
 import Link from "@/components/FeedbackLink";
-import { Badge, ErrorPanel, Panel, PageTitle, TableWrap, td, th } from "@/components/admin/ui";
+import DataTable from "@/components/DataTable";
+import { Badge, ErrorPanel, Panel, PageTitle } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/adminAuth";
 import { loadDashboard, loadOrders, loadPayments } from "@/lib/adminData";
 import { GIFT_TYPE_BG, GIFT_TYPE_TH, PLAN_NAME, baht, fmtTime, pctChange } from "@/lib/adminLabels";
@@ -84,19 +85,17 @@ export default async function AdminDashboard() {
       <div className="mt-5 grid gap-5 lg:grid-cols-5">
         <Panel title="ออเดอร์ล่าสุด" className="lg:col-span-3">
           {!orders.ok ? <p className="text-sm text-ink-soft">{orders.error}</p> : orders.data.length === 0 ? <p className="text-sm text-ink-soft">ยังไม่มีออเดอร์</p> : (
-            <TableWrap min="min-w-[420px]">
-              <thead><tr><th scope="col" className={th}>รายการ</th><th scope="col" className={th}>สินค้า</th><th scope="col" className={`${th} text-right`}>ยอด</th><th scope="col" className={th}>สถานะ</th></tr></thead>
-              <tbody>
-                {orders.data.map((o) => (
-                  <tr key={o.id}>
-                    <td className={td}><div className="font-mono text-xs font-bold">{o.id.slice(0, 8)}</div><div className="text-xs text-ink-soft">{fmtTime(o.at)}</div></td>
-                    <td className={td}>{GIFT_TYPE_TH[o.product]}<div className="text-xs text-ink-soft">{PLAN_NAME[o.plan] ?? o.plan}</div></td>
-                    <td className={`${td} text-right font-bold`}>{baht(o.amount)}</td>
-                    <td className={td}><Badge bg={ORDER_BG[o.status]}>{ORDER_TH[o.status]}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableWrap>
+            <DataTable few caption="ออเดอร์ล่าสุด" captionHidden
+              columns={[{ label: "รายการ" }, { label: "สินค้า" }, { label: "ยอด", end: true, nowrap: true }, { label: "สถานะ" }]}
+              rows={orders.data.map((o) => ({
+                key: o.id,
+                cells: [
+                  <div key="id"><div className="font-mono text-xs">{o.id.slice(0, 8)}</div><div className="text-xs font-normal text-ink-soft">{fmtTime(o.at)}</div></div>,
+                  <div key="product">{GIFT_TYPE_TH[o.product]}<div className="text-xs text-ink-soft">{PLAN_NAME[o.plan] ?? o.plan}</div></div>,
+                  <b key="amount">{baht(o.amount)}</b>,
+                  <Badge key="status" bg={ORDER_BG[o.status]}>{ORDER_TH[o.status]}</Badge>,
+                ],
+              }))} />
           )}
           <Link href="/admin/orders" className="mt-3 inline-block text-sm font-bold underline">ดูออเดอร์ทั้งหมด</Link>
         </Panel>

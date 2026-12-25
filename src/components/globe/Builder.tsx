@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PaidOnlyNotice from "@/components/PaidOnlyNotice";
 import { Tray, Choices, Parts, Swatches, stripes, useDecor } from "../christmas/Decor";
 import studio from "../christmas/studio.module.css";
@@ -16,6 +16,7 @@ import { paidPackage, unlockedWord } from "@/lib/packages";
 import { minimumPackage } from "@/lib/packages";
 import { PaidExtras } from "../forever/ForeverPicker";
 import PlanSection, { usePackage } from "../PlanSection";
+import StickyPreview from "../StickyPreview";
 import Globe from "./Globe";
 import Reveal from "./Reveal";
 
@@ -32,6 +33,7 @@ export default function Builder({ editId }: { editId: string | null }) {
   const [doc, setDoc] = useState(newGlobe);
   const [pane, setPane] = useState<keyof typeof PANES>("scene");
   const decorating = pane === "decor", dressing = pane !== "words";
+  const controls = useRef<HTMLFieldSetElement>(null);
   const [part, setPart] = useState<keyof typeof PARTS>("friend");
   useEffect(preload, []);
   const editor = useDecor(doc.decor, (decor) => setDoc((d) => ({ ...d, decor })), true);
@@ -96,13 +98,13 @@ export default function Builder({ editId }: { editId: string | null }) {
         </p>
         <PaidOnlyNotice unlocked={paid} what="ลูกแก้วหิมะ" />
         <div className={`${studio.studio} grid items-start gap-5 md:grid-cols-2`}>
-          <div
-            className={`${studio.globe} ${dressing ? studio.editing : ""} mx-auto w-full md:sticky md:top-4 md:max-w-full ${dressing ? "sticky top-1 z-10 max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}
-          >
-            <Globe doc={doc} pinned={dressing} editor={decorating && !busy && !loading ? editor : undefined} />
-          </div>
+          <StickyPreview dressing={dressing} controls={controls}>
+            <div className={`${studio.square} mx-auto w-full md:max-w-full ${dressing ? "max-w-[min(100%,35svh)]" : "max-w-[min(100%,44svh)]"}`}>
+              <Globe doc={doc} pinned={dressing} editor={decorating && !busy && !loading ? editor : undefined} />
+            </div>
+          </StickyPreview>
           <section className="sticker min-w-0 space-y-4 bg-white p-4 sm:p-6">
-            <fieldset className="min-w-0 space-y-4" disabled={!!busy || loading}>
+            <fieldset ref={controls} className="min-w-0 space-y-4" disabled={!!busy || loading}>
               <legend className="mb-2 font-display text-xl font-bold">แต่งโลกใบเล็ก</legend>
               <Tabs label="ส่วนที่แต่ง" items={PANES} value={pane} onChange={setPane} />
               {decorating ? (

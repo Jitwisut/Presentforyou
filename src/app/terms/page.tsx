@@ -86,9 +86,9 @@ export default function TermsPage() {
               <p className="mb-2 font-display text-lg font-bold">ในหน้านี้</p>
               <ol className="list-decimal pl-5 text-sm">
                 {sections.map(({ id, title }) => (
-                  <li key={id}><a className="block py-2 hover:underline" href={`#${id}`}>{title}</a></li>
+                  <li key={id}><a className="flex min-h-11 items-center hover:underline" href={`#${id}`}>{title}</a></li>
                 ))}
-                <li><a className="block py-2 hover:underline" href="#faq">คำถามที่พบบ่อย</a></li>
+                <li><a className="flex min-h-11 items-center hover:underline" href="#faq">คำถามที่พบบ่อย</a></li>
               </ol>
             </nav>
             <div className="sticker divide-y divide-ink/15 bg-white px-5 leading-8 sm:px-8">
@@ -109,8 +109,6 @@ export default function TermsPage() {
             </div>
           </div>
         </article>
-        <div className="mt-8">
-        </div>
       </main>
       <SiteFooter />
     </>

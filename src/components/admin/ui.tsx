@@ -34,18 +34,6 @@ export function Notice({ children }: { children: ReactNode }) {
   return <p className="rounded-2xl border-2 border-dashed border-ink bg-butter px-3 py-2 text-sm">{children}</p>;
 }
 
-/** Wide tables scroll sideways inside their card instead of widening the page. */
-export function TableWrap({ children, min = "min-w-[640px]" }: { children: ReactNode; min?: string }) {
-  return (
-    <div role="region" aria-label="ตารางข้อมูล เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์" tabIndex={0} className="-mx-1 overflow-x-auto px-1">
-      <p className="mb-2 text-xs sm:hidden">เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์</p>
-      <table className={`w-full border-separate border-spacing-0 text-left text-sm ${min}`}>{children}</table>
-    </div>
-  );
-}
-export const th = "border-b-2 border-ink px-2 py-2 text-xs font-bold text-ink-soft whitespace-nowrap";
-export const td = "border-b border-ink/15 px-2 py-2.5 align-middle";
-
 export function ErrorPanel({ message }: { message: string }) {
   return (
     <div role="alert" className="alert-error text-sm">

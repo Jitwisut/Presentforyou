@@ -17,6 +17,7 @@ import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { GiftEditorPending } from "../GiftSendControls";
+import StepButtons from "../StepButtons";
 import { resizeImage } from "@/lib/media";
 
 
@@ -235,7 +236,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                   </label>
                 </div>
                 <AskLook doc={doc} update={update} />
-                <Nav back={() => goStep(0)} next={() => goStep(2)} label={"ต่อไป: แต่งฉาก\u00a0→"} />
+                <StepButtons back={() => goStep(0)} next={() => goStep(2)} label="ต่อไป: แต่งฉาก" />
               </>
             )}
 
@@ -288,7 +289,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     })}
                   />
                 )}
-                <Nav back={() => goStep(1)} next={() => goStep(3)} label={"ต่อไป: คำถามสำคัญ\u00a0→"} />
+                <StepButtons back={() => goStep(1)} next={() => goStep(3)} label="ต่อไป: คำถามสำคัญ" />
               </>
             )}
 
@@ -342,7 +343,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     </span>
                   </label>
                 </div>
-                <Nav back={() => goStep(2)} next={() => goStep(4)} label={"ต่อไป: เพลงและเสียง\u00a0→"} />
+                <StepButtons back={() => goStep(2)} next={() => goStep(4)} label="ต่อไป: เพลงและเสียง" />
               </>
             )}
 
@@ -358,7 +359,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
                     <VoiceRecorder value={doc.media.voice} onChange={(voice) => update((d) => ({ ...d, media: { ...d.media, voice } }))} />
                   </div>
                 </div>
-                <Nav back={() => goStep(3)} next={() => goStep(5)} label={"ต่อไป: ส่ง\u00a0→"} />
+                <StepButtons back={() => goStep(3)} next={() => goStep(5)} label="ต่อไป: ส่ง" />
               </>
             )}
 
@@ -421,7 +422,9 @@ function PageEditor({ page, index, count, set, move, remove, addPhotos, onFocusT
           <p className="text-sm font-bold">ตัวเลือก (แตะวงกลมเพื่อตั้งคำตอบที่ถูก)</p>
           {quiz.choices.map((c, k) => (
             <div key={k} className="flex items-center gap-2">
-              <input type="radio" name={`ans-${page.id}`} className="h-6 w-6 shrink-0 accent-[#3B2F4A]" checked={quiz.answer === k} onChange={() => set({ quiz: { ...quiz, answer: k } })} aria-label={`ข้อ ${k + 1} ถูก`} />
+              <label className="-ml-2 grid size-11 shrink-0 cursor-pointer place-items-center">
+                <input type="radio" name={`ans-${page.id}`} className="size-6" checked={quiz.answer === k} onChange={() => set({ quiz: { ...quiz, answer: k } })} aria-label={`ข้อ ${k + 1} ถูก`} />
+              </label>
               <input className="field" maxLength={LIMITS.choice} aria-label={`ตัวเลือกที่ ${k + 1}`} value={c} onFocus={onFocusText} onChange={(e) => set({ quiz: { ...quiz, choices: quiz.choices.map((x, j) => (j === k ? e.target.value : x)) } }, true)} placeholder={`ตัวเลือกที่ ${k + 1}`} />
               {quiz.choices.length > 2 && (
                 <button className="min-h-11 text-sm underline" onClick={() => set({ quiz: { ...quiz, choices: quiz.choices.filter((_, j) => j !== k), answer: quiz.answer === k ? 0 : quiz.answer > k ? quiz.answer - 1 : quiz.answer } })}>ลบ</button>
@@ -479,15 +482,6 @@ function Title({ t, d }: { t: string; d?: string }) {
     <div>
       <h2 className="font-display text-2xl font-bold">{t}</h2>
       {d && <p className="text-sm text-ink-soft">{d}</p>}
-    </div>
-  );
-}
-
-function Nav({ back, next, label }: { back: () => void; next: () => void; label: string }) {
-  return (
-    <div className="grid grid-cols-[auto_1fr] gap-2">
-      <button className="btn btn-ghost whitespace-nowrap" onClick={back}>← ย้อนกลับ</button>
-      <button className="btn btn-primary" onClick={next}>{label}</button>
     </div>
   );
 }

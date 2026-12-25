@@ -1,3 +1,4 @@
+import Thai from "@/components/Thai";
 import Image from "next/image";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
@@ -30,7 +31,7 @@ export default function WishesIndex() {
         />
         <Trail path="/wishes" />
         <header className="space-y-4">
-          <h1 className="font-display text-3xl font-bold sm:text-5xl">รวมคำอวยพรและข้อความภาษาไทย คัดลอกฟรี</h1>
+          <h1 className="font-display text-3xl font-bold leading-snug sm:text-5xl">รวมคำอวยพรและข้อความภาษาไทย คัดลอกฟรี</h1>
           <p data-speakable className="max-w-2xl leading-7 text-ink-soft">
             รวมคำอวยพรวันเกิด ปีใหม่ วันครบรอบ ข้อความง้อแฟน บอกรักวาเลนไทน์ และแสดงความยินดีรับปริญญาที่คัดเขียนอย่างเป็นธรรมชาติ กดคัดลอกในคลิกเดียวแล้วนำไปใส่ของขวัญ 3D ส่งเป็นลิงก์ผ่าน LINE ได้ทันที
           </p>
@@ -57,7 +58,7 @@ export default function WishesIndex() {
                     unoptimized
                   />
                   <span className="text-xs font-bold text-ink-soft">{catalog[`/wishes/${slug}`].name} · {wishCount(slug)} ข้อความ</span>
-                  <h2 className="mt-1 font-display text-xl font-bold">{item.heading}</h2>
+                  <h2 className="mt-1 font-display text-xl font-bold"><Thai>{item.heading}</Thai></h2>
                 </Link>
               </li>
             );

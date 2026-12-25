@@ -9,7 +9,9 @@ import type { CakeSceneHandle, Tool } from "./CakeScene";
 import CakeSend from "./CakeSend";
 import { Scene as CakeScene, preload } from "./LazyScene";
 import SceneField from "../SceneField";
+import StepButtons from "../StepButtons";
 import Tabs from "../Tabs";
+import ToolTabs from "../ToolTabs";
 import {
   BOARD_COLORS, BOARD_STYLES, BORDERS, CAKE_BGS, CAKE_FONTS, CANDLES, COOKIE_SHAPES, CREAM_COLORS, DRIP_COLORS, FILLINGS, FLAVORS,
   FROST_STYLES, LIMITS, PIPE_COLORS, SHAPES, SIDES, SIZES, SPRINKLES, TEMPLATES, TIPS, TOPPERS, TOPPER_BY_ID, TOPPER_GROUPS,
@@ -219,13 +221,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
           <div className="sticky top-0 z-10 space-y-3 border-b-2 border-dashed border-ink/20 bg-paper p-3">
             {stepNav}
             {step === 0 && (
-              <div className="flex gap-1 overflow-x-auto">
-                {TABS.map(([id, label]) => (
-                  <button key={id} onClick={() => setTab(id)} className={`flex min-w-14 shrink-0 grow flex-col items-center whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold ${tab === id ? "bg-ink text-white" : "hover:bg-lilac"}`}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ToolTabs label="ส่วนที่แต่ง" items={TABS} value={tab} onChange={setTab} />
             )}
           </div>
 
@@ -459,10 +455,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
             {step === 1 && <PhotoStep doc={doc} update={update} />}
             {step === 2 && <CardStep doc={doc} update={update} onFocusText={checkpoint} setLive={(d) => setLive(d)} docRef={docRef} />}
             {(step === 1 || step === 2) && (
-              <div className="grid grid-cols-2 gap-2">
-                <button className="btn btn-ghost whitespace-nowrap" onClick={() => goStep(step - 1)}>← ย้อนกลับ</button>
-                <button className="btn btn-primary" onClick={() => goStep(step + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
-              </div>
+              <StepButtons back={() => goStep(step - 1)} next={() => goStep(step + 1)} label={`ต่อไป: ${STEPS[step + 1]}`} />
             )}
             {step === 3 && <CakeSend doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
           </div>
@@ -594,7 +587,7 @@ function Title({ t, d }: { t: string; d?: string }) {
 function TitleRow({ t, count, onClear }: { t: string; count: string; onClear?: () => void }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h2 className="font-display text-2xl font-bold">{t} <span className="text-sm font-normal text-ink-soft">{count}</span></h2>
+      <h2 className="font-display text-2xl font-bold">{t} <span className="whitespace-nowrap text-sm font-normal text-ink-soft">{count}</span></h2>
       {onClear && <button className="chip btn-danger text-xs" onClick={async () => await confirmAction("ล้างทั้งหมดในหมวดนี้?") && onClear()}>ล้างหมวดนี้</button>}
     </div>
   );

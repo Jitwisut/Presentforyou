@@ -197,7 +197,7 @@ export default function Tree({ editor, pinned, doc = newTree(), className, activ
             type="button"
             className="chip min-h-11 !px-3"
             onClick={() => rotate(angle + Math.PI / 4)}
-            aria-label="หมุนต้นไม้ 45 องศา"
+            aria-label="หมุน 3D ครั้งละ 45 องศา"
           >
             หมุน 3D
           </button>

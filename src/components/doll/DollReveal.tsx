@@ -188,6 +188,7 @@ export default function DollReveal({ doc, senderName, friends, slug, preview, ex
     return (
       <Container id={preview ? undefined : "main-content"} tabIndex={preview ? undefined : -1} className="flex min-h-[80dvh] items-center justify-center px-5 py-10" style={{ background: doc.background }}>
         <div className="pop-in w-full max-w-md">
+          <Title className="sr-only">ข้อความ{senderName ? `จาก ${senderName}` : "ถึงคุณ"}</Title>
           <div className="sticker bg-white p-6 sm:p-8" style={{ backgroundImage: "repeating-linear-gradient(transparent 0 31px, #E7DEFF 31px 33px)" }}>
             {doc.card.to && <p className="font-display text-lg font-bold">ถึง {doc.card.to}</p>}
             <p className="font-display mt-3 whitespace-pre-wrap text-lg leading-8">{doc.card.text}</p>

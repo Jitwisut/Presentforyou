@@ -166,7 +166,7 @@ export function Decals({ items, editor, angle = 0 }: { angle?: number; items: Pi
 /** A second row of tabs for the parts of a long pane. */
 export function Parts<T extends string>({ label, items, value, change }: { label: string; items: Record<T, string>; value: T; change: (key: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-4 gap-1">
+    <div role="group" aria-label={label} className="grid grid-cols-4 gap-1 max-[22rem]:grid-cols-3">
       {(Object.entries(items) as [T, string][]).map(([key, name]) => (
         <button type="button" key={key} className="chip min-h-11 !px-0 text-xs" aria-pressed={value === key} onClick={() => change(key)}>
           {name}
@@ -244,7 +244,7 @@ export function Tray({ editor: e }: { editor: Editor }) {
           ของตกแต่ง {e.items.length}/{limit}
         </b>
         <button type="button" className="chip disabled:opacity-40" disabled={!e.canUndo} onClick={e.undo}>
-          ย้อน
+          เลิกทำ
         </button>
       </div>
       <p className="text-sm">
@@ -253,7 +253,7 @@ export function Tray({ editor: e }: { editor: Editor }) {
       <Catalog choose={e.add} disabled={e.items.length >= limit} />
       {e.items.length > 0 && (
         <select
-          className="w-full min-h-11 rounded-xl border px-2 text-sm"
+          className="field"
           aria-label="เลือกของตกแต่ง"
           value={e.selected}
           onChange={(ev) => e.select(Number(ev.target.value))}

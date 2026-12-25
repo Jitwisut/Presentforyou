@@ -31,8 +31,8 @@ const LINKS = [
 
 function Brand({ compact }: { compact: boolean }) {
   return (
-    <Link href="/" aria-label="presentmellow — หน้าแรก" className="flex min-w-0 items-center gap-2 rounded-xl outline-offset-4">
-      <LogoMark size={compact ? 32 : 40} />
+    <Link href="/" aria-label="presentmellow — หน้าแรก" className="flex min-w-0 items-center gap-2 rounded-xl outline-offset-4 max-[22rem]:gap-1">
+      <LogoMark size={compact ? 32 : 40} className="shrink-0 max-[22rem]:max-h-8" />
       <LogoWord height={compact ? 18 : 21} className="min-w-0 shrink h-auto" />
     </Link>
   );
@@ -165,7 +165,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
     return (
       <header className={`mx-auto flex w-full items-center justify-between gap-3 py-2 ${container}`}>
         <Brand compact />
-        <nav className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
+        <nav aria-label="บัญชีและของขวัญ" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
           <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
             <span className="min-[23rem]:hidden"><GiftIcon /></span>
             <span className="hidden min-[23rem]:inline">ของขวัญของฉัน</span>
@@ -190,7 +190,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
       }`}
     >
       <div className="@container mx-auto w-full max-w-6xl px-4 sm:px-8">
-        <div className="flex min-h-16 items-center justify-between gap-3 py-2 @min-[60rem]:min-h-[76px]">
+        <div className="flex min-h-16 items-center justify-between gap-3 py-2 max-[22rem]:gap-2 @min-[60rem]:min-h-[76px]">
           <Brand compact={false} />
 
           {/* desktop nav */}
@@ -237,7 +237,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
           </nav>
 
           {/* mobile: my gifts + hamburger */}
-          <div className="flex shrink-0 items-center gap-1.5 @min-[60rem]:hidden">
+          <div className="flex shrink-0 items-center gap-1.5 @min-[60rem]:hidden max-[22rem]:gap-0.5">
             <AccountButton />
             <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
               <GiftIcon />

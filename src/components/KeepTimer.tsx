@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Modal from "./Modal";
+import Thai from "./Thai";
 import { clock, keepLink } from "@/lib/keep";
 import { supabase } from "@/lib/supabase";
 import type { GiftPeek } from "@/lib/supabase-server";
@@ -103,7 +104,7 @@ export default function KeepTimer({ slug, senderName, expiresAt, serverNow }: {
         <Modal title="เก็บของขวัญไว้" close={() => setOpen(false)}>
           <div className="fixed inset-0 z-[var(--z-overlay)] grid place-items-center overflow-y-auto bg-ink/50 p-4">
             <div className="sticker w-full max-w-sm space-y-3 bg-white p-5 text-center">
-              <h2 className="font-display text-xl font-bold">{ended ? "ลิงก์นี้หมดเวลาแล้ว" : "อยากเก็บของขวัญนี้ไว้ไหม"}</h2>
+              <h2 className="font-display text-xl font-bold"><Thai>{ended ? "ลิงก์นี้หมดเวลาแล้ว" : "อยากเก็บของขวัญนี้ไว้ไหม"}</Thai></h2>
               <p className="text-sm">{ended ? "ปิดหน้านี้แล้วจะเปิดดูอีกไม่ได้" : `เปิดดูได้ถึง ${timeTh(Date.parse(expiresAt))}`}<br />ให้{senderName ? ` ${senderName} ` : "คนส่ง"}กดเก็บต่อได้ โดยใช้ลิงก์เดิม</p>
               <AskToKeep slug={slug} ended={ended} />
               <button className="min-h-11 w-full text-sm underline" onClick={() => setOpen(false)}>กลับไปดูของขวัญ</button>

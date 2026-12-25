@@ -4,9 +4,9 @@ import Image from "next/image";
 const ink = "#3B2F4A";
 const S = { stroke: ink, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-export function LogoMark({ size = 36 }: { size?: number }) {
+export function LogoMark({ size = 36, className }: { size?: number; className?: string }) {
   // presentmellow brand mark (gift box + bear); width follows the artwork's aspect ratio (548x380)
-  return <Image loading="eager" src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.44)} height={size} style={{ height: size, width: "auto" }} />;
+  return <Image loading="eager" src="/logo-mark.png" alt="" aria-hidden width={Math.round(size * 1.44)} height={size} className={className} style={{ height: size, width: "auto" }} />;
 }
 
 export function LogoWord({ height = 24, className }: { height?: number; className?: string }) {

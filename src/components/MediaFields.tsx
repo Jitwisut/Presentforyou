@@ -9,7 +9,7 @@ import { uploadMedia } from "@/lib/supabase";
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-sm font-bold">{title}</h3>
+      <h2 className="mb-2 text-sm font-bold">{title}</h2>
       {children}
     </section>
   );

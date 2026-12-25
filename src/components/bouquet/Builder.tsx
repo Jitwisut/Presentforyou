@@ -16,6 +16,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Scene as LazyScene, preload as preloadScene } from "./LazyScene";
 import SceneField from "../SceneField";
+import StepButtons from "../StepButtons";
 import Tabs from "../Tabs";
 import { sceneOf, storySky, type SceneKey } from "@/lib/skies";
 import type { SceneHandle } from "./BouquetScene";
@@ -428,12 +429,8 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
 
             {error && <p role="alert" className="alert-error text-sm">{error}</p>}
 
-            <div className="flex justify-between gap-3 pt-2">
-              <button className="btn btn-ghost whitespace-nowrap" disabled={step === 0} onClick={() => goStep(step - 1)}>← ย้อนกลับ</button>
-              {step < 3 && (
-                <button className="btn btn-primary" onClick={() => goStep(step + 1)}>ต่อไป: {STEPS[step + 1]}{"\u00a0→"}</button>
-              )}
-            </div>
+            <StepButtons back={step > 0 ? () => goStep(step - 1) : undefined}
+              next={step < 3 ? () => goStep(step + 1) : undefined} label={`ต่อไป: ${STEPS[step + 1]}`} />
           </div>
         </aside>
       </div>
@@ -546,12 +543,12 @@ function FlowerStep(props: {
   const full = tab === "pick" ? picks >= PICK_LIMIT : n >= limit;
   return (
     <>
-      <div className="flex items-end justify-between">
+      <div className="flex items-end justify-between gap-2">
         <div>
           <h2 className="font-display text-2xl font-bold">เลือกดอกไม้</h2>
           <p className="text-sm text-ink-soft">แตะดอกในช่อเพื่อเปลี่ยนสี ขนาด หรือลากย้าย</p>
         </div>
-        <span className="font-display text-lg font-bold">{n}/{limit}</span>
+        <span className="font-display text-lg font-bold whitespace-nowrap">{n}/{limit}</span>
       </div>
       <div className="h-3 overflow-hidden rounded-full border-2 border-ink bg-white">
         <div className="h-full bg-pink-deep transition-all" style={{ width: `${(n / limit) * 100}%` }} />
@@ -582,14 +579,14 @@ function FlowerStep(props: {
           const color = props.pickColor[f.kind] ?? f.colors[0];
           return (
             <li key={f.kind} className="sticker-sm bg-white p-2.5">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 max-[24rem]:gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/flowers/${f.kind}.webp`} alt="" width={64} height={64} loading="lazy" className="h-16 w-16 shrink-0" />
+              <img src={`/flowers/${f.kind}.webp`} alt="" width={64} height={64} loading="lazy" className="size-16 shrink-0 max-[24rem]:size-12" />
               <div className="min-w-0 flex-1">
                 <div className="font-bold">{f.th}</div>
-                <div className="truncate text-xs text-ink-soft">{f.meaning}</div>
+                <div className="text-xs text-ink-soft">{f.meaning}</div>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                 <button className="grid h-8 w-8 place-items-center rounded-full border-2 border-ink bg-white font-bold disabled:opacity-30" disabled={!c} onClick={() => props.removeFlower(f.kind)} aria-label={`ลด${f.th}`}>−</button>
                 <span className="w-5 text-center font-bold">{c}</span>
                 <button className="grid h-8 w-8 place-items-center rounded-full border-2 border-ink bg-ink font-bold text-white disabled:opacity-30" disabled={full} onClick={() => props.addFlower(f.kind, color)} aria-label={`เพิ่ม${f.th}`}>+</button>

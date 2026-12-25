@@ -1,3 +1,4 @@
+import Thai from "@/components/Thai";
 import { contact, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
@@ -28,12 +29,12 @@ export default function About() {
         </p>
 
         <section className="sticker-sm bg-white p-5 space-y-3">
-          <h2 className="font-display text-2xl font-bold">ของขวัญทั้ง 11 แบบที่ทำได้บน presentmellow</h2>
+          <h2 className="font-display text-2xl font-bold"><Thai>ของขวัญทั้ง 11 แบบที่ทำได้บน presentmellow</Thai></h2>
           <p className="text-sm text-ink-soft">เลือกทำคนเดียวหรือชวนเพื่อนหลายคนช่วยกันทำในลิงก์เดียวได้ (เช่น การ์ดกลุ่ม ช่อดอกไม้กลุ่ม ปักเทียนเค้กร่วมกัน และโฟโต้บูธออนไลน์)</p>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-x-3">
             {tools.map(tool => (
               <li key={tool}>
-                <Link href={`/${tool}`} className="underline font-medium">{catalog[`/${tool}`].name}</Link>
+                <Link href={`/${tool}`} className="flex min-h-11 items-center underline font-medium">{catalog[`/${tool}`].name}</Link>
               </li>
             ))}
           </ul>
@@ -50,7 +51,7 @@ export default function About() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-2xl font-bold">หาคำตอบและจัดการของขวัญที่ส่งแล้ว</h2>
+          <h2 className="font-display text-2xl font-bold"><Thai>หาคำตอบและจัดการของขวัญที่ส่งแล้ว</Thai></h2>
           <p className="leading-7">ดู <Link href="/#faq" className="underline">คำถามเรื่องเวลาเปิดและการแก้ไข</Link> อ่าน <Link href="/terms" className="underline">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy" className="underline">นโยบายความเป็นส่วนตัว</Link> หรือไปที่ <Link className="underline" href="/my">ของขวัญของฉัน</Link> จากเบราว์เซอร์เดิมเพื่อตรวจสถานะของขวัญ</p>
         </section>
 
