@@ -59,12 +59,15 @@ const outline = (j: Jar) => `${j.shape}${j.face}${j.lid}`;
 /**
  * The tray for one pick, the same on both phones because it only depends on the room and the game number.
  * Every trait of the wanted jar is shared by at least one other jar, so a single word is never enough.
+ * The same jar never comes twice in a row: the screen would look as if the last pick had not counted.
  */
 export function trayFor(room: string, game: number, seat: Seat, k: number): { jars: Jar[]; answer: number } {
   const rnd = rng(`${room}:${game}:${seat}:${k}`);
   const any = (n: number) => Math.floor(rnd() * n);
+  const before = k > 0 ? trayFor(room, game, seat, k - 1) : null;
   for (;;) {
     const target: Jar = { shape: any(COUNTS.shape), face: any(COUNTS.face), lid: any(COUNTS.lid), color: any(COUNTS.color) };
+    if (before && sameJar(target, before.jars[before.answer])) continue;
     const jars = [target];
     const seen = new Set([outline(target)]);
     for (let tries = 0; jars.length < TRAY && tries < 200; tries++) {

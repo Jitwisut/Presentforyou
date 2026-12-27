@@ -104,9 +104,11 @@ export default function Home() {
         {/* products */}
         <section id="products" className="scroll-mt-20 py-6">
           <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">เลือกของขวัญที่อยากทำ</h2>
-          <DropGrid className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <DropGrid className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {PRODUCTS.map(({ href, title, desc, Doodle, bg, ready, ...rest }, i) => {
               const img = "img" in rest ? rest.img : undefined;
+              // on a phone the picture stands beside the words, so all the gifts take a few swipes instead of a dozen
+              const picture = "max-sm:col-start-1! max-sm:row-span-3 max-sm:row-start-1 max-sm:self-center sm:mx-auto";
               const inner = (
                 <>
                   <div className="flex items-start justify-between">
@@ -115,19 +117,20 @@ export default function Home() {
                   </div>
                   <p className="mt-1 text-sm text-ink-soft">{desc}</p>
                   {img ? (
-                    <span className="relative mx-auto my-2 block size-40">
+                    <span className={`${picture} relative block size-20 sm:my-2 sm:size-40`}>
                       {/* soft ground shadow + lift on hover give the flat illustration some depth */}
                       <span aria-hidden className="absolute inset-x-6 bottom-0 h-4 rounded-full bg-ink/15 blur-md transition duration-300 group-hover:scale-75 group-hover:bg-ink/10" />
                       <Image src={`/products/${img}`} alt={title} width={640} height={640} unoptimized draggable={false}
                         className="relative size-full object-contain drop-shadow-[0_8px_10px_rgba(59,47,74,0.28)] transition duration-300 ease-out group-hover:-translate-y-2 group-hover:rotate-[-3deg] group-hover:scale-105" />
                     </span>
                   ) : (
-                    <Doodle className="mx-auto my-3 h-28 w-28" />
+                    <Doodle className={`${picture} size-20 sm:my-3 sm:size-28`} />
                   )}
-                  {ready && <span className="btn btn-ghost mt-auto w-full">เริ่มทำ →</span>}
+                  {ready && <span className="mt-1 text-sm font-bold sm:hidden">เริ่มทำ →</span>}
+                  {ready && <span className="mt-auto max-sm:hidden"><span className="btn btn-ghost w-full">เริ่มทำ →</span></span>}
                 </>
               );
-              const cls = `group sticker ${bg} flex flex-col p-5 ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
+              const cls = `group sticker ${bg} p-4 max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] max-sm:gap-x-4 max-sm:*:col-start-2 sm:flex sm:flex-col sm:p-5 ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
               return ready ? (
                 <ProductLink key={title} href={href} className={cls} style={{ "--i": i } as React.CSSProperties}>{inner}</ProductLink>
               ) : (

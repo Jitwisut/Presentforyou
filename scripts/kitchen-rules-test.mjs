@@ -10,6 +10,10 @@ for (let room = 0; room < 400; room++) for (const seat of [0, 1]) for (let i = 0
     assert.ok(jars.some((j, n) => n !== answer && j[trait] === want[trait]), `${trait} alone gives it away`);
   assert.equal(new Set(jars.map((j) => `${j.shape}${j.face}${j.lid}`)).size, k.TRAY, "jars must differ without colour");
   assert.deepEqual(k.trayFor(`room${room}`, 1 + (room % 3), seat, i), { jars, answer }, "both phones get the same tray");
+  if (i > 0) {
+    const last = k.trayFor(`room${room}`, 1 + (room % 3), seat, i - 1);
+    assert.ok(!k.sameJar(want, last.jars[last.answer]), "the same jar twice in a row looks like nothing happened");
+  }
   trays++;
 }
 
