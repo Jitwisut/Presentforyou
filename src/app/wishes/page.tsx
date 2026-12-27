@@ -1,5 +1,4 @@
-import Thai from "@/components/Thai";
-import Image from "next/image";
+import IdeaCard from "@/components/IdeaCard";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
@@ -41,25 +40,13 @@ export default function WishesIndex() {
           </div>
         </header>
 
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {wishCategories.map((slug, i) => {
             const item = wishes[slug];
             return (
               <li key={slug}>
-                <Link href={`/wishes/${slug}`} className={`sticker flex h-full flex-col p-5 transition hover:-translate-y-1 ${item.color}`}>
-                  <Image
-                    src={item.image}
-                    alt={item.alt}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    fetchPriority={i === 0 ? "high" : "auto"}
-                    width={128}
-                    height={128}
-                    className="mx-auto mb-4 size-32 object-contain"
-                    unoptimized
-                  />
-                  <span className="text-xs font-bold text-ink-soft">{catalog[`/wishes/${slug}`].name} · {wishCount(slug)} ข้อความ</span>
-                  <h2 className="mt-1 font-display text-xl font-bold"><Thai>{item.heading}</Thai></h2>
-                </Link>
+                <IdeaCard href={`/wishes/${slug}`} image={item.image} alt={item.alt} first={i === 0} size="sm:size-32" color={item.color}
+                  label={`${catalog[`/wishes/${slug}`].name} · ${wishCount(slug)} ข้อความ`} heading={item.heading} />
               </li>
             );
           })}

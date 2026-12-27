@@ -134,6 +134,10 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
   useEffect(() => () => showMark(true), []);
   const effect = useForever().extras.effect;
   useEffect(() => closeForever, []);
+  // the envelope may have been scrolled to reach its button: the gift still starts from its top
+  useEffect(() => {
+    if (stage !== "envelope") window.scrollTo({ top: 0, behavior: "instant" });
+  }, [stage]);
   const skip = useRef<(() => void) | null>(null);
 
   if (peek === "unavailable") return (
@@ -211,9 +215,11 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         className={song ? "fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-3 z-30 h-11 w-44" : "hidden"} />
       {stage !== "envelope" && gift ? (
         <>
+          {!gift.paid && <KeepTimer slug={slug} senderName={gift.sender_name} expiresAt={gift.expires_at} serverNow={gift.server_now} />}
           <OpenedGift gift={gift} slug={slug} stage={stage} setStage={setStage} />
           {effect && <Falling effect={effect} />}
-          {!gift.paid && <KeepTimer slug={slug} senderName={gift.sender_name} expiresAt={gift.expires_at} serverNow={gift.server_now} />}
+          {/* room to scroll the last button of a gift clear of the song player */}
+          {song && <div aria-hidden className="h-16" />}
         </>
       ) : (
         <Shell>

@@ -192,7 +192,6 @@ export default function MyGifts() {
                   {g.expires_at && <p>ลิงก์หมดอายุ {formatThaiDate(g.expires_at)}</p>}
                 </div>
 
-                {g.status === "draft" && <OrderStatus giftId={g.id} />}
                 <KeepGift gift={g} startOpen={g.slug === keep}
                   onChange={(row) => setRows((rs) => rs?.map((x) => (x.id === g.id ? { ...x, ...row, replies: x.replies, contributions: x.contributions, answers: x.answers } : x)) ?? null)} />
                 {(ans || g.replies.length > 0) && <details className="mt-3" onToggle={event => {
@@ -240,12 +239,13 @@ export default function MyGifts() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   {g.status === "sent" && <div className="w-full">{g.type === "countdown" ? <GiftLinkField label="ลิงก์ชวนเพื่อน" link={joinUrl(g.group_token)} /> : <GiftLinkField label="ลิงก์สำหรับผู้รับ" link={giftUrl(g.slug)} />}</div>}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>{g.type === "countdown" ? "เข้าห้อง" : "ดูแบบผู้รับ"}</Link>}
-                  {!g.opened_at && <Link className="chip text-sm" href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
+                  {!g.opened_at && <Link className={g.status === "draft" ? "btn btn-primary px-4 py-2 text-sm" : "chip text-sm"} href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
                   <button className="chip btn-danger text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
                     {removing === g.id ? "กำลังลบ…" : "ลบของขวัญ"}
                   </button>
                   {removeFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>
+                {g.status === "draft" && <OrderStatus giftId={g.id} />}
               </li>
             );
           })}

@@ -1,5 +1,5 @@
 import Thai from "@/components/Thai";
-import Image from "next/image";
+import IdeaCard from "@/components/IdeaCard";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
@@ -41,25 +41,13 @@ export default function Gifts() {
           </div>
         </header>
 
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {occasions.map((slug, i) => {
             const idea = ideas[slug];
             return (
               <li key={slug}>
-                <Link href={`/gifts/${slug}`} className={`sticker flex h-full flex-col p-5 transition hover:-translate-y-1 ${idea.color}`}>
-                  <Image
-                    src={idea.image}
-                    alt={idea.alt}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    fetchPriority={i === 0 ? "high" : "auto"}
-                    width={144}
-                    height={144}
-                    className="mx-auto mb-4 size-36 object-contain"
-                    unoptimized
-                  />
-                  <span className="text-xs font-bold uppercase tracking-wide text-ink-soft">{catalog[`/gifts/${slug}`].name}</span>
-                  <h2 className="mt-1 font-display text-xl font-bold"><Thai>{idea.heading}</Thai></h2>
-                </Link>
+                <IdeaCard href={`/gifts/${slug}`} image={idea.image} alt={idea.alt} first={i === 0} color={idea.color}
+                  label={catalog[`/gifts/${slug}`].name} heading={idea.heading} />
               </li>
             );
           })}

@@ -42,7 +42,7 @@ export function AskToKeep({ slug, ended }: { slug: string; ended: boolean }) {
   );
 }
 
-/** How long a free gift can still be opened. Checks again on focus and at zero, so an upgrade shows up on an open page. */
+/** How long a free gift can still be opened: a strip above the gift, where it covers nothing. Checks again on focus and at zero, so an upgrade shows up on an open page. */
 export default function KeepTimer({ slug, senderName, expiresAt, serverNow }: {
   slug: string; senderName: string | null; expiresAt: string; serverNow?: string;
 }) {
@@ -90,15 +90,14 @@ export default function KeepTimer({ slug, senderName, expiresAt, serverNow }: {
     return () => clearTimeout(t);
   }, [keptUntil]);
 
-  const place = "fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] right-3 z-30"; // the song player has the other corner
-  if (keptUntil) return thanks ? <p role="status" className={`${place} max-w-[70vw] rounded-2xl border-2 border-ink bg-mint px-3 py-2 text-sm font-bold`}>เก็บของขวัญไว้แล้ว เปิดได้ถึง {timeTh(Date.parse(keptUntil))}</p> : null;
+  // the song player has the other corner
+  if (keptUntil) return thanks ? <p role="status" className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] right-3 z-30 max-w-[70vw] rounded-2xl border-2 border-ink bg-mint px-3 py-2 text-sm font-bold">เก็บของขวัญไว้แล้ว เปิดได้ถึง {timeTh(Date.parse(keptUntil))}</p> : null;
   return (
     <>
-      {/* room to scroll the last button of a gift clear of the timer */}
-      <div aria-hidden className="h-16" />
       <button onClick={() => setOpen(true)} aria-haspopup="dialog"
-        className={`${place} flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-bold ${left < 600_000 ? "bg-pink" : "bg-butter"}`}>
-        {ended ? "ลิงก์หมดเวลา" : <><span className="sr-only">ลิงก์</span>เหลือ <span className="tabular-nums">{clock(left)}</span></>}
+        className={`flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 border-b-2 border-ink px-4 pt-[env(safe-area-inset-top)] text-sm font-bold ${left < 600_000 ? "bg-pink" : "bg-butter"}`}>
+        {ended ? "ลิงก์หมดเวลา" : <span>ลิงก์เหลือ <span className="tabular-nums">{clock(left)}</span></span>}
+        <span className="underline">เก็บไว้</span>
       </button>
       {open && (
         <Modal title="เก็บของขวัญไว้" close={() => setOpen(false)}>
