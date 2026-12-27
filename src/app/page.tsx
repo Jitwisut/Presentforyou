@@ -140,8 +140,9 @@ export default function Home() {
         <section className="sticker-sm bg-white p-5 sm:p-7">
           <h2 className="font-display text-2xl font-bold">ส่งอะไรให้คนพิเศษดี? เลือกตามโอกาส</h2>
           <ul className="mt-4 grid gap-3 leading-7 sm:grid-cols-2">
+            <li><Link prefetch={false} className="font-bold underline" href="/gifts/valentine">ของขวัญวาเลนไทน์ออนไลน์</Link> จัดช่อดอกไม้ 3D แนบเสียงพูด พร้อมไอเดียให้ผู้ชาย ผู้หญิง และคนคุย</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/birthday">ของขวัญวันเกิดออนไลน์</Link> เป่าเทียนเค้ก 3D ผ่านไมค์พร้อมกันในวิดีโอคอล หรือทำการ์ดวันเกิด</li>
-            <li><Link prefetch={false} className="font-bold underline" href="/gifts/new-year">ของขวัญปีใหม่ออนไลน์</Link> ส่งการ์ดปีใหม่ 3D ใส่เพลง ขวดโหลคำอวยพร หรือลูกแก้วหิมะ</li>
+            <li><Link prefetch={false} className="font-bold underline" href="/gifts/anniversary">ของขวัญวันครบรอบให้แฟน</Link> เล่าเรื่องของเราเป็นหนังสือ 3D จากรูปคู่ หรือทำแถบรูปโฟโต้บูธ</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/confession">เว็บขอเป็นแฟนและบอกรัก</Link> เล่าความทรงจำในหนังสือป๊อปอัพ 3D พร้อมปุ่มไม่หนีนิ้ว</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/apology">เว็บง้อแฟนออนไลน์</Link> ส่งคำขอโทษผ่านหนังสือ 3D หรือขวดโหลเปิดเมื่อหายโกรธ</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/long-distance">ของขวัญให้แฟนที่อยู่ไกล</Link> อัดเสียงใส่ตุ๊กตาถัก ช่อดอกไม้ หรือปลูกต้นไม้รดน้ำด้วยกัน 7 วัน</li>
@@ -151,6 +152,7 @@ export default function Home() {
             <Link prefetch={false} href="/gifts" className="btn btn-ghost text-sm">ดูไอเดียครบทั้ง 10 โอกาส</Link>
             <Link prefetch={false} href="/wishes/anniversary" className="btn btn-ghost text-sm">คำอวยพรวันครบรอบแฟน</Link>
             <Link prefetch={false} href="/wishes/valentine" className="btn btn-ghost text-sm">ข้อความวาเลนไทน์และบอกรัก</Link>
+            <Link prefetch={false} href="/wishes/birthday" className="btn btn-ghost text-sm">คำอวยพรวันเกิด</Link>
             <Link prefetch={false} href="/wishes" className="btn btn-ghost text-sm">รวมคำอวยพรพร้อมคัดลอก</Link>
           </div>
         </section>
@@ -196,7 +198,7 @@ export default function Home() {
               const item = PACKAGES[id];
               return (
                 <div key={id} className={`sticker flex flex-col p-5 ${item.bg}`}>
-                  <h3 className="font-display text-xl font-bold">{item.name} · <PackagePrice price={item.price} /></h3>
+                  <h3 className="font-display text-xl font-bold">{item.name} · <PackagePrice regular price={item.price} /></h3>
                   <p className="mt-1 text-sm font-bold">ลิงก์เปิดได้ {item.duration}</p>
                   <ul className="mt-2 space-y-1 text-sm">
                     {item.perks.map((t) => <li key={t}>• {t}</li>)}

@@ -27,6 +27,20 @@ for (const engine of [chromium, webkit]) {
       assert.doesNotMatch(await page.locator("body").innerText(), /(39|59)\s*(บาท|฿)/, path);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, path);
     }
+    // A crawler or a visitor whose price check fails still reads the regular price on the pages that explain the packages.
+    flags = null;
+    for (const path of ["/", "/terms", "/about"]) {
+      const checked = page.waitForResponse(origin + "/api/site");
+      await page.goto(origin + path);
+      await checked;
+      await page.waitForTimeout(300);
+      const text = await page.locator("main").innerText();
+      assert.match(text, /ปกติ 39 บาทต่อชิ้น[\s\S]*ปกติ 59 บาทต่อชิ้น/, path);
+      assert.doesNotMatch(text, /ตรวจราคา/, path);
+    }
+    flags = { free: true, payments: false };
+    await page.goto(origin + "/crochet");
+    await page.getByText(/ช่วงนี้ส่งฟรีทุกแพ็ก · Lover/).first().waitFor();
     await page.getByRole("button", { name: /ตุ๊กตาคู่ · Forever/ }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByText("รับแพ็ก Forever ฟรี").waitFor();

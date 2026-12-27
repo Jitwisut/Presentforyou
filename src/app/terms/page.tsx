@@ -45,7 +45,7 @@ const sections = [
           return (
             <li key={id} className="flex flex-wrap justify-between gap-x-3 py-2.5">
               <strong>{plan.name}</strong>
-              <span><PackagePrice price={plan.price} /> · เปิดได้ {plan.duration}</span>
+              <span><PackagePrice regular price={plan.price} /> · เปิดได้ {plan.duration}</span>
             </li>
           );
         })}

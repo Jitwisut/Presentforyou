@@ -63,6 +63,7 @@ export function GET() {
       `Title: ${idea.heading}`,
       `Recommendation: ${idea.intro}`,
       `Recommended tools: ${idea.choice.map(t => `${catalog[`/${t}`].name} (${href(`/${t}`)})`).join(", ")}`,
+      ...(idea.picks ?? []).map(p => `- ${p.title}: ${p.text}`),
       ...idea.faq.map(([q, a]) => `- Q: ${q}\n  A: ${a}`),
       "",
     );
