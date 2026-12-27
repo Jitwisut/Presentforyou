@@ -55,7 +55,7 @@ export default function ToolPage({ tool, children }: { tool: Tool; children: Rea
             <ul className="list-disc space-y-1.5 pl-6">
               {plansFor(tool).map(id => {
                 const p = PACKAGES[id];
-                return <li key={id}><strong>{p.name}</strong> <PackagePrice price={p.price} /> · ลิงก์เปิดได้ {p.duration}</li>;
+                return <li key={id}><strong>{p.name}</strong> <PackagePrice regular price={p.price} /> · ลิงก์เปิดได้ {p.duration}</li>;
               })}
             </ul>
             {tool === "cake" && (

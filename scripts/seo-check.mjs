@@ -29,6 +29,7 @@ const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 assert.equal(routes.length, 34);
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
+assert.ok(robots.includes("Allow: /api/site"), "Google needs the price switch to render the packages");
 assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
 assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, routes.length);
 
@@ -57,12 +58,15 @@ for (const url of routes) {
   assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), path + " title (" + title.length + ")");
   assert.ok(description.length >= 140 && description.length <= 155 && !descriptions.has(description), path + " description (" + description.length + ")");
 
-  const keyword = { "/": "ส่งของขวัญออนไลน์", "/bouquet": "ส่งดอกไม้ออนไลน์" }[path];
+  const keyword = { "/": "ส่งของขวัญออนไลน์", "/bouquet": "ส่งดอกไม้ออนไลน์", "/gifts/valentine": "วาเลนไทน์ออนไลน์" }[path];
   if (keyword) {
-    assert.ok(title.startsWith(keyword) && description.includes(keyword), path);
-    assert.ok(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].includes(keyword), path);
+    assert.ok(title.replace("ของขวัญวาเลนไทน์", "วาเลนไทน์").startsWith(keyword) && description.includes(keyword), path);
+    assert.ok(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, "").includes(keyword), path);
   }
   assert.ok(html.split("</head>")[0].includes('name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U"'), path);
+  // crawlers that do not run scripts must read a real price, not a loading message
+  assert.doesNotMatch(html, /ตรวจราคา/, path);
+  if (["/", "/about", "/gifts", "/terms"].includes(path) || body.includes('"WebApplication"')) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
   titles.add(title);
   descriptions.add(description);
 

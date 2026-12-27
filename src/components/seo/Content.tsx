@@ -57,7 +57,7 @@ export function Plans() {
           key: id,
           cells: [
             PACKAGES[id].name,
-            <PackagePrice key="price" price={PACKAGES[id].price} />,
+            <PackagePrice key="price" regular price={PACKAGES[id].price} />,
             PACKAGES[id].duration,
             id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : "ทุกชนิด",
           ],

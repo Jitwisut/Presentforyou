@@ -50,7 +50,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
               width={224}
               height={224}
               alt={idea.alt}
-              className="mx-auto size-36 object-contain sm:size-52"
+              className="mx-auto size-36 rounded-3xl object-contain sm:size-52"
               unoptimized
               fetchPriority="high"
               loading="eager"
@@ -71,6 +71,27 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
               ))}
             </div>
           </header>
+
+          {idea.picks && (
+            <section>
+              <h2 className="font-display text-2xl font-bold"><Thai>{idea.picksTitle!}</Thai></h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {idea.picks.map(pick => (
+                  <div key={pick.title} className="sticker-sm flex flex-col gap-2 bg-white p-5">
+                    <h3 className="font-display text-lg font-bold"><Thai>{pick.title}</Thai></h3>
+                    <p className="leading-7 text-ink-soft"><Thai>{pick.text}</Thai></p>
+                    <div className="mt-auto flex flex-wrap gap-x-5 pt-1 text-sm font-semibold">
+                      {pick.tools.map(tool => (
+                        <Link key={tool} prefetch={false} href={`/${tool}`} className="inline-flex min-h-11 items-center underline">
+                          ทำ{catalog[`/${tool}`].name} →
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section>
             <h2 className="font-display text-2xl font-bold">{idea.stepsTitle}</h2>
