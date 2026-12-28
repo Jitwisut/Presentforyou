@@ -1,0 +1,450 @@
+/* The gift gallery on the home page.
+   A tile is three layers: .frame (the coloured shape, starting --head below the top of the tile), .art (the
+   drawing, which owns the full height and so can stand taller than its frame) and .words. Art and words sit in
+   separate grid areas, so a drawing can leave its frame but can never reach the words or the next tile.
+   Three layouts, each drawn for its own width: phone (a ribbon, below 720px), tablet (720px), desktop (1024px). */
+
+.section {
+  /* drawings may swing a little past the column; never past the screen */
+  overflow-x: clip;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+.heading { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: .25rem; }
+.bow { width: min(15rem, 64vw); margin-top: .35rem; }
+.wall { row-gap: 12px; }
+
+/* ---------- parts ---------- */
+.tile {
+  --head: 20px;
+  --fill: var(--peach);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-width: 0;
+  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 38%;
+  grid-template-areas: "title art" "desc art" "price art" "start art";
+  grid-template-rows: 1fr auto auto 1fr;
+  border-radius: 24px;
+  color: var(--ink);
+}
+.frame {
+  position: absolute;
+  z-index: -1;
+  inset: var(--head) 0 0;
+  overflow: hidden;
+  border: 2.5px solid var(--ink);
+  border-radius: 22px 26px 24px 28px / 26px 22px 28px 24px;
+  background-color: var(--fill);
+}
+.art { grid-area: art; position: relative; pointer-events: none; margin: calc(var(--head) * -1) 0 -11.5px; }
+.art > svg, .picture, .picture > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.art svg { overflow: visible; }
+.picture > img { object-fit: contain; }
+.picture > svg { overflow: visible; }
+
+.words, .more { display: contents; }
+.title { grid-area: title; align-self: end; font-weight: 700; line-height: 1.35; }
+.title span { white-space: nowrap; }
+.desc { grid-area: desc; font-size: .875rem; line-height: 1.5; color: var(--ink-soft); }
+.price { grid-area: price; margin-top: 4px; font-size: .875rem; font-weight: 700; line-height: 1.45; }
+.start { grid-area: start; place-self: start; margin-top: 8px; padding: .45rem 1.1rem; font-size: .95rem; white-space: nowrap; }
+.tile:is(:hover, :focus-visible) .start { background: var(--pink-deep); transform: translate(-1px, -1px); box-shadow: 3px 4px 0 var(--ink); }
+.tile:active .start { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--ink); }
+
+/* a gift that has no design of its own yet */
+.plain { --head: 0px; }
+
+/* ---------- countdown: a night-sky dome bursting out of a butter panel ---------- */
+.countdown {
+  --head: 18px;
+  --fill: var(--butter);
+  padding: var(--head) 12px 14px 0;
+  column-gap: 8px;
+  grid-template-areas: "art title" "art price" "art start" "desc desc";
+  grid-template-rows: 1fr auto 1fr auto;
+}
+.countdown .art { margin-bottom: 0; margin-left: -6px; }
+.countdown .desc { padding-left: 16px; margin-top: 8px; }
+
+/* ---------- grow: tall, the flower stands above the frame ---------- */
+.grow { --head: 30px; --fill: var(--mint); }
+.grow .frame { background: radial-gradient(circle at 88% 104%, #b9e2cc 0 6.4rem, transparent 6.45rem), radial-gradient(circle at 48% 116%, #cbeada 0 5rem, transparent 5.05rem), var(--fill); }
+
+/* ---------- card: tilted open card over a ribbon ---------- */
+.card {
+  --head: 22px;
+  --fill: var(--pink);
+}
+.card .art { margin-bottom: -4px; margin-left: -12px; min-height: 9rem; }
+.card .start { position: relative; }
+.card .desc { margin-top: 12px; }
+/* the ribbon lies in the rows of the picture, so it can never run behind the description */
+.card::after {
+  content: "";
+  z-index: -1;
+  grid-area: 1 / 1 / 4 / -1;
+  align-self: end;
+  height: 4.6rem;
+  margin-inline: -13.5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 160' preserveAspectRatio='none'%3E%3Cg stroke='%233b2f4a' stroke-width='2.5'%3E%3Cpath vector-effect='non-scaling-stroke' d='M-4 48Q90 6 190 62T390 120 560 66 704 74V112Q640 92 560 122T390 148 190 116 -4 96Z' fill='%23f6a6bc'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+
+/* ---------- jar: hand-made, taped to the page ---------- */
+.jar {
+  --head: 26px;
+  --fill: var(--lilac);
+  grid-template-rows: 1fr auto 1fr auto;
+}
+.jar .art { margin-bottom: 0; }
+.jar .title { padding-top: 18px; }
+.jar .desc { margin-top: 10px; }
+.jar .frame { overflow: visible; }
+.jar .frame::before, .jar .frame::after {
+  content: "";
+  position: absolute;
+  width: 74px;
+  height: 22px;
+  background: repeating-linear-gradient(90deg, #ffe08a 0 7px, #fff0bd 7px 14px);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+.jar .frame::before { left: 22px; top: -13px; rotate: -5deg; }
+.jar .frame::after { display: none; }
+
+/* ---------- globe: a postage stamp ---------- */
+.globe {
+  --head: 22px;
+  padding-inline: 14px 22px;
+}
+.globe .frame {
+  border: 16px solid transparent;
+  border-radius: 0;
+  background: none;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144' viewBox='0 0 36 36'%3E%3Cpath d='M12 6.5Q18-1.5 24 6.5 32-1 29.5 12 37.500 18 29.500 24 32 37 24 29.500 18 37.500 12 29.500 4 37 6.500 24-1.500 18 6.500 12 4-1 12 6.500Z' fill='%23dcebff' stroke='%233b2f4a' stroke-width='1.9' stroke-linejoin='round'/%3E%3C/svg%3E") 48 fill / 16px round;
+}
+.globe .art { margin-bottom: 2px; }
+
+/* ---------- christmas: night, in a plaque with cut corners ---------- */
+.christmas { --head: 30px; color: #fff3dc; padding-left: 22px; }
+.christmas .frame {
+  border: 26px solid transparent;
+  border-radius: 0;
+  background: none;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 64 64'%3E%3Cpath d='M26 1.300H40Q47 1.300 47 8 47 17 56 17 62.700 17 62.700 24V40Q62.700 47 56 47 47 47 47 56 47 62.700 40 62.700H24Q17 62.700 17 56 17 47 8 47 1.300 47 1.300 40V24Q1.300 17 8 17 17 17 17 8 17 1.300 24 1.300Z' fill='%23193f3d' stroke='%233b2f4a' stroke-width='2.500'/%3E%3C/svg%3E") 104 fill / 26px stretch;
+}
+.christmas .desc { color: #d8ebe0; }
+.christmas .start { color: var(--ink); background: #fff3dc; box-shadow: 2px 3px 0 #0c2625; }
+.christmas:is(:hover, :focus-visible) .start { background: #ffd95c; box-shadow: 3px 4px 0 #0c2625; }
+
+/* ---------- bouquet: an arched shop window with the pot on its sill ---------- */
+.bouquet {
+  --head: 20px;
+  --fill: var(--peach);
+  grid-template-areas: "art title" "art desc" "art start";
+  grid-template-rows: 1fr auto 1fr;
+}
+.bouquet .frame::before { content: ""; position: absolute; inset: auto 0 0; background: #f9c9a8; border-top: 2.5px solid var(--ink); }
+.bouquet .art { margin-bottom: 2px; }
+.bouquet .title { padding-top: 10px; }
+.bouquet .start { margin-bottom: 22px; }
+.scatter { display: none; }
+
+/* ---------- cake: a party table under bunting ---------- */
+.cake {
+  --head: 14px;
+  --fill: #fff7dd;
+  grid-template-areas: "title art" "desc art" "start art";
+  grid-template-rows: 1fr auto 1fr;
+}
+.cake .frame::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0 auto;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='30' viewBox='0 0 132 30'%3E%3Cg stroke='%233b2f4a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 4H38L22 26Z' fill='%23f9b4ca'/%3E%3Cpath d='M50 4H82L66 26Z' fill='%23b9dcc9'/%3E%3Cpath d='M94 4H126L110 26Z' fill='%23cbb8f7'/%3E%3Cpath d='M0 4H132'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 132px 30px repeat-x;
+}
+.cake .frame::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='80' viewBox='0 0 40 80'%3E%3Cpath d='M0 0H40V12Q30 28 20 12 10 28 0 12Z' fill='%23fff'/%3E%3Cpath d='M40 12Q30 28 20 12 10 28 0 12' fill='none' stroke='%233b2f4a' stroke-width='2.500'/%3E%3C/svg%3E") 0 -1px / 40px 80px repeat-x, #f9b4ca;
+  border-top: 2.5px solid var(--ink);
+}
+.cake .title { padding-top: 34px; }
+.cake .start { margin-bottom: 34px; }
+
+/* ---------- crochet: the bear sits on a knitted hem ---------- */
+.crochet {
+  --head: 72px;
+  --fill: var(--mint);
+}
+.crochet .art { min-height: 0; margin-bottom: 0; }
+.crochet .title { padding-top: 6px; }
+.crochet .start { place-self: center; }
+.crochet .frame::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+  border-bottom: 2.5px solid var(--ink);
+  background: #a9dcc3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14' viewBox='0 0 18 14'%3E%3Cpath d='M1.500 1.500 9 9.500 16.500 1.500M1.500 8.500 9 16.500 16.500 8.500M1.500-5.500 9 2.500 16.500-5.500' fill='none' stroke='%23d3f0e1' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") 50% 0 / 18px 14px;
+}
+.crochet .frame::after { content: ""; position: absolute; inset: 60px 9px 9px; border: 2px dashed #6fb596; border-top: 0; border-radius: 0 0 16px 16px; }
+
+/* ---------- photobooth: a frame of film ---------- */
+.photobooth { --head: 16px; --fill: var(--sky); padding-inline: 38px 34px; column-gap: 8px; }
+.photobooth .frame::before, .photobooth .frame::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 26px;
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Crect x='7' y='6' width='11' height='14' rx='3.500' fill='%23fff9f4'/%3E%3C/svg%3E") 0 0 / 26px 26px round;
+}
+.photobooth .frame::after { inset: 0 0 0 auto; }
+.photobooth .art { margin-right: -10px; margin-bottom: -6px; }
+
+/* ---------- ask: an open book, words on one page, the letter on the other ---------- */
+.ask { --head: 18px; --fill: #f58fab; }
+.ask .frame::before, .ask .frame::after {
+  content: "";
+  position: absolute;
+  inset: 8px 41.5% 12px 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 4px 4px 14px;
+  background: linear-gradient(90deg, transparent calc(100% - 12px), #f3e2d6 0), #fffaf2;
+}
+.ask .frame::after { inset: 8px 8px 12px calc(58.5% - 2.5px); border-radius: 4px 14px 14px 4px; background: linear-gradient(270deg, transparent calc(100% - 12px), #f7d3dc 0), #ffe9ee; }
+
+/* ================= phone: gifts threaded on one ribbon =================
+   One column of gifts in changing sizes, with two pairs. A gift in a pair keeps its frame; a gift with the row to
+   itself has a shape behind the drawing only, and its words stand on the page. <Trail> draws the ribbon from the
+   bottom of one .frame to the top of the next: --in and --out say where along the frame (0 left, 1 right).
+   The ribbon shows only between tiles, so it can never run behind words. */
+.path { position: relative; }
+.trail { display: none; }
+
+@media (max-width: 44.99rem) {
+  .trail { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .trail svg { position: absolute; overflow: visible; }
+  /* --left is how much of a piece is still to be drawn, set by <Trail> while scrolling */
+  .strip { stroke-dasharray: 1 1.2; stroke-dashoffset: var(--left, 1); }
+  .strip ~ .strip { stroke-dashoffset: calc(var(--left, 1) + .014); } /* leaves an ink edge at the loose end */
+  .knot { transform: scale(calc(1 - var(--left, 1))) rotate(calc(var(--left, 1) * -40deg)); }
+  .path { padding-bottom: 3.2rem; }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 14px; max-width: 34rem; margin-inline: auto; }
+  .tile { --head: 0px; --gone: calc((100vw - min(100vw - 2rem, 34rem)) / -2 - 3px); grid-column: span 2; padding: 0; column-gap: 14px; align-content: center; }
+  .title { padding-top: 0; font-size: 1.4rem; line-height: 1.3; }
+  .desc { padding: 0; margin-top: 5px; }
+  .art { margin: 0; min-height: 13rem; }
+
+  .countdown { --in: 0.2; --out: 0.3; --slide: -22%; --tilt: 0deg; margin-left: var(--gone); padding: 0 10px 13px 0; column-gap: 6px; grid-template-columns: 58% minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; }
+  .countdown .frame { inset: 26px 0 0; border-radius: 0 44px 34px 0; }
+  .countdown .art { min-height: 0; aspect-ratio: 440 / 372; align-self: end; margin: 0 0 0 -8px; }
+  .countdown .title { padding-top: 32px; font-size: 1.4rem; }
+  .countdown .desc { padding-left: 19px; margin-top: 6px; }
+
+  .grow { --in: 0.8; --out: 0.3; grid-template-columns: minmax(0, 1fr) 47%; }
+  .grow .frame { inset: auto var(--gone) 0 auto; width: calc(47% + 1.6rem); height: 9.4rem; border-radius: 58% 0 0 34% / 72% 0 0 40%; background: radial-gradient(circle at 74% 108%, #b9e2cc 0 6rem, transparent 6.05rem), var(--fill); }
+  .grow .art { min-height: 12.4rem; margin-bottom: 10px; }
+
+  .card { --in: 0.6; --out: 0.7; --slide: -46%; --tilt: -14deg; grid-template-columns: 53% minmax(0, 1fr); grid-template-areas: "art title" "art desc" "art price" "art start"; grid-template-rows: 1fr auto auto 1fr; }
+  .card::after { display: none; }
+  .card .frame { inset: 16px auto 6px var(--gone); width: calc(53% + .6rem); border-radius: 0 56% 48% 0 / 0 52% 54% 0; }
+  .card .art { min-height: 12.4rem; margin: 0 -6px 0 -6px; }
+  .card .desc { margin-top: 5px; }
+
+  .jar, .globe, .crochet, .photobooth { grid-column: span 1; align-self: start; align-content: start; justify-items: start; text-align: left; padding: 14px 13px 15px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "title" "desc" "price" "start"; grid-template-rows: auto; }
+  .jar .title, .globe .title, .crochet .title, .photobooth .title { padding-top: 7px; font-size: 1.2rem; }
+  .jar .art, .globe .art, .crochet .art, .photobooth .art { width: 100%; height: 8rem; min-height: 0; margin: 0; }
+  .jar { --in: 0.3; --out: 0.5; --slide: -60%; --lift: -20px; --tilt: -10deg; padding-top: 0; }
+  .jar .frame { inset: 24px 0 0; border-radius: 22px 26px 24px 30px; }
+  .jar .frame::before { left: -9px; top: 26px; width: 52px; rotate: -38deg; }
+  .jar .art { height: 9.2rem; }
+  .jar .desc { margin-top: 5px; }
+  .globe { --in: 0.5; --out: 0.6; --slide: 70%; --lift: -22px; --tilt: 12deg; margin-top: 18px; padding: 0 17px 19px; }
+  .globe .frame { inset: 26px 0 0; }
+
+  .christmas { --in: 0.3; --out: 0.78; margin-inline: var(--gone); padding: 0 14px 0 calc(var(--gone) * -1); grid-template-columns: minmax(0, 1fr) 50%; column-gap: 6px; }
+  .christmas .frame { inset: 18px 0 0; border: 2.5px solid var(--ink); border-image: none; border-radius: 50% 50% 0 0 / 30px 30px 0 0; background: #193f3d; }
+  .christmas .frame::after { content: ""; position: absolute; inset: auto -2px -2px; height: 46px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 46' preserveAspectRatio='none'%3E%3Cpath vector-effect='non-scaling-stroke' d='M-6 24Q40 2 104 16T226 14 330 10 406 18V60H-6Z' fill='%23fff8f0' stroke='%233b2f4a' stroke-width='2.500'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+  .christmas .title { padding-top: 34px; }
+  .christmas .start { margin-bottom: 42px; }
+  .christmas .art { min-height: 13rem; margin: 0 -22px 13px 0; }
+
+  .bouquet { --in: 0.5; --out: 0.75; --slide: -60%; --tilt: -10deg; grid-template-columns: 47% minmax(0, 1fr); }
+  .bouquet .frame { inset: 0 auto 0 0; width: 47%; border-radius: 50% 50% 18px 18px / 5.2rem 5.2rem 18px 18px; }
+  .bouquet .frame::before { height: 42px; }
+  .bouquet .art { min-height: 11.4rem; margin: 14px 4px 14px; }
+  .bouquet .title { padding-top: 0; }
+  .bouquet .start { margin-bottom: 0; }
+
+  .cake { --in: 0.72; --out: 0.8; --slide: 60%; --tilt: 6deg; margin-inline: var(--gone); padding: 0 10px 0 calc(var(--gone) * -1); grid-template-columns: minmax(0, 1fr) 50%; column-gap: 10px; }
+  .cake .frame { inset: 18px 0 0; border-radius: 0; }
+  .cake .frame::after { height: 46px; }
+  .cake .title { padding-top: 44px; }
+  .cake .start { margin-bottom: 54px; }
+  .cake .art { min-height: 12.8rem; margin-bottom: 12px; }
+
+  .crochet { --in: 0.5; --out: 0.5; margin-top: 14px; padding: 0 16px 20px 17px; }
+  .crochet .frame { inset: 66px 0 0; }
+  .crochet .frame::before { height: 56px; }
+  .crochet .frame::after { inset: 74px 7px 7px; }
+  .crochet .title { padding-top: 14px; }
+  .crochet .start { place-self: start; }
+  .photobooth { --in: 0.5; --out: 0.5; --slide: 70%; --lift: -22px; --tilt: 12deg; padding-block: 30px 35px; }
+  .photobooth .frame { border-radius: 16px; }
+  .photobooth .frame::before, .photobooth .frame::after { inset: 0 0 auto; width: auto; height: 24px; background-size: 24px 24px; background-repeat: round; }
+  .photobooth .frame::after { inset: auto 0 0; }
+  .photobooth .art { height: 8.6rem; margin: 0; }
+
+  .ask { --in: 0.24; --out: 0.5; --slide: 34%; --tilt: 12deg; padding: 28px 20px 24px 22px; grid-template-columns: minmax(0, 1fr) 44%; column-gap: 20px; }
+  .ask .frame { inset: 14px 0 0; }
+  .ask .frame::before { right: 45.5%; }
+  .ask .frame::after { left: calc(54.5% - 2.5px); }
+  .ask .art { min-height: 11rem; margin: -26px -4px 0; }
+}
+
+@media (max-width: 22.4rem) {
+  .title { font-size: 1.25rem; }
+  .countdown .title { font-size: 1.2rem; }
+}
+
+/* ================= tablet ================= */
+@media (min-width: 40rem) {
+  .section { margin-inline: -2rem; padding-inline: 2rem; }
+}
+@media (min-width: 45rem) {
+  .wall { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px 16px; }
+  .bow { width: 19rem; }
+  .words { grid-area: words; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
+  .more { display: flex; flex-direction: column; align-items: flex-start; }
+  .tile {
+    grid-column: span 6;
+    padding: var(--head) 20px 22px;
+    grid-template-columns: minmax(0, 1fr) 42%;
+    grid-template-areas: "words art";
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .words { padding-top: 20px; }
+  .title { align-self: auto; padding-top: 0 !important; font-size: 1.45rem; }
+  .desc { margin-top: 8px !important; padding: 0 !important; font-size: .95rem; line-height: 1.6; }
+  .price { font-size: .95rem; margin-top: 6px; }
+  .start { align-self: flex-start; margin: 14px 0 0 !important; padding: .55rem 1.35rem; font-size: 1rem; }
+  .art { margin-bottom: -20px; min-height: 0; }
+
+  .countdown { --head: 56px; grid-column: span 12; min-height: 20rem; padding-left: 0; grid-template-columns: 56% minmax(0, 1fr); grid-template-areas: "art words"; }
+  .countdown .title { font-size: 2rem; }
+  .countdown .art { min-height: 0; margin: calc(var(--head) * -1) 0 -22px -14px; }
+  .countdown .frame::after {
+    content: "";
+    position: absolute;
+    right: -6px;
+    bottom: -3px;
+    width: 9.5rem;
+    height: 3.6rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 68'%3E%3Cpath d='M2 66Q4 48 26 48 34 26 62 34 80 8 112 20 140 0 184 10V66Z' fill='%23fff1de' stroke='%233b2f4a' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") bottom right / 100% auto no-repeat;
+  }
+
+  .grow { --head: 48px; grid-column: span 5; min-height: 22rem; grid-template-columns: minmax(0, 1fr) 44%; column-gap: 4px; }
+  .grow .art { margin-right: -10px; }
+  .card { --head: 34px; grid-column: span 7; padding-inline: 24px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "words"; grid-template-rows: minmax(11rem, 1fr) auto; }
+  .card .art { margin: -36px 0 0; }
+  .card::after { grid-area: art; height: 5.4rem; margin: 0 -21.5px 2px; }
+
+  .jar { --head: 44px; grid-column: span 7; min-height: 21rem; grid-template-columns: minmax(0, 1fr) 50%; grid-template-areas: "words art"; }
+  .jar .art { margin: calc(var(--head) * -1 + 6px) -14px -10px 0; }
+  .globe { --head: 40px; grid-column: span 5; padding-inline: 24px; justify-items: center; text-align: center; grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "words"; grid-template-rows: minmax(10.5rem, 1fr) auto; }
+  .globe .art { width: 100%; margin: calc(var(--head) * -1 + 4px) 0 0; }
+  .globe .words { padding-top: 8px; }
+  .globe .words, .globe .more { align-items: center; }
+  .globe .start { align-self: center; }
+
+  .christmas { --head: 48px; grid-column: span 12; min-height: 20rem; padding-left: 44px; grid-template-columns: minmax(0, 1fr) 54%; }
+  .christmas .title { font-size: 1.9rem; }
+  .christmas .art { margin-bottom: -21px; }
+
+  .bouquet { --head: 24px; grid-column: span 5; grid-row: span 2; text-align: center; padding-bottom: 26px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "words"; grid-template-rows: minmax(16rem, 1fr) auto; }
+  .bouquet .frame { border-radius: 50% 50% 26px 24px / 9.5rem 9.5rem 26px 24px; }
+  .bouquet .frame::before { height: 13.4rem; }
+  .bouquet .art { margin: 4px -8px -8px; }
+  .bouquet .words, .bouquet .more { align-items: center; }
+  .bouquet .desc { color: #54475f; } /* 5:1 on the darker sill */
+  .bouquet .words { height: 12.6rem; padding-top: 26px; }
+  .bouquet .start { align-self: center; }
+  .scatter { display: block; }
+
+  .cake { --head: 40px; grid-column: span 7; min-height: 21rem; grid-template-areas: "words art"; grid-template-columns: minmax(0, 1fr) 46%; }
+  .cake .words { padding: 34px 0 40px; }
+  .cake .art { margin-bottom: 2px; }
+  .cake .frame::after { height: 56px; }
+
+  .crochet { --head: 96px; grid-column: span 7; text-align: center; justify-items: center; padding: var(--head) 26px 26px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "words"; grid-template-rows: auto minmax(0, 1fr); }
+  .crochet .art { width: 11.5rem; height: 9.4rem; margin: -88px 0 0; }
+  .crochet .words { padding: 12px 0 0; }
+  .crochet .words, .crochet .more { align-items: center; }
+  .crochet .start { align-self: center; }
+  .photobooth { --head: 20px; grid-column: span 5; padding: var(--head) 44px 20px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "words" "art"; grid-template-rows: auto minmax(13rem, 1fr); }
+  .photobooth .art { margin: 6px -36px -14px; }
+  .ask { --head: 44px; grid-column: span 7; padding: calc(var(--head) + 14px) 24px 34px 32px; grid-template-columns: minmax(0, 1fr) 45%; column-gap: 24px; }
+  .ask .words { padding-top: 0; }
+  .ask .art { margin: -46px -12px 4.6rem -14px; }
+  .ask .title { font-size: 1.8rem; }
+}
+
+/* ================= desktop ================= */
+@media (min-width: 64rem) {
+  .wall { grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 18px 16px; }
+  .tile { grid-column: span 12; }
+
+  .countdown { --head: 40px; grid-column: span 16; min-height: 21rem; grid-template-columns: 61% minmax(0, 1fr); }
+  .grow { --head: 28px; grid-column: span 8; }
+  .card { --head: 36px; grid-column: span 13; min-height: 20rem; padding-inline: 20px; grid-template-columns: 48% minmax(0, 1fr); grid-template-areas: "art words"; grid-template-rows: minmax(0, 1fr); }
+  .card .art { margin: -36px -8px -12px -12px; }
+  .card::after { grid-area: 1 / 1 / 2 / -1; height: 9rem; margin: 0 -17.5px -19.5px; }
+  .jar { --head: 34px; grid-column: span 11; }
+  .globe { --head: 36px; grid-column: span 11; min-height: 19.5rem; justify-items: stretch; text-align: left; grid-template-columns: minmax(0, 1fr) 54%; grid-template-areas: "words art"; grid-template-rows: minmax(0, 1fr); column-gap: 10px; }
+  .globe .art { width: auto; margin: calc(var(--head) * -1) -4px -8px 0; }
+  .globe .words, .globe .more { align-items: flex-start; }
+  .globe .start { align-self: flex-start; }
+  .christmas { --head: 30px; grid-column: span 13; }
+  .bouquet { grid-column: span 8; }
+  .crochet { grid-column: span 8; }
+  .photobooth { grid-column: span 8; grid-row: span 2; }
+  .ask { grid-column: span 16; min-height: 19rem; }
+  .ask .art { margin: -46px 0 10px; }
+
+  /* title, cake and details side by side, like a table setting */
+  .cake { grid-column: span 16; min-height: 23rem; --head: 52px; padding-inline: 34px; grid-template-columns: minmax(0, 1fr) 38% minmax(0, 1fr); grid-template-areas: "title art more"; column-gap: 18px; }
+  .cake .words { display: contents; }
+  .cake .title { grid-area: title; align-self: center; text-align: right; font-size: 2.5rem; }
+  .cake .more { grid-area: more; align-self: center; padding: 30px 0 46px; }
+  .cake .title { padding: 30px 0 46px !important; }
+  .cake .frame::after { height: 64px; }
+}
+
+/* ================= wide: the gallery is allowed to be wider than the page column ================= */
+@media (min-width: 80rem) {
+  .section { --out: calc((min(100vw - 4rem, 82rem) - 100%) / -2); margin-inline: calc(var(--out) - 2rem); }
+  .wall { gap: 22px 20px; }
+  .title { font-size: 1.75rem; }
+  .words { padding-top: 24px; }
+  .tile { padding-inline: 28px; }
+  .countdown { --head: 66px; padding-left: 0; min-height: 24rem; grid-template-columns: 56% minmax(0, 1fr); }
+  .grow { --head: 48px; margin-top: -14px; }
+  .jar { --head: 60px; }
+  .countdown .title { font-size: 2.2rem; }
+  .countdown .desc, .countdown .price { font-size: 1.05rem; }
+  .card .title, .christmas .title { font-size: 2.1rem; }
+  .card { --head: 46px; min-height: 21.5rem; }
+  .card::after { margin-inline: -25.5px; }
+  .christmas { --head: 44px; padding-left: 52px; min-height: 23rem; }
+  .globe { --head: 52px; padding-inline: 34px 26px; }
+  .cake .title { font-size: 2.9rem; }
+  .crochet .art { width: 13.5rem; height: 11rem; margin-top: -100px; }
+  .crochet { --head: 108px; }
+  .photobooth { padding-inline: 52px; }
+  .ask .title { font-size: 2.4rem; }
+  .ask { padding-left: 52px; }
+}
