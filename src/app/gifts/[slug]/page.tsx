@@ -6,9 +6,11 @@ import Link from "@/components/FeedbackLink";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
+import Phrases from "@/components/Phrases";
+import { Byline, Compare, Contents, Example, Facts, Faq, Plans, SiteFooter, Sources, Trail } from "@/components/seo/Content";
 import { catalog, occasions } from "@/lib/seo/catalog";
 import { ideas } from "@/lib/seo/ideas";
+import { occasionSources, toolNotes } from "@/lib/seo/notes";
 import { wishCount } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
 
@@ -28,6 +30,10 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
   const slug = await occasion(params);
   const path = `/gifts/${slug}` as const;
   const idea = ideas[slug];
+  const { name } = catalog[path];
+  const [first, second] = idea.choice;
+  const firstName = catalog[`/${first}`].name;
+  const secondName = catalog[`/${second}`].name;
   return (
     <>
       <Header />
@@ -42,8 +48,9 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
         <article className="mt-5 space-y-8">
           <header className={`sticker grid items-center gap-5 p-5 sm:grid-cols-[1fr_13rem] sm:p-8 ${idea.color}`}>
             <div>
-              <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl"><Thai>{idea.heading}</Thai></h1>
+              <h1 className="font-display text-xl font-bold leading-snug min-[360px]:text-2xl sm:text-4xl"><Phrases>{idea.heading}</Phrases></h1>
               <p data-speakable className="mt-4 leading-7"><Thai>{idea.intro}</Thai></p>
+              <div className="mt-3"><Byline path={path} /></div>
             </div>
             <Image
               src={idea.image}
@@ -72,8 +79,11 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             </div>
           </header>
 
+          <Facts tools={idea.choice} />
+          <Contents items={[...(idea.picks ? [["picks", "เลือกตามคนรับ"] as const] : []), ["compare", "เปรียบเทียบ"], ["steps", "ขั้นตอน"], ["notes", "ตัวอย่างข้อความ"], ["price", "ราคา"], ["faq", "คำถามที่พบบ่อย"]]} />
+
           {idea.picks && (
-            <section>
+            <section id="picks" className="scroll-mt-20">
               <h2 className="font-display text-2xl font-bold"><Thai>{idea.picksTitle!}</Thai></h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {idea.picks.map(pick => (
@@ -93,14 +103,29 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             </section>
           )}
 
-          <section>
+          <section id="compare" className="scroll-mt-20 space-y-3">
+            <h2 className="font-display text-2xl font-bold">{`${firstName} vs ${secondName} แบบไหนเหมาะกว่า?`}</h2>
+            <p className="leading-7">ทั้งสองแบบแต่งเองได้และส่งเป็นลิงก์เดียวผ่าน LINE ต่างกันที่สิ่งที่คนรับได้ทำตอนเปิด ลองดูข้อดีและข้อจำกัดก่อนเลือก</p>
+            <Compare tools={idea.choice} caption={`เปรียบเทียบ${firstName}กับ${secondName}สำหรับ${name}`} />
+            {idea.choice.map(tool => (
+              <div key={tool} className="space-y-1">
+                <h3 className="font-bold">{catalog[`/${tool}`].name}</h3>
+                <p className="leading-7"><strong>ข้อดี:</strong> {toolNotes[tool].pros}</p>
+                <p className="leading-7"><strong>ข้อจำกัด:</strong> {toolNotes[tool].limits}</p>
+              </div>
+            ))}
+          </section>
+
+          <Example image={catalog[`/${first}`].image} alt={toolNotes[first].caption} caption={`ตัวอย่าง: ${toolNotes[first].caption}`} />
+
+          <section id="steps" className="scroll-mt-20">
             <h2 className="font-display text-2xl font-bold">{idea.stepsTitle}</h2>
             <ol className="mt-4 list-decimal space-y-3 pl-6 leading-7 marker:font-bold">
               {idea.steps.map(step => <li key={step}>{step}</li>)}
             </ol>
           </section>
 
-          <section className="space-y-4">
+          <section id="notes" className="scroll-mt-20 space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-2xl font-bold">ตัวอย่างข้อความที่ฝากไปกับของขวัญ</h2>
               <Link href={`/wishes/${idea.relatedWish}`} className="text-sm font-semibold underline">
@@ -116,7 +141,14 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             </div>
           </section>
 
+          <section id="price" className="scroll-mt-20 space-y-3">
+            <h2 className="font-display text-2xl font-bold">ส่งของขวัญออนไลน์แบบนี้ราคาเท่าไร?</h2>
+            <p className="leading-7">แต่งและดูตัวอย่างได้ฟรีทุกแบบ เลือกแพ็กเกจเมื่อพร้อมส่ง คิดราคาต่อชิ้น ไม่มีรายเดือน และผู้รับเปิดดูฟรีเสมอ</p>
+            <Plans />
+          </section>
+
           <Faq items={idea.faq} />
+          <Sources ids={occasionSources[slug]} />
 
           <section className="sticker-sm bg-butter/40 p-5 space-y-3">
             <h2 className="font-display text-xl font-bold">ไอเดียของขวัญสำหรับโอกาสใกล้เคียง</h2>
@@ -131,7 +163,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
           </section>
         </article>
       </main>
-      <SiteFooter />
+      <SiteFooter path={path} />
     </>
   );
 }

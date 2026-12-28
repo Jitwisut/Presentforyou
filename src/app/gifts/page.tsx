@@ -3,8 +3,9 @@ import IdeaCard from "@/components/IdeaCard";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, GiftComparisonTable, SiteFooter, Plans, Trail } from "@/components/seo/Content";
-import { catalog, occasions, type Path } from "@/lib/seo/catalog";
+import Phrases from "@/components/Phrases";
+import { Byline, Contents, Faq, Sources, GiftComparisonTable, SiteFooter, Plans, Trail } from "@/components/seo/Content";
+import { catalog, heading, occasions, type Path } from "@/lib/seo/catalog";
 import { ideas } from "@/lib/seo/ideas";
 import { metadataFor } from "@/lib/seo/site";
 
@@ -31,7 +32,7 @@ export default function Gifts() {
         />
         <Trail path="/gifts" />
         <header className="space-y-4">
-          <h1 className="font-display text-3xl font-bold leading-snug sm:text-5xl">ไอเดียของขวัญออนไลน์ 3D เลือกตามโอกาส</h1>
+          <h1 className="font-display text-3xl font-bold leading-snug sm:text-5xl"><Phrases>{heading("/gifts")}</Phrases></h1>
           <p data-speakable className="max-w-2xl leading-7 text-ink-soft">
             อยากให้คนรับได้ทำอะไรตอนเปิดลิงก์ในแชต LINE? เลือกจาก 10 โอกาสสำคัญ ตั้งแต่เป่าเทียนเค้กวันเกิด การ์ดปีใหม่ เว็บขอเป็นแฟน เว็บง้อแฟน ไปจนถึงช่อดอกไม้รับปริญญาและของขวัญรักทางไกล
           </p>
@@ -39,6 +40,8 @@ export default function Gifts() {
             <Link href="/wishes" className="btn btn-primary">ดูรวมคำอวยพรพร้อมคัดลอก</Link>
             <Link href="/#products" className="btn btn-ghost">ดูของขวัญทั้ง 11 แบบ</Link>
           </div>
+          <Byline path="/gifts" />
+          <Contents items={[["choose", "เลือกยังไงดี"], ["compare", "เปรียบเทียบทั้ง 11 แบบ"], ["price", "ราคาและอายุลิงก์"], ["faq", "คำถามที่พบบ่อย"]]} />
         </header>
 
         <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
@@ -53,21 +56,37 @@ export default function Gifts() {
           })}
         </ul>
 
-        <section className="space-y-3">
+        <section id="choose" className="sticker-sm scroll-mt-20 space-y-3 bg-butter/40 p-5">
+          <h2 className="font-display text-2xl font-bold">เลือกของขวัญออนไลน์ยังไงดี? สรุปสั้น ๆ (TL;DR)</h2>
+          <p className="leading-7">เริ่มจากถามตัวเองว่าอยากให้คนรับได้ทำอะไรตอนเปิดลิงก์ แล้วค่อยดูว่าอยากให้ลิงก์อยู่นานแค่ไหน</p>
+          <dl className="grid gap-x-5 gap-y-2 leading-7 sm:grid-cols-[11rem_1fr]">
+            {([
+              ["อยากฉลองพร้อมกัน", "เค้กวันเกิด 3D เป่าเทียนผ่านไมค์ หรือห้องนับถอยหลังที่คำอวยพรกลายเป็นพลุ"],
+              ["อยากรวมเพื่อนทั้งกลุ่ม", "การ์ดอวยพร 3D ที่ทุกคนเซ็นใบเดียวกัน หรือโฟโต้บูธที่ถ่ายคนละที่ได้"],
+              ["อยากเล่าเรื่องของเรา", "หนังสือบอกรัก 3D ที่ใส่รูปและข้อความทีละหน้า"],
+              ["อยากให้หายคิดถึง", "ตุ๊กตาถักที่บีบแล้วได้ยินเสียงคุณ หรือขวดโหลจดหมายที่เปิดได้ทีละใบ"],
+            ] as const).map(([term, text]) => (
+              <div key={term} className="sm:contents"><dt className="font-bold">{term}</dt><dd>{text}</dd></div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="compare" className="scroll-mt-20 space-y-3">
           <h2 className="font-display text-2xl font-bold"><Thai>เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบ</Thai></h2>
           <p className="leading-7 text-ink-soft">ตารางสรุปว่าของขวัญชิ้นไหนเหมาะกับโอกาสอะไร ชวนเพื่อนทำร่วมกันได้ไหม และเริ่มต้นส่งฟรีได้หรือเปล่า</p>
           <GiftComparisonTable />
         </section>
 
-        <section className="space-y-3">
-          <h2 className="font-display text-2xl font-bold"><Thai>อยากให้เปิดของขวัญได้นานแค่ไหน?</Thai></h2>
+        <section id="price" className="scroll-mt-20 space-y-3">
+          <h2 className="font-display text-2xl font-bold">อยากให้เปิดของขวัญได้นานแค่ไหน?</h2>
           <p className="leading-7 text-ink-soft">นัดเปิดพร้อมกันภายในหนึ่งชั่วโมงใช้ Starter ได้สำหรับของขวัญพื้นฐาน ยกเว้นลูกแก้วหิมะและต้นไม้ที่โตทุกวัน หากอยากให้กลับมาเปิดซ้ำในวันอื่น เลือกแพ็กเกจตามระยะเวลาที่ต้องการ</p>
           <Plans />
         </section>
 
         <Faq items={GIFTS_FAQ} />
+        <Sources ids={["line", "chrome", "qr"]} />
       </main>
-      <SiteFooter />
+      <SiteFooter path="/gifts" />
     </>
   );
 }

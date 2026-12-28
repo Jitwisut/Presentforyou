@@ -3,7 +3,7 @@ import { contact, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, SiteFooter, Plans, Trail } from "@/components/seo/Content";
+import { Byline, Faq, SiteFooter, Plans, Sources, Summary, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/about");
@@ -27,6 +27,20 @@ export default function About() {
           <strong>presentmellow</strong> เป็นแพลตฟอร์มภาษาไทยสำหรับทำของขวัญดิจิทัล 3D ให้แฟน เพื่อน ครอบครัว และเพื่อนร่วมงาน
           คุณออกแบบของขวัญเองบนหน้าจอ ใส่รูป ข้อความ หรือเสียงพูด แล้วส่งเป็นลิงก์หรือ QR Code ผ่าน LINE ให้คนรับเปิดเล่นบนเว็บได้ฟรีโดยไม่ต้องใช้ที่อยู่และไม่มีการจัดส่งสินค้าจริง
         </p>
+
+        <Byline path="/about" />
+
+        <Summary rows={[
+          ["คืออะไร", "เว็บทำของขวัญดิจิทัล 3D แล้วส่งเป็นลิงก์หรือ QR"],
+          ["มีกี่แบบ", "11 แบบ ส่งฟรีได้ 9 แบบด้วย Starter"],
+          ["คนรับต้องทำอะไร", "แตะลิงก์แล้วเปิดในเบราว์เซอร์ ไม่ต้องโหลดแอปหรือสมัครสมาชิก"],
+          ["ไม่ได้ทำอะไร", "ไม่มีการจัดส่งสิ่งของจริง และไม่มีค่าบริการรายเดือน"],
+        ]} />
+
+        <section id="team" className="scroll-mt-20 space-y-2">
+          <h2 className="font-display text-2xl font-bold">ใครอยู่เบื้องหลัง presentmellow?</h2>
+          <p className="leading-7">ทีมงาน presentmellow เป็นผู้พัฒนาเครื่องมือทำของขวัญทั้ง 11 แบบ ดูแลเนื้อหาบนเว็บ และตอบคำถามผ่านอีเมลฝ่ายช่วยเหลือ</p>
+        </section>
 
         <section className="sticker-sm bg-white p-5 space-y-3">
           <h2 className="font-display text-2xl font-bold"><Thai>ของขวัญทั้ง 11 แบบที่ทำได้บน presentmellow</Thai></h2>
@@ -74,8 +88,9 @@ export default function About() {
         )}
 
         <Faq items={ABOUT_FAQ} />
+        <Sources ids={["line", "chrome", "apple"]} />
       </main>
-      <SiteFooter />
+      <SiteFooter path="/about" />
     </>
   );
 }

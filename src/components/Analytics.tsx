@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BUILDERS, GA_ID, cleanUrl, isPrivate, track } from "@/lib/analytics";
+import { isEnglish } from "@/lib/lang";
 
 const KEY = "pm-analytics";
 type Choice = "yes" | "no" | null;
@@ -128,12 +129,16 @@ export default function Analytics() {
   }, [path, choice]);
 
   if (!GA_ID || choice !== null || hidden) return null;
+  const en = isEnglish(path);
   return (
-    <section aria-label="การใช้คุกกี้" className="consent-bar fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[var(--z-header)] mx-auto max-w-md rounded-2xl border-2 border-ink bg-white p-3 text-sm">
-      <p>ขอใช้คุกกี้ Google Analytics นับผู้เข้าชมและผลโฆษณา ไม่ส่งข้อความ รูป หรือลิงก์ของขวัญ <Link className="underline" href="/privacy#analytics">อ่านเพิ่ม</Link></p>
+    <section aria-label={en ? "Cookies" : "การใช้คุกกี้"} className="consent-bar fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[var(--z-header)] mx-auto max-w-md rounded-2xl border-2 border-ink bg-white p-3 text-sm">
+      <p>
+        {en ? "May we use Google Analytics cookies to count visits and ad results? Your messages, photos and gift links are never sent." : "ขอใช้คุกกี้ Google Analytics นับผู้เข้าชมและผลโฆษณา ไม่ส่งข้อความ รูป หรือลิงก์ของขวัญ"}{" "}
+        <Link className="underline" href="/privacy#analytics">{en ? "Read more (Thai)" : "อ่านเพิ่ม"}</Link>
+      </p>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button className="btn btn-ghost" onClick={() => choose("no")}>ไม่อนุญาต</button>
-        <button className="btn btn-ghost" onClick={() => choose("yes")}>อนุญาต</button>
+        <button className="btn btn-ghost" onClick={() => choose("no")}>{en ? "No" : "ไม่อนุญาต"}</button>
+        <button className="btn btn-ghost" onClick={() => choose("yes")}>{en ? "Allow" : "อนุญาต"}</button>
       </div>
     </section>
   );

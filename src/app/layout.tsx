@@ -1,5 +1,6 @@
 import ConfirmModal from "@/components/ConfirmModal";
 import type { Metadata, Viewport } from "next";
+import { preconnect } from "react-dom";
 import { IBM_Plex_Sans_Thai_Looped, Mali } from "next/font/google";
 import { ConnectionStatus } from "@/components/Recovery";
 import "./globals.css";
@@ -7,6 +8,7 @@ import LiffBridge from "@/components/line/LiffBridge";
 import FreeModeBanner from "@/components/FreeModeBanner";
 import ErrorReporter from "@/components/ErrorReporter";
 import Analytics from "@/components/Analytics";
+import SkipLink from "@/components/SkipLink";
 
 const display = Mali({ variable: "--font-display", subsets: ["thai"], weight: ["500", "600", "700"] });
 const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai"], weight: ["400", "500", "600", "700"] });
@@ -26,10 +28,12 @@ export const viewport: Viewport = {
 const fontVars = [display, body].map((f) => f.variable).join(" ");
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // every page asks Supabase who is visiting as soon as it loads
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL, { crossOrigin: "anonymous" });
   return (
     <html lang="th-TH" className={`${fontVars} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <a className="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+        <SkipLink />
         <ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /><Analytics /><ErrorReporter />
         <ConfirmModal />
       </body>

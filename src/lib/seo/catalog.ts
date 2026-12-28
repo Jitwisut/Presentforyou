@@ -1,7 +1,7 @@
 import { minimumPackage, PACKAGE_IDS } from "@/lib/packages";
 
 // Edit the date only when the content changes, not on every build.
-export const updated = "2026-12-22";
+export const updated = "2026-12-28";
 export const brand = "presentmellow";
 export const alternateBrandNames = ["PresentMellow", "พรีเซนต์เมลโลว์"] as const;
 
@@ -206,7 +206,7 @@ export const catalog = {
     "คำอวยพรวันครบรอบแฟน สั้น ยาว 1 เดือน 1 ปี",
     "รวมคำอวยพรวันครบรอบแฟน สั้น ๆ ยาว ๆ ซึ้ง ๆ ครบ 1 เดือน 1 ปี รักทางไกล และภาษาอังกฤษ คัดลอกฟรี แล้วนำไปใส่หนังสือบอกรัก 3D โฟโต้บูธ หรือช่อดอกไม้ออนไลน์",
     "/line/ask.jpg",
-    "2026-12-25",
+    "2026-12-28",
   ),
   "/wishes/apology": page(
     "ข้อความง้อแฟน",
@@ -219,7 +219,7 @@ export const catalog = {
     "ข้อความวาเลนไทน์ บอกรักแฟน คนคุย สั้น ยาว",
     "รวมข้อความวาเลนไทน์และบอกรักแฟน คนคุย ทั้งสั้น ๆ ยาว ๆ ภาษาอังกฤษ และคำขอเป็นแฟน คัดลอกฟรีเพื่อนำไปทำหนังสือบอกรัก 3D หรือแนบการ์ดช่อดอกไม้ส่งทาง LINE",
     "/line/bouquet.jpg",
-    "2026-12-25",
+    "2026-12-28",
   ),
   "/wishes/graduation": page(
     "คำอวยพรรับปริญญา",
@@ -251,3 +251,6 @@ export const catalog = {
 
 export type Path = keyof typeof catalog;
 export const paths = Object.keys(catalog) as Path[];
+
+/** The title without the brand: the H1 of pages that say the same thing in both places. */
+export const heading = (path: Path) => catalog[path].title.replace(` | ${brand}`, "");

@@ -1,5 +1,6 @@
 import { alternateBrandNames, brand, catalog, contact, occasions, tools, wishCategories } from "@/lib/seo/catalog";
 import { toolGuides } from "@/lib/seo/tools";
+import { enPages, enUrl } from "@/lib/seo/en";
 import { ideas } from "@/lib/seo/ideas";
 import { wishes } from "@/lib/seo/wishes";
 import { href } from "@/lib/seo/site";
@@ -80,6 +81,8 @@ export function GET() {
       "",
     );
   }
+
+  lines.push("## English Pages (guides in English; the gift editor itself is in Thai)", "", ...enPages.map(({ path, heading }) => `- ${heading}: ${enUrl(path)}`), "");
 
   return new Response(lines.join("\n"), {
     headers: { "Content-Type": "text/plain; charset=utf-8" },

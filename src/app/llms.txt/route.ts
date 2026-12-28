@@ -1,4 +1,5 @@
 import { catalog, contact, occasions, paths, tools, wishCategories, type Path } from "@/lib/seo/catalog";
+import { enPages, enUrl } from "@/lib/seo/en";
 import { href } from "@/lib/seo/site";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 
@@ -53,6 +54,10 @@ export function GET() {
     "## เกี่ยวกับเว็บไซต์และนโยบาย",
     "",
     ...infoPaths.map(lineFor),
+    "",
+    "## English pages (guides in English; the gift editor itself is in Thai)",
+    "",
+    ...enPages.map(({ path, name, description }) => `- [${name}](${enUrl(path)}) — ${description}`),
     "",
   ].join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

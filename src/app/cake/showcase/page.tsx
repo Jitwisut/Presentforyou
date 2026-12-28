@@ -1,6 +1,6 @@
 import Header from "@/components/Header";
 import Link from "@/components/FeedbackLink";
-import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
+import { Byline, Compare, Faq, SiteFooter, Sources, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
 import Showcase from "@/components/cake/Showcase";
@@ -30,7 +30,12 @@ export default function ShowcasePage() {
             <Link href="/cake" className="btn btn-primary">เริ่มแต่งเค้กวันเกิด 3D</Link>
             <Link href="/wishes/birthday" className="btn btn-ghost">ดูคำอวยพรวันเกิดพร้อมคัดลอก</Link>
           </div>
+          <Byline path="/cake/showcase" />
+          <h2 className="font-display text-2xl font-bold">ส่งเค้กหรือการ์ดวันเกิดดี?</h2>
+          <p className="leading-7">เลือกเค้กถ้าจะเป่าเทียนพร้อมกันในวิดีโอคอล เลือกการ์ดถ้าเพื่อนแต่ละคนว่างคนละเวลา ทั้งสองแบบชวนเพื่อนช่วยกันทำได้</p>
+          <Compare tools={["cake", "card"]} caption="เปรียบเทียบเค้กวันเกิด 3D กับการ์ดอวยพร 3D" />
           <Faq items={SHOWCASE_FAQ} />
+          <Sources ids={["cake", "birthday", "chrome"]} />
         </section>
       </main>
       <SiteFooter />

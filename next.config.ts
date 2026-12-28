@@ -63,6 +63,8 @@ const security = [
     key: "Permissions-Policy",
     value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), display-capture=(), browsing-topics=()",
   },
+  // Enforced now: the parts of the policy that cannot affect LINE, Turnstile or our own scripts.
+  { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
   { key: "Content-Security-Policy-Report-Only", value: csp },
 ];
 

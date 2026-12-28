@@ -16,7 +16,7 @@ export default function Sharing() {
         <Graph path="/privacy" />
         <Trail path="/privacy" />
         <h1 className="font-display text-3xl font-bold">นโยบายความเป็นส่วนตัว</h1>
-        <p className="text-sm text-ink-soft">ปรับปรุง {GA_ID ? "25" : "22"} ธันวาคม 2569</p>
+        <p className="text-sm text-ink-soft">ปรับปรุง <time dateTime={GA_ID ? "2026-12-25" : "2026-12-22"}>{GA_ID ? "25" : "22"} ธันวาคม 2569</time></p>
         <p>presentmellow ใช้ข้อมูลเพื่อให้คุณสร้าง ส่ง เปิด และตอบกลับของขวัญออนไลน์ รวมถึงดูแลบัญชี ตรวจรายการชำระเงิน และแก้ปัญหาการใช้งาน</p>
         <div className="sticker-sm bg-mint p-4">
           <p className="font-bold">ติดต่อผู้ดูแลข้อมูล presentmellow</p>
