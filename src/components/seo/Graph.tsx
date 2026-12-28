@@ -47,6 +47,15 @@ export async function Graph({
   const page = catalog[path];
   const url = href(path);
   const org = { "@id": href("/#organization") };
+  const author = {
+    "@type": "Organization",
+    "@id": href("/about#team"),
+    name: "ทีมงาน presentmellow",
+    url: href("/about"),
+    description: "ทีมผู้พัฒนาและดูแลเครื่องมือทำของขวัญ 3D ทั้ง 11 แบบบน presentmellow",
+    parentOrganization: org,
+    knowsAbout: ["ของขวัญดิจิทัล 3D", "การ์ดอวยพรออนไลน์", "การส่งของขวัญผ่าน LINE"],
+  };
   const website = { "@id": href("/#website") };
   const id = url + "#page";
   const software = url + "#editor";
@@ -92,6 +101,7 @@ export async function Graph({
       inLanguage: "th-TH",
       isPartOf: website,
       publisher: org,
+      author,
       dateModified: page.modified,
       primaryImageOfPage: pageImage,
       speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", "[data-speakable]"] },

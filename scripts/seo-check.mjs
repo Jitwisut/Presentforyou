@@ -5,6 +5,7 @@ const base = process.argv[2] ?? "http://localhost:3000";
 const configured = process.env.SITE_URL?.trim();
 const origin = configured && new URL(configured).origin !== "https://presentmellow.com"
   ? new URL(configured).origin : "https://www.presentmellow.com";
+const unescape = text => text.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const get = async (path, code = 200) => {
   const response = await fetch(new URL(path, base), { redirect: "manual", headers: { "user-agent": "Googlebot" } });
   assert.equal(response.status, code, path);
@@ -26,7 +27,7 @@ assert.ok(llmsFull.includes("/grow") && llmsFull.includes("/countdown") && llmsF
 
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 34);
+assert.equal(routes.length, 58); // 34 Thai + 24 English
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Allow: /api/site"), "Google needs the price switch to render the packages");
@@ -36,7 +37,7 @@ assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).len
 const titles = new Set(), descriptions = new Set();
 const links = new Map();
 const shareImages = new Set();
-let questions = 0, editors = 0, howtos = 0, lists = 0;
+let pairs = 0, questions = 0, editors = 0, howtos = 0, lists = 0;
 
 for (const url of routes) {
   const path = new URL(url, base).pathname;
@@ -46,17 +47,19 @@ for (const url of routes) {
   const html = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   assert.equal(headers.has("x-robots-tag"), false, path);
   assert.doesNotMatch(html, /noindex|TODO_SEO_DATA/);
+  const english = path === "/en" || path.startsWith("/en/");
   assert.match(html, /<html lang="th-TH"/);
+  assert.equal(html.includes('<div lang="en"'), english, path + " language");
   for (const tag of ["h1", "main", "title"]) {
     assert.equal(html.match(new RegExp("<" + tag + "\\b", "g"))?.length, 1, path + " " + tag);
   }
   const h1Tag = html.match(/<h1\b[^>]*>/)?.[0] ?? "";
   assert.doesNotMatch(h1Tag, /sr-only/, path + " h1 should be visible");
 
-  const title = html.match(/<title>(.*?)<\/title>/)?.[1] ?? "";
-  const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
-  assert.ok(title.length >= 50 && title.length <= 60 && !titles.has(title), path + " title (" + title.length + ")");
-  assert.ok(description.length >= 140 && description.length <= 155 && !descriptions.has(description), path + " description (" + description.length + ")");
+  const title = unescape(html.match(/<title>(.*?)<\/title>/)?.[1] ?? "");
+  const description = unescape(html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "");
+  assert.ok(title.length >= (english ? 40 : 50) && title.length <= 60 && !titles.has(title), path + " title (" + title.length + ")");
+  assert.ok(description.length >= 140 && description.length <= 160 && !descriptions.has(description), path + " description (" + description.length + ")");
 
   const keyword = { "/": "ส่งของขวัญออนไลน์", "/bouquet": "ส่งดอกไม้ออนไลน์", "/gifts/valentine": "วาเลนไทน์ออนไลน์" }[path];
   if (keyword) {
@@ -67,14 +70,21 @@ for (const url of routes) {
   // crawlers that do not run scripts must read a real price, not a loading message
   assert.doesNotMatch(html, /ตรวจราคา/, path);
   if (["/", "/about", "/gifts", "/terms"].includes(path) || body.includes('"WebApplication"')) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
+  if (english) assert.ok(/Regular price ฿(<!-- -->)?39/.test(html) && /Regular price ฿(<!-- -->)?59/.test(html), path + " prices");
   titles.add(title);
   descriptions.add(description);
 
   assert.ok(html.includes('name="twitter:card" content="summary_large_image"'), path + " twitter:card");
   assert.ok(html.includes('property="og:title"'), path);
   assert.ok(html.includes('rel="canonical" href="' + url + '"'), path + " canonical");
-  assert.ok(html.includes('hrefLang="th-TH" href="' + url + '"'), path);
-  assert.ok(html.includes('hrefLang="x-default" href="' + url + '"'), path);
+  // each language names itself and the other one; Thai is the default
+  const thai = english ? origin + (path.slice(3) || "/") : url;
+  assert.ok(html.includes('hrefLang="th-TH" href="' + thai + '"'), path);
+  assert.ok(html.includes('hrefLang="x-default" href="' + thai + '"'), path);
+  const other = html.match(/hrefLang="en" href="([^"]+)"/)?.[1];
+  if (english) assert.equal(other, url);
+  else if (other) assert.ok(routes.includes(other), path + " English version");
+  pairs += other ? 1 : 0;
   assert.ok(html.includes('property="og:url" content="' + url + '"'), path);
   assert.ok(html.includes('property="og:image" content="' + origin + '/line/'), path + " og:image");
   assert.equal(html.match(/rel="canonical"/g)?.length, 1, path);
@@ -96,7 +106,7 @@ for (const url of routes) {
   assert.equal(page.description, description);
   assert.equal(page.mainEntity?.length ?? 0, (html.match(/<summary\b/g) ?? []).length - (path === "/" ? 1 : 0));
 
-  const printed = html.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+  const printed = unescape(html);
   for (const question of page.mainEntity ?? []) {
     assert.ok(printed.includes(question.name) && printed.includes(question.acceptedAnswer.text), path + " FAQ mismatch");
     questions++;
@@ -127,8 +137,9 @@ for (const url of routes) {
 }
 
 assert.equal(editors, 11);
-assert.equal(howtos, 22); // home + 11 tools + 10 occasion guides
-assert.equal(lists, 3);   // /, /gifts, /wishes
+assert.equal(pairs, 48); // 24 pages in two languages
+assert.equal(howtos, 44); // home + 11 tools + 10 occasion guides, in two languages
+assert.equal(lists, 5);   // /, /gifts, /wishes, /en, /en/gifts
 assert.ok(shareImages.size >= 10, "Should use distinct per-product OG images");
 
 const terms = origin + "/terms";

@@ -2,8 +2,9 @@ import IdeaCard from "@/components/IdeaCard";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
-import { catalog, wishCategories, type Path } from "@/lib/seo/catalog";
+import Phrases from "@/components/Phrases";
+import { Byline, Compare, Faq, SiteFooter, Sources, Summary, Trail, WishTips } from "@/components/seo/Content";
+import { catalog, heading, wishCategories, type Path } from "@/lib/seo/catalog";
 import { wishCount, wishes } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
 
@@ -30,7 +31,7 @@ export default function WishesIndex() {
         />
         <Trail path="/wishes" />
         <header className="space-y-4">
-          <h1 className="font-display text-3xl font-bold leading-snug sm:text-5xl">รวมคำอวยพรและข้อความภาษาไทย คัดลอกฟรี</h1>
+          <h1 className="font-display text-3xl font-bold leading-snug sm:text-5xl"><Phrases>{heading("/wishes")}</Phrases></h1>
           <p data-speakable className="max-w-2xl leading-7 text-ink-soft">
             รวมคำอวยพรวันเกิด ปีใหม่ วันครบรอบ ข้อความง้อแฟน บอกรักวาเลนไทน์ และแสดงความยินดีรับปริญญาที่คัดเขียนอย่างเป็นธรรมชาติ กดคัดลอกในคลิกเดียวแล้วนำไปใส่ของขวัญ 3D ส่งเป็นลิงก์ผ่าน LINE ได้ทันที
           </p>
@@ -38,7 +39,15 @@ export default function WishesIndex() {
             <Link href="/gifts" className="btn btn-primary">เลือกของขวัญตามโอกาส</Link>
             <Link href="/card" prefetch={false} className="btn btn-ghost">ทำการ์ดอวยพร 3D ฟรี</Link>
           </div>
+          <Byline path="/wishes" />
         </header>
+
+        <Summary rows={[
+          ["มีกี่หมวด", `${wishCategories.length} หมวด รวม ${wishCategories.reduce((sum, slug) => sum + wishCount(slug), 0)} ข้อความ`],
+          ["วิธีใช้", "เลือกหมวด กดคัดลอก แล้วเปลี่ยนชื่อและเรื่องให้เป็นของคุณ"],
+          ["ส่งที่ไหนได้", "แชต LINE, Instagram หรือใส่ในของขวัญ 3D"],
+          ["ค่าใช้จ่าย", "คัดลอกข้อความไปใช้ได้ฟรี"],
+        ]} />
 
         <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {wishCategories.map((slug, i) => {
@@ -52,7 +61,15 @@ export default function WishesIndex() {
           })}
         </ul>
 
+        <WishTips />
+        <section className="space-y-3">
+          <h2 className="font-display text-2xl font-bold">ใส่คำอวยพรในของขวัญแบบไหนดี?</h2>
+          <p className="leading-7">คำสั้นเหมาะกับการ์ดและช่อดอกไม้ เรื่องยาวเหมาะกับหนังสือบอกรัก ส่วนจดหมายหลายฉบับใส่ขวดโหลได้</p>
+          <Compare tools={["card", "bouquet", "ask", "jar"]} caption="เปรียบเทียบของขวัญสำหรับใส่คำอวยพร" />
+        </section>
+
         <Faq items={WISHES_FAQ} />
+        <Sources ids={["line", "birthday", "newYear"]} />
       </main>
       <SiteFooter />
     </>

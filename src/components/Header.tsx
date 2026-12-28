@@ -7,6 +7,7 @@ import { LogoMark, LogoWord } from "./Doodles";
 import { currentUserId, supabase } from "@/lib/supabase";
 import { startGifts } from "@/lib/startGifts";
 import { useAccount } from "@/lib/account";
+import { enPath } from "@/lib/lang";
 
 const PRODUCTS = [
   { href: "/bouquet", label: "ช่อดอกไม้ 3D" },
@@ -59,6 +60,16 @@ function AccountButton() {
         </svg>
       )}
     </Link>
+  );
+}
+
+/** Opens this page in English, or the English home page while this one is only in Thai. */
+function EnglishLink({ pathname, className = "" }: { pathname: string; className?: string }) {
+  return (
+    <a href={enPath(pathname) ?? "/en"} hrefLang="en" lang="en" aria-label="EN: English version" title="English"
+      className={`grid size-11 shrink-0 place-items-center rounded-full text-sm font-bold hover:bg-lilac ${className}`}>
+      EN
+    </a>
   );
 }
 
@@ -166,11 +177,12 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
       <header className={`mx-auto flex w-full items-center justify-between gap-3 py-2 ${container}`}>
         <Brand compact />
         <nav aria-label="บัญชีและของขวัญ" className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold">
-          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac min-[23rem]:w-auto min-[23rem]:px-3">
-            <span className="min-[23rem]:hidden"><GiftIcon /></span>
-            <span className="hidden min-[23rem]:inline">ของขวัญของฉัน</span>
+          <Link href="/my" aria-label="ของขวัญของฉัน" className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac min-[28rem]:w-auto min-[28rem]:px-3">
+            <span className="min-[28rem]:hidden"><GiftIcon /></span>
+            <span className="hidden min-[28rem]:inline">ของขวัญของฉัน</span>
             <Badge n={unread} />
           </Link>
+          <EnglishLink pathname={pathname} />
           <AccountButton />
         </nav>
       </header>
@@ -230,6 +242,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
               ของขวัญของฉัน
               <Badge n={unread} />
             </Link>
+            <EnglishLink pathname={pathname} />
             <span className="ml-1"><AccountButton /></span>
             <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary ml-3 min-h-11 px-4 py-2 text-sm">
               เริ่มทำของขวัญ
@@ -238,6 +251,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
 
           {/* mobile: my gifts + hamburger */}
           <div className="flex shrink-0 items-center gap-1.5 @min-[60rem]:hidden max-[22rem]:gap-0.5">
+            <EnglishLink pathname={pathname} className="max-[26rem]:hidden" />
             <AccountButton />
             <Link href="/my" aria-label="ของขวัญของฉัน" aria-current={pathname === "/my" ? "page" : undefined} onClick={close} className="relative grid size-11 place-items-center justify-center rounded-full hover:bg-lilac aria-[current=page]:bg-pink/60">
               <GiftIcon />
@@ -279,6 +293,7 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
                   {l.label}
                 </Link>
               ))}
+              <a href={enPath(pathname) ?? "/en"} hrefLang="en" lang="en" className="py-1.5 underline decoration-pink-deep decoration-2 underline-offset-4">English</a>
             </div>
             <Link href="/#products" onClick={(e) => startGifts(e, close)} className="btn btn-primary mt-3 w-full">
               เริ่มทำของขวัญ

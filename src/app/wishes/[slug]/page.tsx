@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import CopyNote from "@/components/seo/CopyNote";
 import { Graph } from "@/components/seo/Graph";
-import { Faq, SiteFooter, Trail } from "@/components/seo/Content";
+import Phrases from "@/components/Phrases";
+import { Byline, Compare, Faq, SiteFooter, Sources, Summary, Trail, WishTips } from "@/components/seo/Content";
 import { catalog, wishCategories } from "@/lib/seo/catalog";
-import { wishes } from "@/lib/seo/wishes";
+import { wishCount, wishes } from "@/lib/seo/wishes";
+import { occasionSources } from "@/lib/seo/notes";
 import { metadataFor } from "@/lib/seo/site";
 
 export const dynamicParams = false;
@@ -35,8 +37,9 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
         <article className="mt-5 space-y-8">
           <header className={`sticker grid items-center gap-5 p-5 sm:grid-cols-[1fr_12rem] sm:p-8 ${item.color}`}>
             <div>
-              <h1 className="font-display text-3xl font-bold leading-snug sm:text-4xl"><Thai>{item.heading}</Thai></h1>
+              <h1 className="font-display text-xl font-bold leading-snug min-[360px]:text-2xl sm:text-4xl"><Phrases>{item.heading}</Phrases></h1>
               <p data-speakable className="mt-4 leading-7"><Thai>{item.intro}</Thai></p>
+              <div className="mt-3"><Byline path={path} /></div>
             </div>
             <Image
               src={item.image}
@@ -60,8 +63,15 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             </div>
           </header>
 
-          {item.groups.length > 3 && (
-            <nav aria-label="หมวดข้อความในหน้านี้" className="sticker-sm bg-white p-5">
+          <Summary rows={[
+            ["มีกี่ข้อความ", `${wishCount(slug)} ข้อความ แบ่งเป็น ${item.groups.length} หมวด`],
+            ["วิธีใช้", "กดคัดลอก แล้วเปลี่ยนชื่อและเรื่องให้เป็นของคุณสองคน"],
+            ["ใส่ลงในอะไรได้", item.tools.map(tool => catalog[`/${tool}`].name).join(" · ")],
+            ["ค่าใช้จ่าย", "คัดลอกข้อความไปใช้ได้ฟรี"],
+          ]} />
+
+          {item.groups.length > 1 && (
+            <nav id="toc" aria-label="หมวดข้อความในหน้านี้" className="table-of-contents sticker-sm bg-white p-5">
               <ul className="grid gap-x-3 sm:grid-cols-2">
                 {item.groups.map((group, i) => (
                   <li key={group.title}>
@@ -85,7 +95,16 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             </section>
           ))}
 
+          <WishTips />
+
+          <section className="space-y-3">
+            <h2 className="font-display text-2xl font-bold">ใส่ข้อความในของขวัญแบบไหนดี?</h2>
+            <p className="leading-7">ส่งเป็นข้อความเฉย ๆ ก็ได้ แต่ถ้าอยากให้คนรับได้เล่นด้วย ลองวางข้อความลงในของขวัญ 3D แล้วส่งเป็นลิงก์เดียว</p>
+            <Compare tools={item.tools} caption="เปรียบเทียบของขวัญสำหรับใส่ข้อความ" />
+          </section>
+
           <Faq items={item.faq} />
+          <Sources ids={occasionSources[item.occasion]} />
 
           <section className="sticker-sm bg-butter/40 p-5 space-y-3">
             <h2 className="font-display text-xl font-bold">หมวดคำอวยพรอื่น ๆ</h2>

@@ -5,7 +5,7 @@ export default function CopyNote({ text }: { text: string }) {
   const note = useRef<HTMLParagraphElement>(null);
   const [status, setStatus] = useState("");
   return <>
-    <p ref={note} className="my-3 leading-7">{text}</p>
+    <blockquote><p ref={note} className="my-3 leading-7">{text}</p></blockquote>
     <button className="chip" onClick={async () => {
       try {
         await navigator.clipboard.writeText(text);
