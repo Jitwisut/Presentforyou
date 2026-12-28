@@ -1,0 +1,107 @@
+/* What each gift does when someone points at it, tabs to it, or scrolls it to the middle of a phone.
+   PlayGifts sets data-live and takes it away once every animation has finished, so nothing is cut off half-way.
+   The drawing at rest is the finished picture: each animation ends exactly there. Only transform and opacity move. */
+.burst, .streak, .sway { transform-box: view-box; }
+.streak { transform-origin: 236px 162px; }
+.sway { transform-origin: 100px 286px; }
+.bloom { transform-box: view-box; transform-origin: 112px 52px; }
+.leaf { transform-box: view-box; transform-origin: 0 0; }
+.page { transform-box: view-box; transform-origin: 168px 170px; }
+.tag { transform-box: view-box; transform-origin: 190px 82px; }
+.shake { transform-box: view-box; transform-origin: 155px 328px; }
+/* the front of the card: only there while the card is still shut */
+.cover { opacity: 0; }
+.beat, .twinkle, .twinkleBox, .floaty, .flake, .bulb, .star { transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* countdown */
+  [data-live] .streak { animation: burst 1.1s cubic-bezier(.16, .9, .3, 1) both; }
+  [data-live] .beat { animation: beat .7s ease-in-out 2; }
+  [data-live] .twinkle { animation: twinkle .8s ease-in-out 3; }
+  [data-live] .twinkleBox { animation: glint 1s ease-in-out 2; }
+  /* card */
+  [data-live] .page { animation: open 1.5s cubic-bezier(.45, .05, .25, 1) both; }
+  [data-live] .cover { animation: cover 1.5s cubic-bezier(.45, .05, .25, 1) both; }
+  [data-live] .writing { animation: ink-in 1.5s linear both; }
+  /* plant */
+  [data-live] .sway { animation: sway 2.4s ease-in-out; }
+  [data-live] .leaf { animation: leaf 1.2s ease-in-out 2; }
+  [data-live] .bloom { animation: bloom 1.3s cubic-bezier(.2, .9, .3, 1.25) both; }
+  /* jar */
+  [data-live] .floaty { animation: floaty 1.5s ease-in-out 2; }
+  [data-live] .tag { animation: tag 1.5s ease-in-out 2; }
+  /* snow globe */
+  [data-live] .shake { animation: shake .8s ease-in-out; }
+  [data-live] .flake { animation: flake 1.5s linear 2; }
+  /* christmas tree */
+  [data-live] .bulb { animation: light .5s ease-out both; }
+  [data-live] .star { animation: beat .8s ease-in-out 3; }
+}
+
+/* On a phone <Trail> pauses the same animations and sets their time from the scroll position (data-scrub).
+   These replace the ones that should build the picture up instead of wiggling it. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-scrub] .enter { animation: enter 1.5s cubic-bezier(.2, .8, .35, 1) both; }
+  [data-scrub] .sway { animation: sprout 1.5s cubic-bezier(.3, .7, .3, 1) both; }
+  [data-scrub] .leaf { animation: unfold 1.9s ease-out both; }
+  [data-scrub] .bloom { animation: open-up 2.4s ease-out both; }
+  [data-scrub] .shake { animation: settle .8s ease-in-out; }
+  [data-scrub] .floaty { animation: drop-in 1.6s ease-in both; }
+}
+@keyframes enter { 0% { transform: translate(var(--slide, 0), var(--lift, 0)) rotate(var(--tilt, 0deg)); } 100% { transform: none; } }
+@keyframes settle { 30% { transform: rotate(-2deg); } 65% { transform: rotate(2deg); } }
+@keyframes sprout { 0% { transform: scale(.8, .16); } 100% { transform: none; } }
+@keyframes unfold { 0%, 35% { transform: scale(0) rotate(-50deg); } 85% { transform: scale(1.08) rotate(3deg); } 100% { transform: none; } }
+@keyframes open-up { 0%, 55% { transform: scale(0) rotate(-90deg); } 90% { transform: scale(1.1) rotate(4deg); } 100% { transform: none; } }
+@keyframes drop-in { 0% { opacity: 0; transform: translateY(-86px) rotate(-120deg); } 15% { opacity: 1; } 75% { transform: translateY(0) rotate(6deg); } 88% { transform: translateY(-7px); } 100% { opacity: 1; transform: none; } }
+
+@keyframes burst { 0% { transform: scale(.12); opacity: 0; } 25% { opacity: 1; } 75% { transform: scale(1.04); } 100% { transform: none; opacity: 1; } }
+@keyframes beat { 50% { transform: scale(1.12); } }
+@keyframes twinkle { 50% { opacity: .25; } }
+@keyframes glint { 50% { opacity: .35; } }
+@keyframes open { 0%, 12% { transform: scaleX(-.98) skewY(0); } 50% { transform: scaleX(0) skewY(-9deg); } 100% { transform: none; } }
+@keyframes cover { 0%, 50% { opacity: 1; } 50.1%, 100% { opacity: 0; } }
+@keyframes ink-in { 0%, 50% { opacity: 0; } 72%, 100% { opacity: 1; } }
+@keyframes sway { 25% { transform: rotate(2.4deg); } 70% { transform: rotate(-1.8deg); } }
+@keyframes leaf { 40% { transform: rotate(-9deg); } 75% { transform: rotate(4deg); } }
+@keyframes bloom { 0% { transform: scale(.25) rotate(-70deg); } 100% { transform: none; } }
+@keyframes floaty { 45% { transform: translateY(-14px) rotate(8deg); } }
+@keyframes tag { 30% { transform: rotate(7deg); } 70% { transform: rotate(-5deg); } }
+@keyframes shake { 15% { transform: rotate(-4deg); } 40% { transform: rotate(4deg); } 65% { transform: rotate(-2deg); } 85% { transform: rotate(1deg); } }
+@keyframes flake { 0% { transform: none; opacity: 1; } 48% { transform: translate(7px, 46px); opacity: 0; } 52% { transform: translate(-5px, -34px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes light { 0% { opacity: .12; } 60% { opacity: 1; transform: scale(1.35); } 100% { opacity: 1; } }
+
+/* the five gifts drawn as pictures */
+.flash { opacity: 0; }
+.lift, .hop, .hug, .rise { transform-origin: 50% 100%; }
+.petal, .flame, .loveA, .loveB { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-live] .hop { animation: hop 1.1s ease-in-out 2; }
+  [data-live] .petal { animation: petal 2.4s ease-in both; }
+  [data-live] .flame { animation: flame .5s ease-in-out 5; }
+  [data-live] .hug { animation: hug 1.2s ease-in-out 2; }
+  [data-live] .flash { animation: flash 1.6s ease-out; }
+  [data-live] .lift { animation: tilt 1.6s ease-in-out; }
+  [data-live] .rise { animation: rise 1.6s cubic-bezier(.3, .8, .3, 1); }
+  [data-live] .loveA { animation: love 1.8s ease-out both; }
+  [data-live] .loveB { animation: love 1.8s ease-out .3s both; }
+}
+/* the same for the pictures; see data-scrub above */
+@media (prefers-reduced-motion: no-preference) {
+  [data-scrub] .flame { animation: kindle .9s ease-out both; }
+  [data-scrub] g:nth-of-type(2) > .flame { animation-delay: .7s !important; }
+  [data-scrub] g:nth-of-type(3) > .flame { animation-delay: 1.4s !important; }
+  [data-scrub] .hug { animation: pop-up 1.6s ease-out both; }
+  [data-scrub] .rise { animation: slip-out 1.6s cubic-bezier(.3, .8, .3, 1) both; }
+}
+@keyframes kindle { 0% { transform: scale(0); } 60% { transform: scale(1.15, 1.3); } 100% { transform: none; } }
+@keyframes pop-up { 0% { transform: scale(.5, .12); } 55% { transform: scale(.96, 1.07); } 78% { transform: scale(1.03, .97); } 100% { transform: none; } }
+@keyframes slip-out { 0% { transform: translateY(26px) scale(.78); } 100% { transform: none; } }
+@keyframes hop { 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
+@keyframes petal { 0% { opacity: 0; transform: translateY(-60px) rotate(-60deg); } 25% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes flame { 50% { transform: scale(.82, 1.16) rotate(3deg); } }
+@keyframes hug { 25% { transform: scale(1.05, .94); } 55% { transform: scale(.98, 1.03); } }
+@keyframes flash { 0%, 100% { opacity: 0; } 12% { opacity: .9; } 30% { opacity: 0; } 42% { opacity: .75; } 70% { opacity: 0; } }
+@keyframes tilt { 35% { transform: rotate(-4deg) translateY(-6px); } 70% { transform: rotate(2deg); } }
+@keyframes rise { 40% { transform: translateY(-14px) rotate(-3deg); } }
+@keyframes love { 0% { opacity: 0; transform: translateY(46px) scale(.3); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }

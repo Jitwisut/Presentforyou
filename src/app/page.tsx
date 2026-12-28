@@ -4,34 +4,13 @@ import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
 import { tools, type Path } from "@/lib/seo/catalog";
 import { PACKAGES, PACKAGE_IDS } from "@/lib/packages";
-import GlobeIcon from "@/components/globe/Icon";
-import JarIcon from "@/components/jar/Icon";
-import GrowIcon from "@/components/grow/Icon";
-import CountdownIcon from "@/components/countdown/Icon";
-import Tree from "@/components/christmas/Tree";
 import Link from "@/components/FeedbackLink";
-import Image from "next/image";
 import Header from "@/components/Header";
-import ProductLink from "@/components/ProductLink";
-import DropGrid from "@/components/DropGrid";
+import GiftGallery from "@/components/gallery/GiftGallery";
 import StartButton from "@/components/StartButton";
-import { BearDoodle, BoothDoodle, BouquetDoodle, CakeDoodle, LetterDoodle, Sparkle } from "@/components/Doodles";
+import { BouquetDoodle, Sparkle } from "@/components/Doodles";
 
 export const metadata = metadataFor("/");
-
-const PRODUCTS = [
-  { href: "/countdown", title: "นับถอยหลังด้วยกัน", desc: "เปิดห้องเคาต์ดาวน์ปีใหม่ 2027 ชวนเพื่อนเขียนคำอวยพร แล้วดูทุกข้อความกลายเป็นพลุพร้อมกัน · เริ่มฟรี", Doodle: CountdownIcon, bg: "bg-butter", ready: true },
-  { href: "/card", img: "card.svg", title: "การ์ดอวยพร 3D", desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D · ฟรี", Doodle: LetterDoodle, bg: "bg-pink", ready: true },
-  { href: "/grow", title: "ต้นไม้ที่โตทุกวัน", desc: `ปลูกต้นไม้ด้วยกันสองคน ต้องรดน้ำในวันเดียวกันถึงจะโต ครบ 7 วันออกดอกและเปิดข้อความ · ส่งด้วย Lover หรือ Forever`, Doodle: GrowIcon, bg: "bg-mint", ready: true },
-  { href: "/jar", title: "ขวดโหล \"เปิดเมื่อ…\"", desc: "เขียนจดหมายใส่ขวดโหล เปิดเมื่อเหนื่อย เปิดเมื่อคิดถึง ตั้งเวลาปลดล็อกทีละใบได้ · แต่งฟรี ส่งฟรี", Doodle: JarIcon, bg: "bg-lilac", ready: true },
-  { href: "/snowglobe", img: "snowglobe.svg", title: "ลูกแก้วหิมะ 3D", desc: `ใส่รูปคู่ เขย่าให้หิมะฟุ้ง แล้วเปิดข้อความลับ · ส่งด้วย Lover หรือ Forever`, Doodle: GlobeIcon, bg: "bg-sky", ready: true },
-  { href: "/christmas", title: "ต้นคริสต์มาสซ่อนคำอวยพร", desc: "แต่งต้นไม้แล้วซ่อนคำอวยพร 6 ชิ้น ให้คนรับเปิดไฟทั้งต้นด้วยตัวเอง", Doodle: Tree, bg: "bg-mint", ready: true },
-  { href: "/bouquet", title: "ช่อดอกไม้ 3D", desc: "เลือกดอกไม้และใบไม้รวม 27 ชนิด ลากจัดเองทีละก้าน ใส่การ์ด รูป และเสียงพูด", Doodle: BouquetDoodle, bg: "bg-pink", ready: true },
-  { href: "/cake", img: "cake.webp", title: "เค้กวันเกิด", desc: "แต่งเค้กหลายชั้น บีบครีม ปักเทียน ให้ผู้รับเป่าเทียนผ่านไมค์ได้จริง แล้วตัดดูไส้", Doodle: CakeDoodle, bg: "bg-butter", ready: true },
-  { href: "/crochet", img: "crochet.webp", title: "ตุ๊กตาถัก", desc: "สัตว์ถัก 30 แบบ ตั้งชื่อ แต่งตัว เลือกท่า หรือจับคู่ให้เขา บีบแล้วพูดด้วยเสียงคุณ", Doodle: BearDoodle, bg: "bg-peach", ready: true },
-  { href: "/photobooth", img: "photobooth.webp", title: "โฟโต้บูธ", desc: "เข้าตู้ 3D ถ่ายแถบรูป ใส่ฟิล์ม สติกเกอร์ ตรายาง ชวนเพื่อนที่อยู่คนละที่มาถ่ายลงแถบเดียวกัน", Doodle: BoothDoodle, bg: "bg-sky", ready: true },
-  { href: "/ask", img: "ask.webp", title: "บอกรัก", desc: "เล่าเรื่องของเราเป็นหนังสือป๊อปอัพ 3D แล้วถามคำถามสำคัญ ปุ่ม \"ไม่\" กดยังไงก็ไม่โดน", Doodle: LetterDoodle, bg: "bg-lilac", ready: true },
-];
 
 const PERKS = [
   { t: "ผู้รับตอบกลับได้", d: "กดหัวใจหรือเขียนขอบคุณกลับมา และคุณจะรู้ทันทีที่เขาเปิดดู", c: "bg-pink" },
@@ -102,43 +81,7 @@ export default function Home() {
         </section>
 
         {/* products */}
-        <section id="products" className="scroll-mt-20 py-6">
-          <h2 className="font-display mb-5 text-2xl font-bold sm:text-3xl">เลือกของขวัญที่อยากทำ</h2>
-          <DropGrid className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            {PRODUCTS.map(({ href, title, desc, Doodle, bg, ready, ...rest }, i) => {
-              const img = "img" in rest ? rest.img : undefined;
-              // on a phone the picture stands beside the words, so all the gifts take a few swipes instead of a dozen
-              const picture = "max-sm:col-start-1! max-sm:row-span-3 max-sm:row-start-1 max-sm:self-center sm:mx-auto";
-              const inner = (
-                <>
-                  <div className="flex items-start justify-between">
-                    <h3 className="font-display text-xl font-bold">{title}</h3>
-                    {!ready && <span className="rounded-full border-2 border-ink bg-white px-2 py-0.5 text-xs font-bold">เร็ว ๆ นี้</span>}
-                  </div>
-                  <p className="mt-1 text-sm text-ink-soft">{desc}</p>
-                  {img ? (
-                    <span className={`${picture} relative block size-20 sm:my-2 sm:size-40`}>
-                      {/* soft ground shadow + lift on hover give the flat illustration some depth */}
-                      <span aria-hidden className="absolute inset-x-6 bottom-0 h-4 rounded-full bg-ink/15 blur-md transition duration-300 group-hover:scale-75 group-hover:bg-ink/10" />
-                      <Image src={`/products/${img}`} alt={title} width={640} height={640} unoptimized draggable={false}
-                        className="relative size-full object-contain drop-shadow-[0_8px_10px_rgba(59,47,74,0.28)] transition duration-300 ease-out group-hover:-translate-y-2 group-hover:rotate-[-3deg] group-hover:scale-105" />
-                    </span>
-                  ) : (
-                    <Doodle className={`${picture} size-20 sm:my-3 sm:size-28`} />
-                  )}
-                  {ready && <span className="mt-1 text-sm font-bold sm:hidden">เริ่มทำ →</span>}
-                  {ready && <span className="mt-auto max-sm:hidden"><span className="btn btn-ghost w-full">เริ่มทำ →</span></span>}
-                </>
-              );
-              const cls = `group sticker ${bg} p-4 max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] max-sm:gap-x-4 max-sm:*:col-start-2 sm:flex sm:flex-col sm:p-5 ${ready ? "transition hover:-translate-y-1" : "opacity-80"}`;
-              return ready ? (
-                <ProductLink key={title} href={href} className={cls} style={{ "--i": i } as React.CSSProperties}>{inner}</ProductLink>
-              ) : (
-                <div key={title} className={cls} style={{ "--i": i } as React.CSSProperties}>{inner}</div>
-              );
-            })}
-          </DropGrid>
-        </section>
+        <GiftGallery />
 
         <section className="sticker-sm bg-white p-5 sm:p-7">
           <h2 className="font-display text-2xl font-bold">ส่งอะไรให้คนพิเศษดี? เลือกตามโอกาส</h2>

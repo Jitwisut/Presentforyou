@@ -14,7 +14,7 @@ const scenes: Record<string, () => Promise<unknown>> = {
 };
 
 export default function ProductLink({ href, ...props }: {
-  href: string; children: ReactNode; className: string; style: CSSProperties;
+  href: string; children: ReactNode; className: string; style?: CSSProperties;
 }) {
   const timer = useRef<number | undefined>(undefined);
   const cancel = () => window.clearTimeout(timer.current);

@@ -4,16 +4,18 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 export const START_EVENT = "pm:start-gifts";
 
+// Gentle on purpose: some gifts are as wide as the page, and a few degrees would swing them into their neighbours.
 const FRAMES: Keyframe[] = [
-  { opacity: 0.8, transform: "translateY(-24px) rotate(-7deg) scale(0.92)", offset: 0 },
-  { opacity: 1, transform: "translateY(0) rotate(2deg) scale(1.02, 0.97)", offset: 0.45 },
-  { transform: "translateY(-26px) rotate(-1.5deg) scale(0.99, 1.01)", offset: 0.62 },
-  { transform: "translateY(0) rotate(0.8deg) scale(1.01, 0.99)", offset: 0.78 },
-  { transform: "translateY(-8px) rotate(0)", offset: 0.89 },
+  { opacity: 0.8, transform: "translateY(-24px) rotate(-1.5deg) scale(0.96)", offset: 0 },
+  { opacity: 1, transform: "translateY(0) rotate(0.6deg) scale(1.01, 0.985)", offset: 0.45 },
+  { transform: "translateY(-16px) rotate(-0.4deg) scale(0.995, 1.005)", offset: 0.62 },
+  { transform: "translateY(0) rotate(0.2deg) scale(1.005, 0.995)", offset: 0.78 },
+  { transform: "translateY(-5px) rotate(0)", offset: 0.89 },
   { transform: "translateY(0) rotate(0) scale(1)", offset: 1 },
 ];
 
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** On a phone the gifts already move with the scroll (gallery/Trail.tsx), and their words stay still. */
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 44.99rem)").matches;
 
 export default function DropGrid({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
