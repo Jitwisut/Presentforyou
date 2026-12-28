@@ -1,4 +1,5 @@
-import { Heart, INK, Spark, line } from "./parts";
+import { Render } from "../Covers";
+import { Heart, Spark, line } from "./parts";
 import m from "../motion.module.css";
 
 const CX = 236, CY = 162;
@@ -21,9 +22,8 @@ export default function Fireworks() {
   return (
     <svg viewBox="0 0 440 352" preserveAspectRatio="xMinYMax meet" fill="none">
       <g transform="translate(-14 -8)">
-      <path d="M52 358A196 196 0 1 1 420 358Z" fill="#342d5c" {...line} />
-      <path d="M68 330A178 178 0 0 1 124 152" stroke="#4b4380" strokeWidth="9" strokeLinecap="round" />
-      <path d="M229 196Q236 262 224 358H252Q240 262 243 196Z" fill="#ffd9b8" stroke={INK} strokeWidth="2.6" />
+      <Render part="sky" x="23" y="9" width="416" height="349" preserveAspectRatio="xMidYMax meet" />
+      <g transform="translate(118 53) scale(.5)">
       <g className={m.burst}>
         {LONG.map(([a, len, drop, fill], i) => (
           <path key={a} className={m.streak} style={{ animationDelay: `${(i % 4) * 45}ms` }} d={streak(a, 34, len, i % 3 ? 23 : 20, drop)} fill={fill} {...line} strokeWidth={2.8} />
@@ -33,6 +33,7 @@ export default function Fireworks() {
         ))}
       </g>
       <Heart x={CX} y={CY + 2} s={1.42} fill="#f9a3bb" className={m.beat} />
+      </g>
       <g fill="#ffe9c9" className={m.twinkle} style={{ animationDelay: ".35s" }}>
         <path d="M112 262l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM330 306l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM166 292l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
         <circle cx="88" cy="300" r="2.5" /><circle cx="300" cy="280" r="2.5" /><circle cx="196" cy="318" r="2.5" /><circle cx="398" cy="222" r="2.5" />

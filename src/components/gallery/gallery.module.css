@@ -448,3 +448,47 @@
   .ask .title { font-size: 2.4rem; }
   .ask { padding-left: 52px; }
 }
+
+.coverBar { position: relative; display: flex; width: 100%; justify-content: center; }
+.switcher {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  z-index: 1;
+}
+.switcher:is(:hover, :focus-visible) { text-decoration: underline; }
+
+@media (max-width: 27rem) {
+  .coverBar .bow { width: calc(100% - 12rem); }
+  .switcher { padding-inline: 0; font-size: .75rem; }
+}
+.switcher::before {
+  content: "";
+  position: absolute;
+  inset: 6px -4px;
+  z-index: -1;
+  border-radius: 20px;
+  background: var(--lilac);
+  border: 1.5px solid var(--ink);
+}
+.switcher:hover::before { background: var(--pink); }
+
+/* Fade the picture layers; leave Trail's scroll-driven transforms untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  .variant { transition: opacity 850ms cubic-bezier(.4, 0, .2, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .switcher { display: none; }
+}

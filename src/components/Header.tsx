@@ -197,7 +197,9 @@ export default function Header({ compact = false, container = "px-4 sm:px-8" }: 
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-[var(--z-header)] w-full border-b backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 ${
+      className={`sticky top-0 z-[var(--z-header)] w-full border-b transition-[background-color,box-shadow,border-color] duration-200 ${
+        pathname === "/" ? "max-md:bg-paper md:backdrop-blur-md" : "backdrop-blur-md"
+      } ${
         scrolled || menu ? "border-ink/15 bg-paper/90 shadow-[0_6px_18px_-10px_rgba(59,47,74,0.35)]" : "border-ink/10 bg-paper/95"
       }`}
     >

@@ -8,7 +8,10 @@ import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import GiftGallery from "@/components/gallery/GiftGallery";
 import StartButton from "@/components/StartButton";
-import { BouquetDoodle, Sparkle } from "@/components/Doodles";
+import HeroReel from "@/components/gallery/HeroReel";
+import { Covers, HeroCover } from "@/components/gallery/Covers";
+import reel from "@/components/gallery/heroReel.module.css";
+import { Sparkle } from "@/components/Doodles";
 
 export const metadata = metadataFor("/");
 
@@ -54,34 +57,54 @@ export default function Home() {
       />
       <Header />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">
-        {/* hero */}
-        <section className="grid items-center gap-8 py-8 md:grid-cols-[1.2fr_1fr] md:py-14">
-          <div>
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
-              <Sparkle className="h-4 w-4" /> presentmellow · ของขวัญ 3D ที่ทำเองกับมือ
-            </p>
-            <h1 className="font-display text-[clamp(1.75rem,9vw,2.25rem)] font-bold leading-[1.35] text-wrap sm:text-6xl md:text-5xl lg:text-6xl">
-              ส่งของขวัญออนไลน์<br />
-              <span className="relative inline-block">
-                <span className="relative z-10">ทำเองให้คนพิเศษ</span>
-                <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
-              </span>
-            </h1>
-            <p data-speakable className="mt-5 max-w-md text-lg text-ink-soft">
-              จัดช่อดอกไม้ 3D แต่งเค้กวันเกิดเป่าเทียน ทำการ์ด หรือทำเว็บบอกรัก ใส่รูปและเสียงพูด แล้วส่งลิงก์ผ่าน LINE หรือแชร์ QR ให้คนรับเปิดดูฟรีบนเว็บ
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <StartButton className="btn btn-primary text-lg">เริ่มทำของขวัญ</StartButton>
-              <Link href="/bouquet" prefetch={false} className="btn btn-ghost">ส่งดอกไม้ออนไลน์</Link>
+        <Covers>
+          {/* hero */}
+          <HeroReel>
+            <div className={reel.intro}>
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-semibold">
+                <Sparkle className="h-4 w-4" /> presentmellow · ของขวัญ 3D ที่ทำเองกับมือ
+              </p>
+              <h1 className="font-display text-[clamp(1.75rem,9vw,2.25rem)] font-bold leading-[1.35] text-wrap sm:text-6xl md:text-5xl lg:text-6xl">
+                ส่งของขวัญออนไลน์<br />
+                <span className="relative inline-block">
+                  <span className="relative z-10">ทำเองให้คนพิเศษ</span>
+                  <span className="absolute inset-x-0 bottom-1 -z-0 h-4 rounded-full bg-pink sm:h-5" />
+                </span>
+              </h1>
+              <p data-speakable className="mt-5 max-w-md text-lg text-ink-soft">
+                จัดช่อดอกไม้ 3D แต่งเค้กวันเกิดเป่าเทียน ทำการ์ด หรือทำเว็บบอกรัก ใส่รูปและเสียงพูด แล้วส่งลิงก์ผ่าน LINE หรือแชร์ QR ให้คนรับเปิดดูฟรีบนเว็บ
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <StartButton className="btn btn-primary text-lg">เริ่มทำของขวัญ</StartButton>
+                <Link href="/bouquet" prefetch={false} className="btn btn-ghost">ส่งดอกไม้ออนไลน์</Link>
+              </div>
             </div>
-          </div>
-          <div className="relative mx-auto w-64 sm:w-80">
-            <BouquetDoodle hero className="wiggle relative w-full" />
-          </div>
-        </section>
+            <div className={reel.message}>
+              <Sparkle />
+              <p className="font-display font-bold">ทุกความรู้สึก<br />ส่งถึงกันได้</p>
+              <Sparkle />
+            </div>
+            {([
+              { href: "/bouquet", title: "ช่อดอกไม้", image: "bouquet", style: reel.flowers },
+              { href: "/cake", title: "เค้กวันเกิด", image: "cake", style: reel.cake },
+              { href: "/crochet", title: "ตุ๊กตาถัก", image: "doll", style: reel.bear },
+            ] as const).map(({ href, title, image, style }) => (
+              <Link key={href} href={href} data-preview={image === "doll" ? "crochet" : image} prefetch={false} className={`${reel.tile} ${style}`}>
+                <HeroCover part={image} />
+                <span className="font-display font-bold">{title}</span>
+                <svg aria-hidden width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 16 16 4M5 4h11v11" />
+                </svg>
+              </Link>
+            ))}
+            <div className={reel.all}>
+              <StartButton className="btn btn-primary">ดูของขวัญทั้งหมด ↓</StartButton>
+            </div>
+          </HeroReel>
 
-        {/* products */}
-        <GiftGallery />
+          {/* products */}
+          <GiftGallery />
+        </Covers>
 
         <section className="sticker-sm bg-white p-5 sm:p-7">
           <h2 className="font-display text-2xl font-bold">ส่งอะไรให้คนพิเศษดี? เลือกตามโอกาส</h2>

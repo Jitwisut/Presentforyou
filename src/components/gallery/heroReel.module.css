@@ -1,0 +1,149 @@
+.stage {
+  --gap: clamp(10px, 1.35vw, 18px);
+  --move: 720ms cubic-bezier(.65, 0, .35, 1);
+  padding-top: clamp(18px, 4svh, 42px);
+}
+.window {
+  --safe: 0px;
+  --room: calc(100% - var(--safe));
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  padding: 4px;
+}
+.intro { padding: 4px 2px 8px; }
+.tile, .message {
+  position: absolute;
+  border: 1.8px solid var(--ink);
+  border-radius: clamp(20px, 2.4vw, 32px);
+  overflow: hidden;
+  outline-offset: -5px;
+  contain: layout paint;
+  transform-origin: top left;
+}
+.tile {
+  --edge: clamp(12px, 1.6vw, 24px);
+  background: radial-gradient(ellipse at 45% 27%, var(--light), transparent 78%), var(--tint);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  padding: 0 var(--edge) var(--edge);
+  font-size: clamp(.94rem, 1.45vw, 1.35rem);
+}
+.tile img {
+  object-fit: contain;
+  padding: var(--edge) 6% calc(2.2rem + var(--edge));
+  pointer-events: none;
+}
+.tile span { transform-origin: bottom left; }
+.tile svg { transform-origin: bottom right; align-self: end; margin-bottom: .22em; }
+.flowers { --tint: #f6c8d4; --light: #fff5ea; }
+.cake { --tint: #ffdf9d; --light: #fff9e5; }
+.bear { --tint: #d5c7f6; --light: #fff2f1; }
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  text-align: center;
+  font-size: clamp(1.2rem, 3vw, 2.5rem);
+  line-height: 1.25;
+  background: var(--mint);
+}
+.message svg { width: 1em; }
+.message svg:first-child { translate: 0 -.55em; }
+.message svg:last-child { translate: 0 .55em; scale: .7; }
+.all {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: grid;
+  place-items: center;
+  height: 74px;
+}
+.steps { display: none; }
+.track[data-scene="0"] :is(.message, .cake, .bear),
+.track:not([data-scene="2"]) .all,
+.track:not([data-scene="0"]) .intro,
+.track[data-scene="2"] .message { visibility: hidden; pointer-events: none; }
+.track[data-scene="2"] .all { transform: translateY(-74px); }
+
+/* The introductory text and the bouquet share a moving edge.
+   The two smaller frames follow on the same horizontal track. */
+@media (min-width: 48rem) {
+  .stage { padding-top: clamp(18px, 18svh - 76px, 124px); }
+  .window {
+    display: grid;
+    align-items: center;
+    min-height: clamp(25rem, 54svh, 34rem);
+    --seam: 54%;
+  }
+  .intro { width: calc(var(--seam) - var(--gap)); }
+  .intro h1 { font-size: clamp(2rem, 4.6vw, 3.4rem); }
+  .flowers { inset: 0 0 0 var(--seam); }
+  .message { inset: var(--safe) 0 calc(var(--room) * .6) calc(46% + var(--gap)); }
+  .track[data-scene="0"] .message { transform: translateX(calc(100% + var(--gap))); }
+  .cake { inset: calc(40% + var(--gap)) -27% 0 calc(100% + var(--gap)); }
+  .bear { inset: calc(40% + var(--gap)) -54% 0 calc(127% + var(--gap)); }
+  .track:not([data-scene="0"]) .intro { transform: translateX(-110%); }
+  .track[data-scene="1"] .flowers { inset: var(--safe) 54% 0 0; }
+  .track[data-scene="1"] .cake { inset: calc(var(--safe) + var(--room) * .4 + var(--gap)) 27% 0 calc(46% + var(--gap)); }
+  .track[data-scene="1"] .bear { inset: calc(var(--safe) + var(--room) * .4 + var(--gap)) 0 0 calc(73% + var(--gap)); }
+  .track[data-scene="2"] .message { transform: translateY(calc(-100% - var(--safe))); }
+  .track[data-scene="2"] .flowers { inset: var(--safe) 73% 74px 0; }
+  .track[data-scene="2"] .cake { inset: var(--safe) 27% 74px calc(27% + var(--gap)); }
+  .track[data-scene="2"] .bear { inset: var(--safe) 0 74px calc(73% + var(--gap)); }
+}
+@media (max-width: 47.999rem) {
+  .window { --picture: clamp(235px, 68vw, 335px); padding-bottom: calc(var(--picture) + 18px); }
+  .flowers { inset: calc(100% - var(--picture)) 0 0; }
+  /* Keep the panel full-size while it folds so its border never fills the gap. */
+  .message { inset: calc(100% - var(--room) * .58) 0 calc(var(--room) * .41); }
+  .track[data-scene="0"] .message { transform: translateY(calc(100% * 58 / 17)); }
+  .cake { inset: 115% calc(50% + var(--gap) / 2) -55% 0; }
+  .bear { inset: 115% 0 -55% calc(50% + var(--gap) / 2); }
+  .track:not([data-scene="0"]) .intro { transform: translateY(-110%); }
+  .track[data-scene="1"] .flowers { inset: var(--safe) 0 calc(var(--room) * .58 + var(--gap)); }
+  .track[data-scene="1"] .cake { inset: calc(100% - var(--room) * .41 + var(--gap)) calc(50% + var(--gap) / 2) 0 0; }
+  .track[data-scene="1"] .bear { inset: calc(100% - var(--room) * .41 + var(--gap)) 0 0 calc(50% + var(--gap) / 2); }
+  .track[data-scene="2"] .flowers { inset: var(--safe) 0 calc(var(--room) * .63); }
+  .track[data-scene="2"] .message { transform: translateY(calc(-100% * 5 / 17)) scaleY(0); opacity: 0; }
+  .track[data-scene="2"] .cake { inset: calc(100% - var(--room) * .63 + var(--gap)) 39% 74px 0; }
+  .track[data-scene="2"] .bear { inset: calc(100% - var(--room) * .63 + var(--gap)) 0 74px calc(61% + var(--gap)); }
+}
+@media (max-width: 26rem) {
+  .intro a { padding-inline: .75rem; font-size: 1rem; }
+  .intro h1 { font-size: clamp(1.625rem, 8.6vw, 2.2rem); }
+  .tile { --edge: 10px; font-size: .89rem; }
+  .tile svg { width: 14px; }
+}
+@media (max-width: 22rem) {
+  .bear svg { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track::after { content: ""; display: block; height: clamp(220px, 32svh, 340px); }
+  .stage { position: sticky; }
+  .intro, .tile, .message, .all {
+    transition: transform var(--move), opacity var(--move), visibility 720ms;
+  }
+  .steps { display: flex; justify-content: center; padding-top: 4px; }
+  .steps button { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+  .steps button::before {
+    content: "";
+    background: var(--ink);
+    width: 30px;
+    transform: scaleX(.267);
+    height: 8px;
+    opacity: .25;
+    border-radius: 99px;
+    transition: transform .45s, opacity .45s;
+  }
+  .steps button[aria-pressed="true"]::before {
+    opacity: 1;
+    transform: scaleX(1);
+    background: var(--pink-deep);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tile img { transition: transform .4s cubic-bezier(.22,1,.36,1), opacity 850ms cubic-bezier(.4,0,.2,1); }
+  .tile:hover img { transform: translateY(-4px) scale(1.025); }
+}

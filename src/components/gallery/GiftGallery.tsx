@@ -5,6 +5,7 @@ import Thai from "@/components/Thai";
 import { GIFTS } from "./gifts";
 import PlayGifts from "./PlayGifts";
 import Trail from "./Trail";
+import { CoverPlayback } from "./Covers";
 import { Bow } from "./scenes/pictures";
 import m from "./motion.module.css";
 import s from "./gallery.module.css";
@@ -25,7 +26,7 @@ export default function GiftGallery() {
     <section id="products" className={`scroll-mt-20 py-6 ${s.section}`}>
       <div className={s.heading}>
         <h2 className="font-display text-[1.65rem] font-bold leading-snug sm:text-4xl">เลือกของขวัญที่อยากทำ</h2>
-        <Bow />
+        <div className={s.coverBar}><Bow /><CoverPlayback /></div>
       </div>
       <Trail>
         <DropGrid className={`grid ${s.wall}`}>

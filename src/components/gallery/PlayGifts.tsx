@@ -9,7 +9,7 @@ function play(tile: Element) {
   if (calm() || tile.hasAttribute("data-live")) return;
   tile.setAttribute("data-live", "");
   void Promise.allSettled(tile.getAnimations({ subtree: true }).map((a) => a.finished))
-    .then(() => tile.removeAttribute("data-live"));
+    .then(() => { if (!tile.hasAttribute("data-scrub")) tile.removeAttribute("data-live"); });
 }
 
 /**
@@ -21,14 +21,21 @@ export default function PlayGifts({ within }: { within: string }) {
     const root = document.getElementById(within);
     if (!root) return;
     const tiles = Array.from(root.querySelectorAll("[data-gift]"));
+    let hovered: Element | null = null;
+    const leave = () => { hovered = null; };
     const enter = (e: Event) => {
-      if (e.type === "pointerenter" && (e as PointerEvent).pointerType !== "mouse") return;
       const tile = e.currentTarget as Element;
+      // A scroll can move several cards under a stationary pointer.
+      if (e.type === "pointermove") {
+        if (hovered === tile || (e as PointerEvent).pointerType !== "mouse") return;
+        hovered = tile;
+      }
       if (e.type === "focus" && !tile.matches(":focus-visible")) return;
       play(tile);
     };
     for (const tile of tiles) {
-      tile.addEventListener("pointerenter", enter);
+      tile.addEventListener("pointermove", enter);
+      tile.addEventListener("pointerleave", leave);
       tile.addEventListener("focus", enter);
     }
     let observer: IntersectionObserver | undefined;
@@ -45,7 +52,8 @@ export default function PlayGifts({ within }: { within: string }) {
     return () => {
       observer?.disconnect();
       for (const tile of tiles) {
-        tile.removeEventListener("pointerenter", enter);
+        tile.removeEventListener("pointermove", enter);
+        tile.removeEventListener("pointerleave", leave);
         tile.removeEventListener("focus", enter);
       }
     };

@@ -1,25 +1,9 @@
-import Image from "next/image";
-import type { ReactNode } from "react";
+"use client";
+
+import { Render, source, useVariant } from "../Covers";
 import { Heart, INK, Spark, line } from "./parts";
 import m from "../motion.module.css";
 import s from "../gallery.module.css";
-
-/**
- * A picture with moving parts drawn over it. Both fill the same box with the same fit, so the parts stay
- * where they belong at any size. The gallery hides its pictures from screen readers (the title says the same);
- * `alt` is there for image search. `align` is where the picture sits when the box is wider or taller than it is.
- */
-function Picture({ file, alt, w, h, align = "xMidYMax", motion = "", children }: {
-  file: string; alt: string; w: number; h: number; align?: "xMidYMax" | "xMidYMid" | "xMaxYMid"; motion?: string; children?: ReactNode;
-}) {
-  const position = { xMidYMax: "50% 100%", xMidYMid: "50% 50%", xMaxYMid: "100% 50%" }[align];
-  return (
-    <span className={`${s.picture} ${motion}`}>
-      <Image src={`/gallery/${file}.webp`} alt={alt} width={w} height={h} unoptimized draggable={false} style={{ objectPosition: position }} />
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio={`${align} meet`} fill="none">{children}</svg>
-    </span>
-  );
-}
 
 function Petal({ x, y, turn, fill, delay }: { x: number; y: number; turn: number; fill: string; delay: number }) {
   return (
@@ -32,7 +16,9 @@ function Petal({ x, y, turn, fill, delay }: { x: number; y: number; turn: number
 export function FlowerPot() {
   return (
     <>
-      <Picture file="pot" alt="ช่อดอกไม้ 3D" w={466} h={622} motion={m.hop} />
+      <svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" className={m.hop}>
+        <Render part="bouquet" width="400" height="420" preserveAspectRatio="xMidYMax meet" />
+      </svg>
       <svg className={s.scatter} viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" fill="none">
         <Petal x={42} y={398} turn={62} fill="#f9b4ca" delay={0} />
         <Petal x={352} y={404} turn={-70} fill="#ffdc7d" delay={260} />
@@ -45,7 +31,7 @@ export function FlowerPot() {
 
 function Flame({ x, y, k, delay }: { x: number; y: number; k: number; delay: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${k})`}>
+    <g visibility={x < 0 ? "hidden" : "visible"} transform={`translate(${x} ${y}) scale(${k})`}>
       <g className={m.flame} style={{ animationDelay: `${delay}ms` }}>
         <path d="M0 2C-31-3-25-30 0-60 25-30 31-3 0 2Z" fill="#ffb02e" {...line} strokeWidth={6 / k} />
         <path d="M0-3C-17-6-14-20 0-38 14-20 17-6 0-3Z" fill="#fff0a3" />
@@ -54,45 +40,67 @@ function Flame({ x, y, k, delay }: { x: number; y: number; k: number; delay: num
   );
 }
 
+// Candle positions in each render's native coordinates. The printed cake and
+// its animated flames share one viewBox, including in the narrow phone tile.
+const cakes = [
+  { w: 1246, h: 849, k: .97, tips: [[493, 94], [623, 80], [751, 94]] },
+  { w: 816, h: 847, k: .73, tips: [[318, 70], [408, 62], [498, 70]] },
+  { w: 814, h: 562, k: .73, tips: [[-100, 0], [407, 64], [-100, 0]] },
+  { w: 760, h: 520, k: .6, tips: [[302, 55], [380, 47], [456, 55]] },
+  { w: 652, h: 820, k: .44, tips: [[287, 37], [326, 32], [364, 37]] },
+  { w: 760, h: 529, k: .6, tips: [[302, 55], [380, 46], [457, 55]] },
+];
 export function Cake() {
-  return (
-    <Picture file="cake" alt="เค้กวันเกิด" w={439} h={565}>
-      <Flame x={156} y={93} k={0.86} delay={0} />
-      <Flame x={227} y={62} k={0.98} delay={110} />
-      <Flame x={296} y={93} k={0.86} delay={220} />
-    </Picture>
-  );
+  const { images, active } = useVariant("cake");
+  return images.map((index, layer) => {
+    const { w, h, k, tips } = cakes[index];
+    return (
+      <svg key={layer} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMax meet" fill="none"
+        className={s.variant} opacity={Number(active === layer)}>
+        <image href={source("cake", index)} width={w} height={h} />
+        {tips.map(([x, y], i) => <Flame key={i} x={x} y={y} k={k} delay={110 * i} />)}
+      </svg>
+    );
+  });
 }
 
 export function Bear() {
   return (
-    <Picture file="bear" alt="ตุ๊กตาถัก" w={430} h={446} motion={m.hug}>
-      <Heart x={76} y={-6} s={1.05} turn={-16} w={5.5} className={m.loveA} />
-      <Heart x={368} y={-26} s={0.8} turn={14} w={5.5} fill="#ffb3c8" className={m.loveB} />
-    </Picture>
+    <svg viewBox="0 0 430 510" preserveAspectRatio="xMidYMax meet" fill="none">
+      <g className={m.hug}>
+        <Render part="doll" x="0" y="22" width="430" height="488" preserveAspectRatio="xMidYMax meet" />
+        <Heart x={54} y={52} s={1.05} turn={-16} w={5.5} className={m.loveA} />
+        <Heart x={375} y={35} s={.8} turn={18} w={5.5} fill="#ffb3c8" className={m.loveB} />
+      </g>
+    </svg>
   );
 }
 
 export function PhotoStrip() {
   return (
-    <Picture file="strip" alt="โฟโต้บูธ" w={467} h={513} align="xMidYMid" motion={m.lift}>
-      <g fill="#fff">
-        <path className={m.flash} d="M132 58Q132 48 142 46L304 34Q316 34 318 44L328 142Q328 154 318 156L152 172Q142 172 140 162Z" />
-        <path className={m.flash} style={{ animationDelay: ".25s" }} d="M146 196Q146 186 156 184L322 172Q330 172 332 182L336 284 326 296 168 314Q156 314 154 302Z" />
-        <path className={m.flash} style={{ animationDelay: ".5s" }} d="M160 340Q160 330 170 328L334 316Q344 316 346 326L356 438 344 452 188 468Q176 468 174 458Z" />
+    <svg viewBox="0 0 467 513" fill="none">
+      <g className={m.lift}>
+        <Render part="booth" width="467" height="513" />
+        <g className={m.flash}>
+          <Spark x={135} y={116} s={2.6} fill="white" />
+          <Spark x={350} y={82} s={1.4} fill="white" />
+        </g>
       </g>
-    </Picture>
+    </svg>
   );
 }
 
 export function LoveLetter() {
   return (
-    <Picture file="letter" alt="บอกรัก" w={389} h={404} motion={m.rise}>
-      <Heart x={4} y={96} s={1.5} turn={-20} w={5} className={m.loveA} />
-      <Heart x={392} y={62} s={1.15} turn={18} w={5} className={m.loveB} />
-      <Spark x={70} y={22} s={1.3} className={m.twinkleBox} />
-      <Spark x={418} y={176} s={1.2} className={m.twinkleBox} />
-    </Picture>
+    <svg viewBox="0 0 389 404" preserveAspectRatio="xMidYMax meet" fill="none">
+      <g className={m.rise}>
+        <Render part="ask" width="389" height="404" />
+        <Heart x={36} y={96} s={1.2} turn={-20} w={5} className={m.loveA} />
+        <Heart x={346} y={62} s={1.15} turn={18} w={5} className={m.loveB} />
+        <Spark x={70} y={22} s={1.3} className={m.twinkleBox} />
+        <Spark x={355} y={176} s={1.2} className={m.twinkleBox} />
+      </g>
+    </svg>
   );
 }
 

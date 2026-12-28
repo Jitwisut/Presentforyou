@@ -12,7 +12,9 @@ const CALM = "(prefers-reduced-motion: reduce)";
 const RIBBON = [[INK, 21], ["#f9a9bf", 16], ["#ffd9e3", 11], ["#f9a9bf", 8.5]] as const;
 
 type Piece = { d: string; x: number; y: number; w: number; h: number; from: number; to: number };
-type Spot = { top: number; middle: number; animations: Animation[]; end: number; at: number };
+type Scrub = { animation: Animation; start: number; end: number };
+type Spot = { art: HTMLElement; top: number; middle: number; animations: Scrub[]; end: number; at: number };
+type Segment = { node: SVGSVGElement; start: number; end: number; at: number };
 
 const between = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -72,38 +74,54 @@ export default function Trail({ children }: { children: React.ReactNode }) {
     if (!el) return;
     const phone = window.matchMedia(PHONE), calm = window.matchMedia(CALM);
     const tiles = Array.from(el.querySelectorAll<HTMLElement>("[data-gift]"));
-    let spots: Spot[] = [], screen = 0, width = 0, frame = 0;
+    let spots: Spot[] = [], segments: Segment[] = [];
+    let screen = 0, width = 0, frame = 0, origin = 0;
 
     const draw = () => {
       frame = 0;
-      const top = el.getBoundingClientRect().top;
+      const top = origin - window.scrollY;
       for (const spot of spots) {
         // 0 as the drawing comes in at the bottom of the screen, 1 a little above the middle
         const at = between((screen - top - spot.top) / (screen * 0.56 + spot.middle - spot.top));
         if (at === spot.at) continue;
+        // Isolate only the illustrations passing through the reveal zone.
+        const moving = at > 0 && at < 1;
+        if (spot.at < 0 || moving !== (spot.at > 0 && spot.at < 1)) {
+          spot.art.style.willChange = moving ? "transform" : "";
+        }
+        const time = at * spot.end, previous = spot.at * spot.end;
+        for (const { animation, start, end } of spot.animations) {
+          if (spot.at >= 0 && ((time < start && previous < start) || (time >= end && previous >= end))) continue;
+          animation.currentTime = time;
+        }
         spot.at = at;
-        for (const a of spot.animations) a.currentTime = at * spot.end;
       }
-      let ready = -Infinity;
-      for (const piece of Array.from(layer.current?.children ?? []) as HTMLElement[]) {
-        const from = Number(piece.dataset.from), to = Number(piece.dataset.to);
-        const start = Math.max(ready, from - screen * 0.94), end = Math.max(start + 90, to - screen * 0.68);
-        ready = end;
-        const at = calm.matches ? 1 : between((-top - start) / (end - start));
-        if (piece.dataset.at === String(at)) continue;
-        piece.dataset.at = String(at);
-        piece.style.setProperty("--left", String(1 - at));
+      for (const piece of segments) {
+        const at = calm.matches ? 1 : between((-top - piece.start) / (piece.end - piece.start));
+        if (piece.at === at) continue;
+        piece.at = at;
+        piece.node.style.setProperty("--left", String(1 - at));
       }
     };
     const ask = () => { frame ||= requestAnimationFrame(draw); };
-    redraw.current = draw;
+    redraw.current = () => {
+      let ready = -Infinity;
+      segments = Array.from(layer.current?.querySelectorAll("svg") ?? [], node => {
+        const start = Math.max(ready, Number(node.dataset.from) - screen * .94);
+        const end = Math.max(start + 90, Number(node.dataset.to) - screen * .68);
+        ready = end;
+        return { node, start, end, at: -1 };
+      });
+      ask();
+    };
 
     const layout = () => {
       if (!phone.matches) return;
       // the address bar of a phone changes the height while scrolling; only a new width is a new screen
       if (width !== window.innerWidth) { width = window.innerWidth; screen = window.innerHeight; }
+      origin = el.getBoundingClientRect().top + window.scrollY;
       spots.forEach((spot, i) => {
-        const art = tiles[i].children[1] as HTMLElement; // offsets, because the drawing may be mid-slide
+        const art = spot.art; // offsets, because the drawing may be mid-slide
         spot.top = tiles[i].offsetTop + art.offsetTop;
         spot.middle = spot.top + art.offsetHeight / 2;
         spot.at = -1;
@@ -115,21 +133,28 @@ export default function Trail({ children }: { children: React.ReactNode }) {
       stop();
       if (!phone.matches) return;
       if (!calm.matches) {
-        spots = tiles.map((tile) => {
+        for (const tile of tiles) {
           tile.setAttribute("data-live", "");
           tile.setAttribute("data-scrub", "");
-          const animations = tile.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation);
-          animations.forEach((a) => a.pause());
-          return { animations, end: Math.max(0, ...animations.map((a) => Number(a.effect?.getComputedTiming().endTime ?? 0))), top: 0, middle: 0, at: -1 };
+        }
+        spots = tiles.map((tile) => {
+          const animations = tile.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation).map(animation => {
+            const timing = animation.effect!.getComputedTiming();
+            animation.pause();
+            return { animation, start: timing.delay ?? 0, end: Number(timing.endTime) };
+          });
+          return { art: tile.children[1] as HTMLElement, animations, end: Math.max(0, ...animations.map(a => a.end)), top: 0, middle: 0, at: -1 };
         });
+        window.addEventListener("scroll", ask, { passive: true });
       }
-      window.addEventListener("scroll", ask, { passive: true });
       layout();
     };
     const stop = () => {
       window.removeEventListener("scroll", ask);
+      for (const spot of spots) spot.art.style.willChange = "";
       if (spots.length) for (const tile of tiles) { tile.removeAttribute("data-live"); tile.removeAttribute("data-scrub"); }
       spots = [];
+      segments = [];
       width = 0;
       setRibbon(undefined);
     };
@@ -137,6 +162,8 @@ export default function Trail({ children }: { children: React.ReactNode }) {
     start();
     const sizes = new ResizeObserver(layout);
     sizes.observe(el);
+    const hero = document.querySelector("[data-scene]");
+    if (hero) sizes.observe(hero);
     phone.addEventListener("change", start);
     calm.addEventListener("change", start);
     return () => {
