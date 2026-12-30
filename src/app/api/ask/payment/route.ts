@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     const plan: unknown = body?.plan;
     if (!validNewPlan(plan) || typeof body.giftId !== "string" || !uuid.test(body.giftId)) return fail("ข้อมูลรายการไม่ถูกต้อง");
     const amount = products[plan].price;
-    const { data: gift, error: readError } = await db.from("gifts").select("tier,package,free_unlocked_at,ask_plan,doll_plan")
+    const { data: gift, error: readError } = await db.from("gifts").select("type,tier,package,free_unlocked_at,ask_plan,doll_plan")
       .eq("owner_id", user.id).eq("id", body.giftId).maybeSingle();
     if (readError || !gift || !movesUp(gift).some((p) => orderPlan(p, gift) === plan))
       return fail("โปรดตรวจสถานะในของขวัญของฉันก่อนชำระเงิน", 409);

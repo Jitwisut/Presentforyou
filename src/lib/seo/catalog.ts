@@ -1,4 +1,4 @@
-import { minimumPackage, PACKAGE_IDS } from "@/lib/packages";
+import { minimumPackage, packagesOf } from "@/lib/packages";
 
 // Edit the date only when the content changes, not on every build.
 export const updated = "2026-12-28";
@@ -20,7 +20,7 @@ export const tools = [
 export type Tool = typeof tools[number];
 
 export function plansFor(tool: Tool) {
-  return PACKAGE_IDS.filter(id => minimumPackage(tool) === "starter" || id !== "starter");
+  return packagesOf(tool).filter(id => minimumPackage(tool) === "starter" || id !== "starter");
 }
 
 export const occasions = [

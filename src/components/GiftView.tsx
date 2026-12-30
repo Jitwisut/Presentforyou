@@ -72,7 +72,7 @@ export interface Opened<P = unknown> {
   /** bouquet: {kind,color} flowers · photobooth: {slot, photo} shots */
   contributions: { name: string; message?: string; flower: Record<string, unknown> }[];
   locked?: boolean;
-  /** Forever extras, null for every other package */
+  /** Forever extras (Darling: the second gift only), null for every other package */
   extras?: unknown;
   /** grow: watering state from the server */
   grow?: GrowState | null;

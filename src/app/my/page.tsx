@@ -14,7 +14,7 @@ import { colors as fireworkColors } from "@/lib/countdown";
 import { choice } from "@/lib/ornaments";
 import InstallCard, { InstalledNote } from "@/components/InstallCard";
 import PushSettings from "@/components/PushSettings";
-import { giftStatus, giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
+import { copyGift, giftStatus, giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
@@ -88,6 +88,8 @@ export default function MyGifts() {
   const [checking, setChecking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
+  const [copying, setCopying] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState<string | null>(null);
   const account = useAccount();
 
   const load = useCallback(async () => {
@@ -129,6 +131,19 @@ export default function MyGifts() {
       }) ?? null);
       window.dispatchEvent(new Event("gift-seen"));
     } catch { setSeenError(gift.id); }
+  };
+
+  const copy = async (g: Row) => {
+    if (!await confirmAction("ทำสำเนาเป็นร่างใหม่เพื่อส่งให้อีกคน? แก้ชื่อกับข้อความได้ก่อนส่ง ชิ้นใหม่ต้องเลือกแพ็กใหม่ เพราะแพ็กใช้ได้ชิ้นเดียว")) return;
+    setCopying(g.id);
+    setCopyFailed(null);
+    try {
+      const id = await copyGift(g);
+      window.location.assign(`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${id}`);
+    } catch {
+      setCopyFailed(g.id);
+      setCopying(null);
+    }
   };
 
   const remove = async (g: Row) => {
@@ -280,9 +295,13 @@ export default function MyGifts() {
                   {g.status === "sent" && <div className="w-full">{g.type === "countdown" ? <GiftLinkField label="ลิงก์ชวนเพื่อน" link={joinUrl(g.group_token)} /> : <GiftLinkField label="ลิงก์สำหรับผู้รับ" link={giftUrl(g.slug)} />}</div>}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>{g.type === "countdown" ? "เข้าห้อง" : "ดูแบบผู้รับ"}</Link>}
                   {!g.opened_at && <Link className={g.status === "draft" ? "btn btn-primary px-4 py-2 text-sm" : "chip text-sm"} href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
-                  <button className="chip btn-danger text-sm" disabled={!!removing || !!checking} aria-busy={removing === g.id || checking === g.id} onClick={() => void remove(g)}>
+                  <button className="chip text-sm" disabled={!!copying || !!removing || !!checking} aria-busy={copying === g.id} onClick={() => void copy(g)}>
+                    {copying === g.id ? "กำลังทำสำเนา…" : "ทำสำเนา"}
+                  </button>
+                  <button className="chip btn-danger text-sm" disabled={!!copying || !!removing || !!checking} aria-busy={removing === g.id || checking === g.id} onClick={() => void remove(g)}>
                     {removing === g.id ? "กำลังลบ…" : checking === g.id ? "กำลังตรวจ…" : "ลบของขวัญ"}
                   </button>
+                  {copyFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ทำสำเนาไม่สำเร็จ ลองอีกครั้ง</p>}
                   {removeFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>
                 {g.status === "draft" && <div className="mt-3"><FreeDraftNote gift={g} /></div>}

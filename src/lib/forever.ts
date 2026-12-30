@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { GiftType } from "./gifts";
+import { normalizeSecond, type Second } from "./second";
 
 /** What a Forever gift can carry on top of the gift itself. The database only shows it to the recipient of a Forever gift. */
 export const BOXES = [
@@ -34,9 +35,10 @@ export const ITEMS: Record<GiftType, { name: string; note: string }> = {
 
 export type BoxId = (typeof BOXES)[number]["id"];
 export type EffectId = (typeof EFFECTS)[number]["id"];
-export interface Extras { box: BoxId | null; seal: string; effect: EffectId | null; item: boolean }
+export interface Extras { box: BoxId | null; seal: string; effect: EffectId | null; item: boolean;
+  /** the gift found after the first one: Darling and Forever */ second: Second | null }
 export const SEAL_MAX = 6;
-const NONE: Extras = { box: null, seal: "", effect: null, item: false };
+const NONE: Extras = { box: null, seal: "", effect: null, item: false, second: null };
 
 export function normalizeExtras(v: unknown): Extras {
   const x = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
@@ -46,12 +48,15 @@ export function normalizeExtras(v: unknown): Extras {
     seal: typeof x.seal === "string" ? Array.from(x.seal.trim()).slice(0, SEAL_MAX).join("") : "",
     effect: pick(EFFECTS, x.effect),
     item: x.item === true,
+    second: normalizeSecond(x.second),
   };
 }
+/** The box, effect or item: Forever only. The second gift is not one of these. */
 export const hasExtras = (e: Extras) => !!(e.box || e.effect || e.item);
 /** Only what was picked, so an ordinary gift keeps an empty object. */
 const compact = (e: Extras) => ({
   ...(e.box && { box: e.box }), ...(e.box && e.seal.trim() && { seal: e.seal.trim() }), ...(e.effect && { effect: e.effect }), ...(e.item && { item: true }),
+  ...(e.second && { second: { ...e.second, note: e.second.note.trim() } }),
 });
 
 /* One gift is on the screen at a time: the draft being made or the gift being opened. Scenes and savers read it from here. */
@@ -115,7 +120,7 @@ export function newExtras() {
   saved = "{}";
   set({ extras: NONE });
 }
-/** A recipient opened a gift. `extras` is null unless it was sent with Forever. */
+/** A recipient opened a gift. `extras` is null unless it was sent with Darling or Forever. */
 export function openForever(type: GiftType, extras: unknown) {
   storage = "";
   set({ type, extras: normalizeExtras(extras) });

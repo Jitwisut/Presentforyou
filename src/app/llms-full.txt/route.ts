@@ -29,7 +29,7 @@ export function GET() {
       return `- **${p.name}**: ${p.price === 0 ? "Free (0 THB)" : `${p.price} THB per gift`} — Link active for ${p.duration}. ${p.perks.join("; ")}.`;
     }),
     "",
-    "Note: During site-wide free promotions all packages are 0 THB. Normally 9 of 11 tools can be sent free with Starter; Snowglobe (/snowglobe) and Grow Plant (/grow) are free to design/preview and require Lover or Forever to send.",
+    "Note: During site-wide free promotions all packages are 0 THB. Normally 9 of 11 tools can be sent free with Starter; Snowglobe (/snowglobe) and Grow Plant (/grow) are free to design/preview and require Lover or higher to send.",
     "",
     `## Refund Policy (Thai: ${href("/terms")}#refund, English: ${enUrl("/about")}#refund)`,
     "",
@@ -48,7 +48,7 @@ export function GET() {
       `Headline: ${guide.h1}`,
       `Overview: ${guide.summary}`,
       `Best for: ${guide.bestFor}`,
-      `Minimum package to send: ${minPkg === "starter" ? "Starter (Free, 1 hour)" : "Lover (15 days) or Forever (1 year)"}`,
+      `Minimum package to send: ${minPkg === "starter" ? "Starter (Free, 1 hour)" : "Lover (15 days) or higher"}`,
       `Group collaboration: ${guide.groupSupport ? "Yes (invite friends via separate invite link)" : "1–2 people"}`,
       "Key features:",
       ...guide.features.map(f => `- ${f}`),

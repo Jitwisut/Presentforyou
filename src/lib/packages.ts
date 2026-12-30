@@ -1,11 +1,11 @@
 /**
- * The three packages every gift can be sent with. A package is bought once per gift:
- * Starter is free (the link lives 1 hour), Lover and Forever are paid through the same PromptPay checkout.
+ * The packages a gift can be sent with. A package is bought once per gift:
+ * Starter is free (the link lives 1 hour), Lover, Darling and Forever are paid through the same PromptPay checkout.
  * Legacy paid gifts (the old per-product plans) keep their own tier and are shown as "แพ็กเกจเดิม".
  */
 import type { GiftRow } from "./gifts";
 
-export type PackageId = "starter" | "lover" | "forever";
+export type PackageId = "starter" | "lover" | "darling" | "forever";
 export type PaidPackage = Exclude<PackageId, "starter">;
 
 export const minimumPackage = (type: string): PackageId =>
@@ -14,7 +14,7 @@ export const minimumPackage = (type: string): PackageId =>
 export const PACKAGES = {
   starter: {
     name: "Starter", price: 0, duration: "1 ชั่วโมง",
-    perks: ["ใช้ได้กับของขวัญพื้นฐาน 9 แบบ ลูกแก้วหิมะและต้นไม้ใช้ Lover หรือ Forever", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้", "ส่งแล้วค่อยอัปเกรดเพื่อเก็บลิงก์เดิมต่อได้"],
+    perks: ["ใช้ได้กับของขวัญพื้นฐาน 9 แบบ ลูกแก้วหิมะและต้นไม้ใช้ Lover ขึ้นไป", "ลิงก์เปิดได้ 1 ชั่วโมง", "ตั้งเวลาส่งได้", "ส่งแล้วค่อยอัปเกรดเพื่อเก็บลิงก์เดิมต่อได้"],
     bg: "bg-white",
   },
   lover: {
@@ -22,27 +22,41 @@ export const PACKAGES = {
     perks: ["ไม่มีโลโก้ presentmellow บนของขวัญ รูป และคลิป", "ลิงก์เปิดได้ 15 วัน", "ส่งลูกแก้วหิมะและต้นไม้ที่โตทุกวันได้"],
     bg: "bg-pink",
   },
+  darling: {
+    name: "Darling", price: 49, duration: "30 วัน",
+    perks: ["ซ่อนของขวัญอีกชิ้น ผู้รับเจอหลังดูชิ้นแรกจบ", "ลิงก์เปิดได้ 30 วัน", "ไม่มีโลโก้ และส่งได้ทุกแบบเหมือน Lover ยกเว้นห้องนับถอยหลัง"],
+    bg: "bg-lilac",
+  },
   forever: {
     name: "Forever", price: 59, duration: "1 ปี",
-    perks: ["ไม่มีโลโก้ presentmellow บนของขวัญ รูป และคลิป", "ลิงก์เปิดได้ 1 ปี", "กล่องของขวัญพิเศษให้ผู้รับแกะ ยกเว้นห้องนับถอยหลัง", "เอฟเฟกต์โปรยและของแต่งพิเศษทุกหมวด", "ตุ๊กตาถัก 30 แบบ + ตุ๊กตาคู่ และหนังสือบอกรักครบทุกของแถม"],
+    perks: ["ไม่มีโลโก้ presentmellow บนของขวัญ รูป และคลิป", "ลิงก์เปิดได้ 1 ปี", "กล่องของขวัญพิเศษให้ผู้รับแกะ และของขวัญซ่อนอีกชิ้น ยกเว้นห้องนับถอยหลัง", "เอฟเฟกต์โปรยและของแต่งพิเศษทุกหมวด", "ตุ๊กตาถัก 30 แบบ + ตุ๊กตาคู่ และหนังสือบอกรักครบทุกของแถม"],
     bg: "bg-butter",
   },
 } as const;
 
-export const PACKAGE_IDS = ["starter", "lover", "forever"] as const;
-export const isPaidPackage = (v: unknown): v is PaidPackage => v === "lover" || v === "forever";
+/** From the smallest to the biggest. */
+export const PACKAGE_IDS = ["starter", "lover", "darling", "forever"] as const;
+export const isPaidPackage = (v: unknown): v is PaidPackage => v === "lover" || v === "darling" || v === "forever";
+export const atLeast = (a: PackageId, b: PackageId) => PACKAGE_IDS.indexOf(a) >= PACKAGE_IDS.indexOf(b);
+
+/** A countdown is a room with no first gift to finish, so a second one has nowhere to hide: no Darling there. */
+export const hidesSecond = (type: string | null | undefined) => type !== "countdown";
+export const packagesOf = (type: string | null | undefined): readonly PackageId[] => PACKAGE_IDS.filter((id) => id !== "darling" || hidesSecond(type));
 
 /** DB order ids. 'forever' alone is already a legacy 79-baht book order, so packages use their own ids. */
 export const PACKAGE_ORDERS = {
-  pkg_lover: PACKAGES.lover, pkg_forever: PACKAGES.forever,
-  /** A Lover that was paid for moves to Forever for the difference. The amount is also fixed in the database (ask_price). */
+  pkg_lover: PACKAGES.lover, pkg_darling: PACKAGES.darling, pkg_forever: PACKAGES.forever,
+  /** A Lover or Darling that was paid for moves to Forever for the difference. The amounts are also fixed in the database (ask_price). */
   pkg_forever_up: { ...PACKAGES.forever, price: PACKAGES.forever.price - PACKAGES.lover.price },
+  pkg_forever_from_darling: { ...PACKAGES.forever, price: PACKAGES.forever.price - PACKAGES.darling.price },
 } as const;
 export type PackageOrder = keyof typeof PACKAGE_ORDERS;
 
-type Buyer = Pick<GiftRow<unknown>, "status" | "tier" | "package" | "free_unlocked_at" | "ask_plan" | "doll_plan" | "expires_at">;
+type Buyer = Pick<GiftRow<unknown>, "type" | "status" | "tier" | "package" | "free_unlocked_at" | "ask_plan" | "doll_plan" | "expires_at">;
 export const orderPlan = (p: PaidPackage, g?: Partial<Buyer> | null): PackageOrder =>
-  p === "lover" ? "pkg_lover" : g?.package === "lover" && !g.free_unlocked_at ? "pkg_forever_up" : "pkg_forever";
+  p !== "forever" ? `pkg_${p}` as const
+    : g?.free_unlocked_at ? "pkg_forever"
+      : g?.package === "lover" ? "pkg_forever_up" : g?.package === "darling" ? "pkg_forever_from_darling" : "pkg_forever";
 
 /** A sent gift can still be upgraded for this long after its link ended (keep_until in the database). */
 export const KEEP_DAYS = 7;
@@ -54,8 +68,8 @@ export const FREE_DRAFT_DAYS = 7;
 /** The packages above the one this gift has. The database decides at checkout whether it is still in time. */
 export function movesUp(g: Omit<Buyer, "status" | "expires_at">): PaidPackage[] {
   if ((g.ask_plan ?? "free") !== "free" || (g.doll_plan ?? "free") !== "free") return [];
-  if (g.package === "lover") return ["forever"];
-  return (g.package ?? "starter") === "starter" && g.tier === "free" ? ["lover", "forever"] : [];
+  if (g.package === "lover" || g.package === "darling") return ["forever"];
+  return (g.package ?? "starter") === "starter" && g.tier === "free" ? packagesOf(g.type).filter(isPaidPackage) : [];
 }
 
 /** What can be offered now, as a draft or after sending. */

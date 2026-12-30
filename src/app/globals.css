@@ -311,6 +311,12 @@ input[type="range"] { min-height: 44px; }
 
 body:has(.consent-bar) > p.fixed[role="status"] { bottom: calc(11.5rem + env(safe-area-inset-bottom)); }
 body:has(.consent-bar) { padding-bottom: calc(11.5rem + env(safe-area-inset-bottom)); }
+/* the installed app's own row of buttons, 3.5rem and its line (components/AppShell) */
+body:has(.app-bar) { padding-bottom: calc(3.75rem + env(safe-area-inset-bottom)); }
+body:has(.app-bar) .consent-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+body:has(.app-bar):has(.consent-bar) { padding-bottom: calc(15.25rem + env(safe-area-inset-bottom)); }
+.app-welcome { animation: app-welcome 7s ease-in forwards; }
+@keyframes app-welcome { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 body:has(audio.fixed) { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 
 nav a, a.underline:not(:is(p, li) *), a[href="/"].flex, a[href^="mailto:"]:not(:is(p, li) *) {

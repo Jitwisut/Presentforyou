@@ -10,7 +10,7 @@ import { toolGuides } from "@/lib/seo/tools";
 
 export type Pairs = readonly (readonly [string, string])[];
 export const H2 = "font-display text-2xl font-bold";
-export const DURATION = { starter: "1 hour", lover: "15 days", forever: "1 year" } as const;
+export const DURATION = { starter: "1 hour", lover: "15 days", darling: "30 days", forever: "1 year" } as const;
 
 export function Trail({ path }: { path: Path }) {
   const parents: Path[] = path.startsWith("/gifts/") ? ["/", "/gifts"] : ["/"];
@@ -66,7 +66,7 @@ export function Glance({ rows }: { rows: Pairs }) {
           <div key={term} className="sm:contents"><dt className="font-bold">{term}</dt><dd>{text}.</dd></div>
         ))}
       </dl>
-      <div className="text-sm text-ink-soft">The free link stays open for one hour, Lover for 15 days and Forever for one year. The time starts at the opening hour, so a surprise that is scheduled for tomorrow loses nothing today.</div>
+      <div className="text-sm text-ink-soft">The free link stays open for one hour, Lover for 15 days, Darling for 30 days and Forever for one year. The time starts at the opening hour, so a surprise that is scheduled for tomorrow loses nothing today.</div>
     </section>
   );
 }
@@ -94,7 +94,7 @@ export function Example({ path, caption }: { path: Path; caption: string }) {
   );
 }
 
-const sendWith = (tool: Tool) => (minimumPackage(tool) === "starter" ? "Starter (free)" : "Lover or Forever");
+const sendWith = (tool: Tool) => (minimumPackage(tool) === "starter" ? "Starter (free)" : "Lover or higher");
 
 export function Compare({ tools: list = tools, caption }: { tools?: readonly Tool[]; caption: string }) {
   return (
@@ -137,7 +137,7 @@ export function Pricing() {
               PACKAGES[id].name,
               <PackagePrice key="price" en price={PACKAGES[id].price} />,
               DURATION[id],
-              id === "starter" ? "9 of 11, without the snow globe and the plant" : "All 11",
+              id === "starter" ? "9 of 11, without the snow globe and the plant" : id === "darling" ? "10 of 11, without the countdown room" : "All 11",
             ],
           }))}
         />
