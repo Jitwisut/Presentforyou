@@ -36,4 +36,7 @@ assert.equal(mayAsk(saved({ at: now - 29 * day, times: 1 }), now), false, "quiet
 assert.equal(mayAsk(saved({ at: now - 31 * day, times: 1 }), now), true, "one more time");
 assert.equal(mayAsk(saved({ at: now - 400 * day, times: 2 }), now), false, "closed twice");
 assert.equal(mayAsk(saved({ at: now - 400 * day, times: 1, done: true }), now), false, "installed");
+const { seasonOf } = await import("../src/lib/season.ts");
+// late evening in London is already the next day in Bangkok
+for (const [when, what] of [["2026-12-24T03:00:00Z", "snow"], ["2026-12-26T18:00:00Z", "stars"], ["2027-01-03T03:00:00Z", "stars"], ["2027-01-04T03:00:00Z", "petals"], ["2027-02-14T03:00:00Z", "hearts"], ["2027-02-15T18:00:00Z", "petals"], ["2027-12-01T03:00:00Z", "snow"]]) assert.equal(seasonOf(new Date(when)), what, when);
 console.log("PASS install steps per browser, and when the card stays away");
