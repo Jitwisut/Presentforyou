@@ -27,7 +27,7 @@ assert.ok(llmsFull.includes("/grow") && llmsFull.includes("/countdown") && llmsF
 
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 59); // 35 Thai + 24 English
+assert.equal(routes.length, 60); // 36 Thai + 24 English
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Allow: /api/site"), "Google needs the price switch to render the packages");
@@ -69,7 +69,7 @@ for (const url of routes) {
   assert.ok(html.split("</head>")[0].includes('name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U"'), path);
   // crawlers that do not run scripts must read a real price, not a loading message
   assert.doesNotMatch(html, /ตรวจราคา/, path);
-  if (["/", "/about", "/gifts", "/terms"].includes(path) || (!english && body.includes('"WebApplication"'))) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
+  if (["/", "/about", "/gifts", "/gifts/no-address", "/terms"].includes(path) || (!english && body.includes('"WebApplication"'))) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
   if (english) assert.ok(/Regular price ฿(<!-- -->)?39/.test(html) && /Regular price ฿(<!-- -->)?59/.test(html), path + " prices");
   // a title that promises a number of messages must match what the page holds
   const promised = title.match(/(\d+) ข้อความ/)?.[1];

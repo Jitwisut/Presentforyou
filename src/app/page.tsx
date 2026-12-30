@@ -119,6 +119,7 @@ export default function Home() {
           </ul>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link prefetch={false} href="/gifts" className="btn btn-ghost text-sm">ดูไอเดียครบทั้ง 10 โอกาส</Link>
+            <Link prefetch={false} href="/gifts/no-address" className="btn btn-ghost text-sm">ส่งของขวัญไม่รู้ที่อยู่</Link>
             <Link prefetch={false} href="/wishes/teacher" className="btn btn-ghost text-sm">คำอวยพรวันครู</Link>
             <Link prefetch={false} href="/wishes/anniversary" className="btn btn-ghost text-sm">คำอวยพรวันครบรอบแฟน</Link>
             <Link prefetch={false} href="/wishes/valentine" className="btn btn-ghost text-sm">ข้อความวาเลนไทน์และบอกรัก</Link>

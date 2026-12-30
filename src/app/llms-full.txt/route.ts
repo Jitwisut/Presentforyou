@@ -75,6 +75,12 @@ export function GET() {
     );
   }
 
+  lines.push(
+    `### ${catalog["/gifts/no-address"].name} — ${href("/gifts/no-address")}`,
+    `Summary: ${catalog["/gifts/no-address"].description}`,
+    "",
+  );
+
   lines.push(`## Thai Wishes & Message Templates (${wishCategories.length} Categories)`, "");
   for (const slug of wishCategories) {
     const path = `/wishes/${slug}` as const;
