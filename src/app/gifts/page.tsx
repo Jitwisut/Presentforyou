@@ -75,6 +75,7 @@ export default function Gifts() {
           <h2 className="font-display text-2xl font-bold"><Thai>เปรียบเทียบของขวัญออนไลน์ทั้ง 11 แบบ</Thai></h2>
           <p className="leading-7 text-ink-soft">ตารางสรุปว่าของขวัญชิ้นไหนเหมาะกับโอกาสอะไร ชวนเพื่อนทำร่วมกันได้ไหม และเริ่มต้นส่งฟรีได้หรือเปล่า</p>
           <GiftComparisonTable />
+          <p className="leading-7">ยังไม่แน่ใจว่าจะส่งแบบดิจิทัล บัตรกำนัล หรือของจริง? ดู<Link href="/gifts/no-address" className="underline">วิธีส่งของขวัญเมื่อไม่รู้ที่อยู่ เทียบ 4 วิธี</Link></p>
         </section>
 
         <section id="price" className="scroll-mt-20 space-y-3">

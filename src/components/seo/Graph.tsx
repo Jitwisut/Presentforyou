@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { freeModeOn } from "@/lib/payments";
-import { alternateBrandNames, brand, catalog, contact, plansFor, type Path, type Tool } from "@/lib/seo/catalog";
+import { alternateBrandNames, brand, catalog, contact, developer, plansFor, type Path, type Tool } from "@/lib/seo/catalog";
 import { href } from "@/lib/seo/site";
 import { PACKAGES } from "@/lib/packages";
 
@@ -51,6 +51,7 @@ export async function Graph({
     "@type": "Organization",
     "@id": href("/about#team"),
     name: "ทีมงาน presentmellow",
+    alternateName: developer,
     url: href("/about"),
     description: "ทีมผู้พัฒนาและดูแลเครื่องมือทำของขวัญ 3D ทั้ง 11 แบบบน presentmellow",
     parentOrganization: org,

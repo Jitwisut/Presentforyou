@@ -16,6 +16,8 @@ export const sources = {
   tree: { name: "วิกิพีเดีย: ต้นคริสต์มาส", url: "https://th.wikipedia.org/wiki/ต้นคริสต์มาส", note: "ธรรมเนียมการแต่งต้นคริสต์มาส" },
   bonsai: { name: "วิกิพีเดีย: บอนไซ", url: "https://th.wikipedia.org/wiki/บอนไซ", note: "ศิลปะการปลูกไม้กระถางที่ใช้เวลาดูแล" },
   flower: { name: "วิกิพีเดีย: ดอกไม้", url: "https://th.wikipedia.org/wiki/ดอกไม้", note: "ความรู้เรื่องดอกไม้" },
+  lineGift: { name: "Marketing Oops!: LINE เปิดตัว LINE GIFT", url: "https://www.marketingoops.com/campaigns/local-campaigns/line-gift/", note: "LINE GIFT ส่งอะไรได้และผู้รับได้รับแบบไหน" },
+  lineGiftSteps: { name: "spin9: วิธีส่งของขวัญผ่าน LINE GIFT", url: "https://spin9.me/2025/07/18/how-to-use-line-gift/", note: "ขั้นตอนการส่งและการกรอกที่อยู่" },
   teacher: { name: "Thai PBS: วันครูแห่งชาติ", url: "https://www.thaipbs.or.th/news/content/335893", note: "ประวัติของวันครู 16 มกราคม" },
   degree: { name: "วิกิพีเดีย: ปริญญา", url: "https://th.wikipedia.org/wiki/ปริญญา", note: "ระดับของปริญญา" },
   anniversaryWord: { name: "Merriam-Webster: anniversary", url: "https://www.merriam-webster.com/dictionary/anniversary", note: "ความหมายของคำว่า anniversary ทั้งแบบรายปีและแบบนับเป็นเดือน" },

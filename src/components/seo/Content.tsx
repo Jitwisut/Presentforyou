@@ -3,7 +3,7 @@ import DataTable from "@/components/DataTable";
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import Image from "next/image";
-import { catalog, contact, plansFor, type Path, type Tool, tools } from "@/lib/seo/catalog";
+import { catalog, contact, developer, plansFor, type Path, type Tool, tools } from "@/lib/seo/catalog";
 import { sources, type SourceId } from "@/lib/seo/notes";
 import { enPath } from "@/lib/lang";
 import { toolGuides } from "@/lib/seo/tools";
@@ -236,6 +236,7 @@ function GuideLinks({ path }: { path?: Path }) {
         <Link href="/wishes">รวมคำอวยพร</Link>
         <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
         <Link href="/about">เกี่ยวกับ presentmellow</Link>
+        <Link href="/reviews">รีวิวจากผู้ใช้</Link>
         <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
         <Link href="/terms#refund">นโยบายการคืนเงิน</Link>
         <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
@@ -253,6 +254,7 @@ export function SiteFooter({ path }: { path?: Path }) {
       <GuideLinks path={path} />
       <LogoFull width={120} />
       presentmellow · ทำด้วยใจ ส่งด้วยลิงก์
+      <p>ผู้พัฒนา: <span lang="en">{developer}</span></p>
     </footer>
   );
 }

@@ -26,13 +26,15 @@ assert.ok(llmsFull.includes("https://www.instagram.com/presentmellow/"), "llms-f
 assert.ok(llmsFull.includes("/grow") && llmsFull.includes("/countdown") && llmsFull.includes("/wishes/new-year"), "llms-full.txt should cover grow and wishes");
 
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
-const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 59); // 35 Thai + 24 English
+const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+const reviews = origin + "/reviews"; // in the sitemap only while there are published reviews
+const urls = listed.filter(url => url !== reviews);
+assert.equal(routes.length, 60); // 36 Thai + 24 English
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Allow: /api/site"), "Google needs the price switch to render the packages");
 assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
-assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, routes.length);
+assert.equal((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) ?? []).length, listed.length);
 
 const titles = new Set(), descriptions = new Set();
 const links = new Map();
@@ -69,7 +71,7 @@ for (const url of routes) {
   assert.ok(html.split("</head>")[0].includes('name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U"'), path);
   // crawlers that do not run scripts must read a real price, not a loading message
   assert.doesNotMatch(html, /ตรวจราคา/, path);
-  if (["/", "/about", "/gifts", "/terms"].includes(path) || (!english && body.includes('"WebApplication"'))) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
+  if (["/", "/about", "/gifts", "/gifts/no-address", "/terms"].includes(path) || (!english && body.includes('"WebApplication"'))) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
   if (english) assert.ok(/Regular price ฿(<!-- -->)?39/.test(html) && /Regular price ฿(<!-- -->)?59/.test(html), path + " prices");
   // a title that promises a number of messages must match what the page holds
   const promised = title.match(/(\d+) ข้อความ/)?.[1];
@@ -156,7 +158,7 @@ assert.equal((await get("/wishes/", 308)).headers.get("location"), "/wishes");
 const reachable = new Set([origin + "/"]);
 for (const url of reachable) {
   for (const target of links.get(url) ?? []) {
-    if (target !== origin + "/my") {
+    if (target !== origin + "/my" && target !== reviews) {
       assert.ok(links.has(target), "Unknown internal link " + target + " on " + url);
       reachable.add(target);
     }
@@ -170,6 +172,10 @@ for (const image of shareImages) {
 }
 for (const path of ["/my", "/admin/login"]) assert.match((await get(path)).body, /name="robots" content="noindex/);
 assert.equal((await get("/bouquet/", 308)).headers.get("location"), "/bouquet");
+const reviewPage = (await get("/reviews")).body;
+assert.equal(/name="robots" content="noindex/.test(reviewPage), !listed.includes(reviews), "/reviews is indexed only with reviews");
+assert.ok(reviewPage.includes('rel="canonical" href="' + reviews + '"'));
+assert.doesNotMatch(reviewPage, /"(?:Review|AggregateRating)"/, "no review markup: Google does not accept it for a site's reviews of itself");
 await get("/gifts/not-a-guide", 404);
 await get("/wishes/not-a-wish", 404);
 

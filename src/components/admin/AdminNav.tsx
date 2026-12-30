@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin/orders", label: "ออเดอร์และการชำระเงิน", icon: "฿" },
   { href: "/admin/gifts", label: "ของขวัญทั้งหมด", icon: "✿" },
   { href: "/admin/reports", label: "รายงานเนื้อหา", icon: "⚑" },
+  { href: "/admin/reviews", label: "รีวิว", icon: "★" },
   { href: "/admin/plans", label: "แพ็กเกจและราคา", icon: "≡" },
   { href: "/admin/payments", label: "บัญชีรับเงิน", icon: "◎" },
   { href: "/admin/errors", label: "ข้อผิดพลาด", icon: "⚠" },

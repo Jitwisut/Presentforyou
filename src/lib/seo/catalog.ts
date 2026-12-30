@@ -3,6 +3,8 @@ import { minimumPackage, packagesOf } from "@/lib/packages";
 // Edit the date only when the content changes, not on every build.
 export const updated = "2026-12-28";
 export const brand = "presentmellow";
+/** The developer credit, in the wording the owner chose. */
+export const developer = "Presentmellow Team develop";
 export const alternateBrandNames = ["PresentMellow", "พรีเซนต์เมลโลว์"] as const;
 
 // Only verified public support addresses and profile URLs belong here.
@@ -185,6 +187,13 @@ export const catalog = {
     "เลือกของขวัญคริสต์มาสออนไลน์ระหว่างต้นคริสต์มาส 3D ซ่อนคำอวยพร 6 ชิ้น กับลูกแก้วหิมะใส่รูปเขย่าเปิดข้อความ เปรียบเทียบวิธีเล่น ราคา และตัวอย่างคำอวยพร",
     "/line/christmas.jpg",
   ),
+  "/gifts/no-address": page(
+    "ส่งของขวัญไม่รู้ที่อยู่",
+    "ส่งของขวัญไม่รู้ที่อยู่ ทำยังไง เทียบ 4 วิธี",
+    "ส่งของขวัญให้แฟนหรือเพื่อนโดยไม่รู้ที่อยู่ เทียบบัตรกำนัล LINE GIFT สินค้าส่งถึงบ้าน ดอกไม้จากร้าน และของขวัญ 3D แบบลิงก์ พร้อมวิธีเลือกและสิ่งที่ควรเช็กก่อนส่ง",
+    "/line/gift.jpg",
+    "2026-12-30",
+  ),
   "/wishes": page(
     "รวมคำอวยพร",
     "รวมคำอวยพรและข้อความ คัดลอกใส่การ์ด 3D ฟรี",
@@ -245,6 +254,14 @@ export const catalog = {
     "รู้จัก presentmellow เว็บทำของขวัญออนไลน์ 3D",
     "ทำความรู้จัก presentmellow เว็บทำของขวัญดิจิทัล ภาษาไทยทั้ง 11 แบบ ส่งลิงก์และ QR ผ่าน LINE ไม่ต้องโหลดแอป ดูวิธีทำ ราคา ช่องทางติดต่อ และ FAQ",
     "/line/gift.jpg",
+    "2026-12-30",
+  ),
+  "/reviews": page(
+    "รีวิวจากผู้ใช้",
+    "รีวิว presentmellow จากคนที่ส่งของขวัญจริง",
+    "อ่านรีวิว presentmellow จากคนที่ทำและส่งของขวัญออนไลน์ 3D ผ่านเว็บแล้ว ดูคะแนน ข้อความจริง ชนิดของขวัญที่ส่ง วิธีเขียนรีวิว และเงื่อนไขที่เราใช้ดูแลรีวิวทุกชิ้น",
+    "/line/gift.jpg",
+    "2026-12-30",
   ),
   "/terms": page(
     "ข้อกำหนดการใช้งาน",
@@ -258,12 +275,13 @@ export const catalog = {
     "นโยบายความเป็นส่วนตัวและข้อมูลของขวัญออนไลน์",
     "ดูข้อมูลที่ presentmellow ใช้ในการสร้างและส่งของขวัญออนไลน์ การตรวจสลิป ระยะเก็บข้อมูล วิธีดูแลลิงก์ส่วนตัว และช่องทางขอแก้ไขหรือลบข้อมูลส่วนบุคคล",
     "/line/gift.jpg",
-    "2026-12-22",
+    "2026-12-30",
   ),
 };
 
 export type Path = keyof typeof catalog;
-export const paths = Object.keys(catalog) as Path[];
+/** Every page that always belongs in the sitemap. /reviews joins it once there is a review to read (app/sitemap). */
+export const paths = (Object.keys(catalog) as Path[]).filter(path => path !== "/reviews");
 
 /** The title without the brand: the H1 of pages that say the same thing in both places. */
 export const heading = (path: Path) => catalog[path].title.replace(` | ${brand}`, "");

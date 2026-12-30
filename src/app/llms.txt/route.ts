@@ -9,7 +9,7 @@ const lineFor = (path: Path) => `- [${catalog[path].name}](${href(path)}) — ${
 
 export function GET() {
   const toolPaths = tools.map(t => `/${t}` as Path);
-  const giftPaths: Path[] = ["/gifts", ...occasions.map(o => `/gifts/${o}` as Path)];
+  const giftPaths: Path[] = ["/gifts", ...occasions.map(o => `/gifts/${o}` as Path), "/gifts/no-address"];
   const wishPaths: Path[] = ["/wishes", ...wishCategories.map(w => `/wishes/${w}` as Path)];
   const covered = new Set<Path>(["/", ...toolPaths, "/cake/showcase", ...giftPaths, ...wishPaths]);
   const infoPaths = paths.filter(p => !covered.has(p));

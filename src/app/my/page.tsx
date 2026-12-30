@@ -20,6 +20,7 @@ import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
 import KeepGift from "@/components/KeepGift";
 import FreeDraftNote from "@/components/FreeDraftNote";
+import ReviewBox, { loadOwnReviews, type OwnReview } from "@/components/reviews/ReviewBox";
 import OrderStatus from "@/components/OrderStatus";
 import AskResult, { oneAnswer, type AnswerRow } from "@/components/ask/AskResult";
 
@@ -78,6 +79,7 @@ export default function MyGifts() {
   const keep = useSyncExternalStore(noStore, askedToKeep, () => "");
   const line = useSyncExternalStore(noStore, inLine, () => false);
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [reviews, setReviews] = useState<OwnReview[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [seenError, setSeenError] = useState<string | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
@@ -96,6 +98,8 @@ export default function MyGifts() {
       .order("created_at", { ascending: false });
     if (error) return setLoadFailed(true);
     setRows((data as Row[]) ?? []);
+    // on its own, so the gifts still show when reviews cannot be read
+    setReviews(await loadOwnReviews().catch(() => null));
   }, []);
 
   useEffect(() => {
@@ -272,6 +276,11 @@ export default function MyGifts() {
                       ))}
                     </ul>
                   </details>
+                )}
+
+                {g.status === "sent" && reviews && (
+                  <ReviewBox giftId={g.id} review={reviews.find(r => r.gift_id === g.id)}
+                    onChange={next => setReviews(all => [...(all ?? []).filter(r => r.gift_id !== g.id), ...(next ? [next] : [])])} />
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-2">
