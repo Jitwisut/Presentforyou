@@ -89,7 +89,7 @@ CRON_SECRET=<สุ่มยาว ๆ เอง>
 
 ## การชำระเงิน
 
-1. ตรวจประวัติและ schema ก่อนลง migration ตามลำดับถึง 20261230000000_payment_gaps.sql ห้าม reset ฐานข้อมูลจริง
+1. ตรวจประวัติและ schema ก่อนลง migration ตามลำดับถึง 20261230000000_payment_gaps.sql และ 20261230010000_reviews.sql (รีวิว ทดสอบด้วย `scripts/reviews-test.sql`) ห้าม reset ฐานข้อมูลจริง
 2. ตั้งตัวแปรด้านล่างในสภาพแวดล้อมเซิร์ฟเวอร์พร้อม `SUPABASE_SERVICE_ROLE_KEY` เดิม ห้ามใส่คีย์ในตัวแปรที่ขึ้นต้นด้วย `NEXT_PUBLIC_` หรือ commit ไฟล์ค่าจริง
 
 ```dotenv

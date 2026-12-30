@@ -2,7 +2,7 @@ import Link from "@/components/FeedbackLink";
 import DataTable from "@/components/DataTable";
 import { Badge, ErrorPanel, Panel, PageTitle } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/adminAuth";
-import { loadDashboard, loadOrders, loadPayments } from "@/lib/adminData";
+import { countPendingReviews, loadDashboard, loadOrders, loadPayments } from "@/lib/adminData";
 import { GIFT_TYPE_BG, GIFT_TYPE_TH, PLAN_NAME, baht, fmtTime, pctChange } from "@/lib/adminLabels";
 import { livePaymentConfig } from "@/lib/payments";
 
@@ -11,7 +11,7 @@ const ORDER_BG = { paid: "bg-mint", waiting: "bg-butter", retry: "bg-pink", expi
 
 export default async function AdminDashboard() {
   await requireAdmin({ page: true });
-  const [dash, orders, pay, config] = await Promise.all([loadDashboard(), loadOrders(5), loadPayments(), livePaymentConfig()]);
+  const [dash, orders, pay, config, reviews] = await Promise.all([loadDashboard(), loadOrders(5), loadPayments(), livePaymentConfig(), countPendingReviews()]);
   if (!dash.ok) return (<><PageTitle title="ภาพรวม" /><ErrorPanel message={dash.error} /></>);
   const d = dash.data;
   const maxRev = Math.max(1, ...d.revenue30);
@@ -26,6 +26,7 @@ export default async function AdminDashboard() {
   const todo = [
     d.pendingOrders > 0 && { text: `ออเดอร์รอสลิป ${d.pendingOrders} รายการ`, href: "/admin/orders", bg: "bg-butter" },
     d.reportsOpen > 0 && { text: `รายงานเนื้อหาที่ต้องดู ${d.reportsOpen} รายการ`, href: "/admin/reports", bg: "bg-pink" },
+    reviews.ok && reviews.data > 0 && { text: `รีวิวรออ่าน ${reviews.data} รายการ`, href: "/admin/reviews", bg: "bg-sky" },
     noAccount && { text: "ยังไม่ได้ตั้งบัญชีรับเงินหลัก", href: "/admin/payments", bg: "bg-lilac" },
   ].filter(Boolean) as { text: string; href: string; bg: string }[];
   const total30 = d.revenue30.reduce((a, b) => a + b, 0);

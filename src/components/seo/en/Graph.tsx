@@ -1,6 +1,6 @@
 import { currentPromotion } from "@/components/seo/Graph";
 import { PACKAGES } from "@/lib/packages";
-import { alternateBrandNames, brand, catalog, contact, plansFor, tools, type Path } from "@/lib/seo/catalog";
+import { alternateBrandNames, brand, catalog, contact, developer, plansFor, tools, type Path } from "@/lib/seo/catalog";
 import { enModified, enPage, enTitle, enTools, enUrl } from "@/lib/seo/en";
 import { href } from "@/lib/seo/site";
 import { DURATION, type Pairs } from "./Parts";
@@ -27,7 +27,7 @@ export default async function Graph({ path, faq, steps, list }: { path: Path; fa
       "@type": "FAQPage", "@id": url + "#page", url, name: enTitle(path), description: page.description, inLanguage: "en",
       isPartOf: website, publisher: org, dateModified: enModified,
       author: {
-        "@type": "Organization", "@id": href("/about#team"), name: "presentmellow team", url: href("/en/about"), parentOrganization: org,
+        "@type": "Organization", "@id": href("/about#team"), name: "presentmellow team", alternateName: developer, url: href("/en/about"), parentOrganization: org,
         description: "The team that builds and maintains the 11 gift tools on presentmellow",
         knowsAbout: ["interactive 3D gifts", "online greeting cards", "sending gifts on LINE"],
       },

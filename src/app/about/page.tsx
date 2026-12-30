@@ -1,12 +1,14 @@
 import Thai from "@/components/Thai";
-import { contact, tools, catalog } from "@/lib/seo/catalog";
+import { contact, developer, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
+import { LatestReviews } from "@/components/reviews/ReviewList";
 import { Graph } from "@/components/seo/Graph";
 import { Byline, Faq, SiteFooter, Plans, Sources, Summary, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/about");
+export const revalidate = 600;
 
 const ABOUT_FAQ = [
   ["presentmellow คือเว็บอะไร?", "presentmellow คือเว็บภาษาไทยสำหรับสร้างของขวัญดิจิทัลแบบ 3D ด้วยตัวเอง เช่น ช่อดอกไม้ เค้กวันเกิดเป่าเทียน การ์ดพับ หนังสือบอกรัก โฟโต้บูธ และตุ๊กตาถักอัดเสียง แล้วส่งเป็นลิงก์หรือ QR ผ่าน LINE ให้ผู้รับเปิดเล่นบนเว็บได้ฟรี โดยไม่มีการจัดส่งสิ่งของจริง"],
@@ -39,7 +41,7 @@ export default function About() {
 
         <section id="team" className="scroll-mt-20 space-y-2">
           <h2 className="font-display text-2xl font-bold">ใครอยู่เบื้องหลัง presentmellow?</h2>
-          <p className="leading-7">ทีมงาน presentmellow เป็นผู้พัฒนาเครื่องมือทำของขวัญทั้ง 11 แบบ ดูแลเนื้อหาบนเว็บ และตอบคำถามผ่านอีเมลฝ่ายช่วยเหลือ</p>
+          <p className="leading-7">ทีมงาน presentmellow (<span lang="en">{developer}</span>) เป็นผู้พัฒนาเครื่องมือทำของขวัญทั้ง 11 แบบ ดูแลเนื้อหาบนเว็บ และตอบคำถามผ่านอีเมลฝ่ายช่วยเหลือ</p>
         </section>
 
         <section className="sticker-sm bg-white p-5 space-y-3">
@@ -87,6 +89,7 @@ export default function About() {
           </section>
         )}
 
+        <LatestReviews />
         <Faq items={ABOUT_FAQ} />
         <Sources ids={["line", "chrome", "apple"]} />
       </main>

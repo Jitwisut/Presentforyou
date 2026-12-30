@@ -3,7 +3,7 @@ import Phrases from "@/components/Phrases";
 import Graph from "@/components/seo/en/Graph";
 import { Byline, Compare, Contents, Example, Faq, Glance, H2, Pricing, Sending, Sources, Takeaways, Trail } from "@/components/seo/en/Parts";
 import Shell from "@/components/seo/en/Shell";
-import { contact } from "@/lib/seo/catalog";
+import { contact, developer } from "@/lib/seo/catalog";
 import { refund, refundModified } from "@/lib/seo/refund";
 import { enMetadata, enPage } from "@/lib/seo/en";
 
@@ -38,7 +38,7 @@ export default function EnglishAbout() {
 
         <section id="who" className="scroll-mt-20 space-y-3">
           <h2 className={H2}>Who is behind presentmellow?</h2>
-          <p className="leading-7">Our team builds the 11 design tools, looks after the content on this website, and answers questions by email. The guides explain the limits of each design as well as the good parts.</p>
+          <p className="leading-7">Our team ({developer}) builds the 11 design tools, looks after the content on this website, and answers questions by email. The guides explain the limits of each design as well as the good parts.</p>
           <h3 className="text-lg font-bold">Why did we make them interactive?</h3>
           <p className="leading-7">A picture is easy to scroll past. When a person has to blow, shake, squeeze or water something, they stop for a moment, and the message you wrote gets their full attention.</p>
           <h3 className="text-lg font-bold">What do we not do?</h3>
