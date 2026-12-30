@@ -17,6 +17,7 @@ export const sources = {
   bonsai: { name: "วิกิพีเดีย: บอนไซ", url: "https://th.wikipedia.org/wiki/บอนไซ", note: "ศิลปะการปลูกไม้กระถางที่ใช้เวลาดูแล" },
   flower: { name: "วิกิพีเดีย: ดอกไม้", url: "https://th.wikipedia.org/wiki/ดอกไม้", note: "ความรู้เรื่องดอกไม้" },
   degree: { name: "วิกิพีเดีย: ปริญญา", url: "https://th.wikipedia.org/wiki/ปริญญา", note: "ระดับของปริญญา" },
+  anniversaryWord: { name: "Merriam-Webster: anniversary", url: "https://www.merriam-webster.com/dictionary/anniversary", note: "ความหมายของคำว่า anniversary ทั้งแบบรายปีและแบบนับเป็นเดือน" },
 } as const satisfies Record<string, Source>;
 export type SourceId = keyof typeof sources;
 

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import CopyNote from "@/components/seo/CopyNote";
 import { Graph } from "@/components/seo/Graph";
+import WishGuide from "@/components/seo/WishGuide";
 import Phrases from "@/components/Phrases";
 import { Byline, Compare, Example, Faq, SiteFooter, Sources, Summary, Trail, WishTips } from "@/components/seo/Content";
 import { catalog, wishCategories } from "@/lib/seo/catalog";
@@ -66,6 +67,7 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
           <Summary rows={[
             ["มีกี่ข้อความ", `${wishCount(slug)} ข้อความ แบ่งเป็น ${item.groups.length} หมวด`],
             ["วิธีใช้", "กดคัดลอก แล้วเปลี่ยนชื่อและเรื่องให้เป็นของคุณสองคน"],
+            ...(item.guide ? [["เขียนเองควรมีอะไร", item.guide.short] as const] : []),
             ["ใส่ลงในอะไรได้", item.tools.map(tool => catalog[`/${tool}`].name).join(" · ")],
             ["ค่าใช้จ่าย", "คัดลอกข้อความไปใช้ได้ฟรี"],
           ]} />
@@ -85,6 +87,9 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
                     <a className="flex min-h-11 items-center font-bold underline" href={`#group-${i + 1}`}>{group.title}</a>
                   </li>
                 ))}
+                {item.guide && (
+                  <li><a className="flex min-h-11 items-center font-bold underline" href="#guide">{item.guide.title}</a></li>
+                )}
               </ul>
             </nav>
           )}
@@ -92,6 +97,12 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
           {item.groups.map((group, i) => (
             <section key={group.title} id={`group-${i + 1}`} className="scroll-mt-20 space-y-3">
               <h2 className="font-display text-2xl font-bold">{group.title}</h2>
+              {group.advice && (
+                <div className="border-l-4 border-ink/20 pl-4">
+                  <h3 className="font-bold">{group.advice[0]}</h3>
+                  <p className="mt-1 leading-7">{group.advice[1]}</p>
+                </div>
+              )}
               <div className="grid gap-4">
                 {group.items.map(text => (
                   <div key={text} className="sticker-sm bg-white p-5">
@@ -99,10 +110,13 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
                   </div>
                 ))}
               </div>
+              {group.more && (
+                <p><Link prefetch={false} href={group.more.href} className="inline-flex min-h-11 items-center font-bold underline">{group.more.label}</Link></p>
+              )}
             </section>
           ))}
 
-          <WishTips />
+          {item.guide ? <WishGuide guide={item.guide} /> : <WishTips />}
 
           <section className="space-y-3">
             <h2 className="font-display text-2xl font-bold">ใส่ข้อความในของขวัญแบบไหนดี?</h2>
@@ -111,7 +125,7 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
           </section>
 
           <Faq items={item.faq} />
-          <Sources ids={occasionSources[item.occasion]} />
+          <Sources ids={[...occasionSources[item.occasion], ...(item.guide?.sources ?? [])]} />
 
           <section className="sticker-sm bg-butter/40 p-5 space-y-3">
             <h2 className="font-display text-xl font-bold">หมวดคำอวยพรอื่น ๆ</h2>
