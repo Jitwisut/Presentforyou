@@ -2,6 +2,7 @@ import "server-only";
 import { adminDb } from "./adminAuth";
 import type { GiftType } from "./gifts";
 import { productOfPlan } from "./adminLabels";
+import type { ReviewReason, ReviewStatus } from "./reviewLabels";
 
 /** Every loader returns data or a readable error, so a missing migration shows a message instead of a crash. */
 export type Loaded<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -155,4 +156,19 @@ export const loadAudit = (limit = 20) => load<AuditRow[]>(async () => {
   const rows = must(await adminDb().from("admin_audit").select("id,created_at,action,detail").order("created_at", { ascending: false }).limit(limit)) as
     { id: number; created_at: string; action: string; detail: Record<string, unknown> }[];
   return rows.map((r) => ({ id: r.id, at: r.created_at, action: r.action, detail: r.detail }));
+});
+
+// ---------------------------------------------------------------- reviews
+export interface ReviewRow { id: string; type: GiftType; rating: number; body: string; name: string; status: ReviewStatus; reason: ReviewReason | null; updated: string }
+export const loadReviews = (limit: number, start = 0, status = "") => load<ReviewRow[]>(async () => {
+  let query = adminDb().from("reviews").select("id,rating,body,display_name,status,reason,updated_at,gifts(type)");
+  if (["pending", "published", "hidden"].includes(status)) query = query.eq("status", status);
+  const rows = must(await query.order("updated_at", { ascending: false }).order("id").range(start, start + limit - 1)) as unknown as
+    { id: string; rating: number; body: string; display_name: string; status: ReviewStatus; reason: ReviewReason | null; updated_at: string; gifts: { type: GiftType } }[];
+  return rows.map(r => ({ id: r.id, type: r.gifts.type, rating: r.rating, body: r.body, name: r.display_name, status: r.status, reason: r.reason, updated: r.updated_at }));
+});
+export const countPendingReviews = () => load<number>(async () => {
+  const { count, error } = await adminDb().from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending");
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 });

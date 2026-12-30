@@ -2,11 +2,13 @@ import Thai from "@/components/Thai";
 import { contact, developer, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
+import { LatestReviews } from "@/components/reviews/ReviewList";
 import { Graph } from "@/components/seo/Graph";
 import { Byline, Faq, SiteFooter, Plans, Sources, Summary, Trail } from "@/components/seo/Content";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/about");
+export const revalidate = 600;
 
 const ABOUT_FAQ = [
   ["presentmellow คือเว็บอะไร?", "presentmellow คือเว็บภาษาไทยสำหรับสร้างของขวัญดิจิทัลแบบ 3D ด้วยตัวเอง เช่น ช่อดอกไม้ เค้กวันเกิดเป่าเทียน การ์ดพับ หนังสือบอกรัก โฟโต้บูธ และตุ๊กตาถักอัดเสียง แล้วส่งเป็นลิงก์หรือ QR ผ่าน LINE ให้ผู้รับเปิดเล่นบนเว็บได้ฟรี โดยไม่มีการจัดส่งสิ่งของจริง"],
@@ -87,6 +89,7 @@ export default function About() {
           </section>
         )}
 
+        <LatestReviews />
         <Faq items={ABOUT_FAQ} />
         <Sources ids={["line", "chrome", "apple"]} />
       </main>
