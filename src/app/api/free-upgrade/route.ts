@@ -7,7 +7,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (error: string, status = 400) => reply({ error }, status);
 
-/** Free mode only: unlocks Lover or Forever on the sender's own draft without an order. The database re-checks the switch. */
+/** Free mode only: unlocks a paid package on the sender's own draft without an order. The database re-checks the switch. */
 export async function POST(req: Request) {
   const free = await freeModeOn();
   if (free === null) return fail("ตรวจราคาไม่ได้ กรุณาลองใหม่", 503);

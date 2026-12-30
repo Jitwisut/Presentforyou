@@ -56,6 +56,11 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
   doc: CardDoc; slug?: string; close?: () => void; signatures?: Signed[]; expiresAt?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [read, setRead] = useState(false);
+  const toggle = () => {
+    setOpen((o) => !o);
+    setRead(true);
+  };
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const occasion = OCCASIONS.find((o) => o.id === doc.occasion);
@@ -73,10 +78,10 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
         {occasion?.emoji} {doc.to ? `ถึง ${doc.to}` : "มีการ์ดมาถึงคุณ"}
       </Title>
       <div className="relative">
-        <CardScene doc={doc} open={open} onToggle={() => setOpen((o) => !o)} className="h-[62dvh] min-h-[380px] w-full" />
+        <CardScene doc={doc} open={open} onToggle={toggle} className="h-[62dvh] min-h-[380px] w-full" />
         <Watermark className="bottom-0 right-0 w-24" />
       </div>
-      <button className="btn btn-primary mx-auto px-8" onClick={() => setOpen((o) => !o)}>
+      <button className="btn btn-primary mx-auto px-8" onClick={toggle}>
         {open ? "ปิดการ์ด" : "แตะเพื่อเปิดการ์ด"}
       </button>
       {song && <audio aria-label={song.title} className="mx-auto h-10 max-w-full" controls loop src={song.src} />}
@@ -119,7 +124,7 @@ export default function CardReveal({ doc, slug, close, signatures = [], expiresA
       >
         {saving ? "กำลังบันทึก…" : "ดาวน์โหลดรูป"}
       </button>
-      {slug && <ReplyPanel slug={slug} senderName={doc.from || null} />}
+      {slug && <ReplyPanel slug={slug} senderName={doc.from || null} seen={read} />}
       {slug && <Link href="/card?from=gift" className="btn btn-primary mx-auto w-full max-w-md">ทำการ์ดให้คนอื่นบ้าง</Link>}
       {expiresAt && <p className="text-xs text-ink-soft">เปิดดูได้ถึง {new Date(expiresAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}</p>}
     </Container>

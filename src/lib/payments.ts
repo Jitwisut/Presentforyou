@@ -11,7 +11,7 @@ export async function livePaymentConfig() {
   return paymentConfig(await savedOverride());
 }
 
-/** Free mode (admin switch): Lover and Forever unlock for 0 baht. A failed read must never be interpreted as permission to charge. */
+/** Free mode (admin switch): every paid package unlocks for 0 baht. A failed read must never be interpreted as permission to charge. */
 export const freeModeOn = async () => (await freeModeState())?.on ?? null;
 
 /** `ends`: when free packages on unsent drafts stop working (free_drafts_end in the database), once free mode is off. */

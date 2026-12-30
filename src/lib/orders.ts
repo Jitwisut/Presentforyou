@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 export interface GiftOrder { id: string; plan: string; baht: number; paid_at: string | null; created_at: string }
 export class SignedOutError extends Error {}
 
-export const orderName = (plan: string) => (plan.startsWith("pkg_forever") ? "Forever" : plan === "pkg_lover" ? "Lover" : "แพ็กเกจเดิม");
+export const orderName = (plan: string) => (plan.startsWith("pkg_forever") ? "Forever" : plan === "pkg_darling" ? "Darling" : plan === "pkg_lover" ? "Lover" : "แพ็กเกจเดิม");
 /** A QR can be paid, and its slip handed in, for 24 hours. */
 export const orderEnds = (o: GiftOrder) => Date.parse(o.created_at) + 86_400_000;
 

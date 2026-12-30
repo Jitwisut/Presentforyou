@@ -52,6 +52,7 @@ jobs:
           node scripts/pricing-journey.mjs
           node scripts/draft-journey.mjs
           node scripts/payment-gaps-journey.mjs
+          node scripts/darling-journey.mjs
           node scripts/accessibility-journey.mjs
           node scripts/analytics-journey.mjs off
           node scripts/ux-regression.mjs

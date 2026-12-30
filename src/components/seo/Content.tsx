@@ -3,7 +3,7 @@ import DataTable from "@/components/DataTable";
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import Image from "next/image";
-import { catalog, contact, type Path, type Tool, tools } from "@/lib/seo/catalog";
+import { catalog, contact, plansFor, type Path, type Tool, tools } from "@/lib/seo/catalog";
 import { sources, type SourceId } from "@/lib/seo/notes";
 import { enPath } from "@/lib/lang";
 import { toolGuides } from "@/lib/seo/tools";
@@ -55,7 +55,7 @@ export function Contents({ items }: { items: readonly (readonly [string, string]
   );
 }
 
-const packageFor = (tool: Tool) => (minimumPackage(tool) === "starter" ? "เริ่มส่งได้ฟรีด้วย Starter" : "ส่งด้วย Lover หรือ Forever");
+const packageFor = (tool: Tool) => (minimumPackage(tool) === "starter" ? "เริ่มส่งได้ฟรีด้วย Starter" : "ส่งด้วย Lover ขึ้นไป");
 const names = (list: readonly Tool[], text: (tool: Tool) => string) =>
   list.length === 1 ? text(list[0]) : list.map(tool => `${catalog[`/${tool}`].name}: ${text(tool)}`).join(" · ");
 
@@ -65,7 +65,7 @@ export function Facts({ tools: list }: { tools: readonly Tool[] }) {
     ["เหมาะกับ", names(list, tool => toolGuides[tool].bestFor)],
     ["คนรับได้เล่นอะไร", names(list, tool => toolGuides[tool].highlight)],
     ["แพ็กเกจ", names(list, packageFor)],
-    ["อายุลิงก์", PACKAGE_IDS.filter(id => id !== "starter" || list.some(tool => minimumPackage(tool) === "starter")).map(id => `${PACKAGES[id].name} ${PACKAGES[id].duration}`).join(" · ")],
+    ["อายุลิงก์", PACKAGE_IDS.filter(id => list.some(tool => plansFor(tool).includes(id))).map(id => `${PACKAGES[id].name} ${PACKAGES[id].duration}`).join(" · ")],
     ["วิธีส่ง", "ลิงก์หรือ QR ผ่าน LINE ไม่ต้องใช้ที่อยู่ ไม่ต้องโหลดแอป"],
   ];
   return <Summary rows={rows} />;
@@ -183,7 +183,7 @@ export function Plans() {
             PACKAGES[id].name,
             <PackagePrice key="price" regular price={PACKAGES[id].price} />,
             PACKAGES[id].duration,
-            id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : "ทุกชนิด",
+            id === "starter" ? "ยกเว้นลูกแก้วและต้นไม้ที่โตทุกวัน" : id === "darling" ? "ทุกชนิดยกเว้นห้องนับถอยหลัง" : "ทุกชนิด",
           ],
         }))}
       />

@@ -4,18 +4,23 @@ import { useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ReplyMoment } from "@/lib/liff";
 import LineReplyButton from "./line/LineReplyButton";
+import { useForever } from "@/lib/forever";
+import SecondGift from "./forever/SecondGift";
 
 const NAMES = ["หัวใจ", "ดาว", "ดอกไม้", "ประกาย", "รอยยิ้ม", "โน้ตเพลง"];
 const EMOJIS = ["♥", "★", "✿", "✦", "☺", "♪"];
 
 /** Recipient → sender: emoji reactions (with floating animation) and a thank-you note. */
-export default function ReplyPanel({ slug, senderName, onFloat, moment }: {
+export default function ReplyPanel({ slug, senderName, onFloat, moment, seen = true }: {
   slug: string;
   senderName: string | null;
   onFloat?: (emoji: string) => void;
   /** what just happened, for the LINE reply card ("opened" when omitted) */
   moment?: ReplyMoment;
+  /** false while the first gift is still to be opened on the same page: the second one stays hidden */
+  seen?: boolean;
 }) {
+  const { second } = useForever().extras;
   const [msg, setMsg] = useState("");
   const [sentReply, setSentReply] = useState(false);
   const [sentEmoji, setSentEmoji] = useState<string | null>(null);
@@ -48,7 +53,7 @@ export default function ReplyPanel({ slug, senderName, onFloat, moment }: {
     }
   };
 
-  return (
+  const panel = (
     <div className="sticker @container bg-white p-4 text-center">
       <p className="text-sm text-ink-soft">กดส่งความรู้สึกกลับไปหา{senderName ? ` ${senderName}` : "ผู้ส่ง"}</p>
       <div className="mx-auto mt-2 grid max-w-sm grid-cols-3 justify-items-center gap-1 @[284px]:grid-cols-6">
@@ -75,6 +80,8 @@ export default function ReplyPanel({ slug, senderName, onFloat, moment }: {
       <LineReplyButton slug={slug} senderName={senderName} moment={moment ?? { kind: "opened" }} message={msg} />
     </div>
   );
+  // almost every gift brings this panel out when it has been seen to the end: the moment for the hidden one
+  return second ? <div className="space-y-5">{seen && <SecondGift />}{panel}</div> : panel;
 }
 
 /** Floating emoji layer used by the reveal pages. */

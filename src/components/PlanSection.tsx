@@ -4,10 +4,12 @@ import { useState } from "react";
 import Link from "./FeedbackLink";
 import GiftCheckout from "./GiftCheckout";
 import type { GiftRow } from "@/lib/gifts";
-import { PACKAGES, PACKAGE_IDS, paidPackage, unlockedWord, upgradesFor, type PackageId } from "@/lib/packages";
+import { atLeast, hidesSecond, PACKAGES, packagesOf, paidPackage, unlockedWord, upgradesFor, type PackageId } from "@/lib/packages";
 import { changeExtras, hasExtras, useForever } from "@/lib/forever";
 import { confirmAction } from "./ConfirmModal";
+import { DEFAULT_SECOND } from "@/lib/second";
 import ForeverPicker, { PaidExtras } from "./forever/ForeverPicker";
+import SecondPicker from "./forever/SecondPicker";
 import PackagePrice from "./PackagePrice";
 import FreeDraftNote from "./FreeDraftNote";
 import { usePricing } from "@/lib/siteFlags";
@@ -18,20 +20,29 @@ import { usePricing } from "@/lib/siteFlags";
  */
 export function usePackage<P>(gift: GiftRow<P> | null, minimum: PackageId = "starter") {
   const [picked, setPicked] = useState<PackageId>(minimum === "starter" ? "starter" : minimum);
-  const special = hasExtras(useForever().extras);
+  const { extras, type } = useForever();
+  const special = hasExtras(extras), second = hidesSecond(type) ? extras.second : null;
   const paid = paidPackage(gift);
   const sent = gift?.status === "sent";
-  // a special box, effect or item is only sent with Forever
-  const selected = special ? "forever" : picked === "starter" && minimum !== "starter" ? minimum : picked;
+  // a special box, effect or item is only sent with Forever, a second gift with Darling or Forever
+  const least: PackageId = special ? "forever" : second ? "darling" : minimum;
+  const selected = atLeast(picked, least) ? picked : least;
   const needsPayment = !sent && !paid && selected !== "starter";
   const blocked = !sent && !paid && selected === "starter" && minimum !== "starter";
   const duration = paid ? paid.duration : PACKAGES[selected].duration;
   /** Taking a smaller package means leaving the extras out, so ask first. */
   const pick = async (id: PackageId) => {
-    if (special && id !== "forever") {
-      if (!(await confirmAction(`แพ็ก ${PACKAGES[id].name} ใส่ของพิเศษไม่ได้ เอาของพิเศษที่เลือกไว้ออกไหม?`))) return;
-      changeExtras({ box: null, seal: "", effect: null, item: false });
-    }
+    const noSpecial = special && id !== "forever", noSecond = !!second && !atLeast(id, "darling");
+    // the bear that came with picking Darling is not the sender's own choice yet
+    const chosen = second && (second.kind !== DEFAULT_SECOND.kind || second.pick !== DEFAULT_SECOND.pick || !!second.note.trim());
+    const lost = [noSpecial && "ของพิเศษ", noSecond && chosen && "ของขวัญซ่อน"].filter(Boolean).join("และ");
+    if (lost && !(await confirmAction(`แพ็ก ${PACKAGES[id].name} ใส่${lost}ไม่ได้ เอา${lost}ที่เลือกไว้ออกไหม?`))) return;
+    changeExtras({
+      ...(noSpecial && { box: null, seal: "", effect: null, item: false }),
+      ...(noSecond && { second: null }),
+      // nobody should pay for a second gift and send none
+      ...(id === "darling" && !second && { second: DEFAULT_SECOND }),
+    });
     setPicked(id);
   };
   return { picked: selected, setPicked: pick, paid, needsPayment, blocked, duration, minimum };
@@ -47,6 +58,7 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
   disabled?: boolean;
 }) {
   const mode = usePricing();
+  const { type } = useForever();
   if (gift?.status === "sent") return upgradesFor(gift).length > 0 && (
     <Link href={`/my?keep=${gift.slug}`} className="flex min-h-11 items-center justify-center text-sm underline">อยากให้ลิงก์นี้อยู่นานขึ้น? เก็บต่อได้ทีหลัง</Link>
   );
@@ -59,13 +71,14 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
       </>
     );
   }
-  const order = PACKAGE_IDS;
+  const order = packagesOf(type);
   return (
     <section className="@container space-y-2">
       <ForeverPicker unlocked={false} busy={!!busy} />
+      <SecondPicker unlocked={false} busy={!!busy} />
       <h2 className="font-bold">เลือกแพ็กเกจ</h2>
       <p className="text-xs text-ink-soft">{mode === "free" ? "ช่วงนี้ส่งฟรีทุกแพ็ก ไม่ต้องโอน" : "จ่ายหนึ่งครั้ง ส่งได้หนึ่งชิ้น ราคานี้ใช้กับของขวัญชิ้นนี้เท่านั้น"} · ผู้รับเปิดดูฟรี · เริ่มนับเวลาเมื่อถึงเวลาเปิด</p>
-      <div className="grid gap-2 @[460px]:grid-cols-3">
+      <div className={`grid gap-2 ${order.length > 3 ? "@[460px]:grid-cols-2" : "@[460px]:grid-cols-3"}`}>
         {order.map((id) => {
           const item = PACKAGES[id];
           const locked = id === "starter" && plan.minimum !== "starter";
