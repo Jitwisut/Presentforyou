@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type SVGProps } from "react";
 import s from "./gallery.module.css";
 
@@ -81,12 +80,19 @@ export function Covers({ children }: { children: ReactNode }) {
             performance.now() < resumeAt || !eligible(el)) return;
         remaining.current[gift] = pool.length === 1 ? variants : pool.filter(index => index !== next);
         const updated = { ...latest.current };
+        const staged = { ...latest.current };
         const replacement: Pair = pair.active
           ? { images: [next, current], active: 0 }
           : { images: [current, next], active: 1 };
-        for (const part of layers) updated[part] = replacement;
+        for (const part of layers) {
+          updated[part] = replacement;
+          staged[part] = { images: replacement.images, active: pair.active };
+        }
         latest.current = updated;
-        select(updated);
+        // Put the new picture in place unseen, then fade it in, so both pictures cross-fade
+        // and a later design is not measured as the page's main content still loading.
+        select(staged);
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) select(updated); }));
         resumeAt = performance.now() + 1500;
       } catch {
         // Keep the current artwork if any layer fails to load.
@@ -152,13 +158,24 @@ export function useVariant(part: Part) {
   return useContext(Selection)[part] ?? initial;
 }
 
+/** The first pictures also come in a 640 px copy, which is enough for a phone. */
+const firstSizes = "(max-width: 47.999rem) 20rem, 45vw";
+const firstWidth = { bouquet: 1059, cake: 1246, doll: 673 } as const;
+
 export function HeroCover({ part }: { part: "bouquet" | "cake" | "doll" }) {
   const { images, active } = useVariant(part);
-  return images.map((index, i) => (
-    <Image key={i} src={source(part, index)} alt="" fill unoptimized draggable={false}
-      className={s.variant} style={{ opacity: Number(active === i) }}
-      loading={active === i ? "eager" : "lazy"} fetchPriority={part === "bouquet" && !i ? "high" : "auto"} />
-  ));
+  return images.map((index, i) => {
+    const src = source(part, index);
+    return (
+      // Only the bouquet is on screen when the page opens. The other two wait behind it.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img key={i} src={src} alt="" draggable={false} decoding="async"
+        srcSet={index ? undefined : `${src.replace(".webp", "-640.webp")} 640w, ${src} ${firstWidth[part]}w`}
+        sizes={index ? undefined : firstSizes}
+        className={s.variant} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", color: "transparent", opacity: Number(active === i) }}
+        loading={part === "bouquet" && active === i ? "eager" : "lazy"} fetchPriority={part === "bouquet" ? (i ? "auto" : "high") : "low"} />
+    );
+  });
 }
 
 export function Render({ part, ...props }: SVGProps<SVGImageElement> & { part: Part }) {

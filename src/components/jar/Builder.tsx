@@ -113,7 +113,7 @@ export default function Builder({ editId }: { editId: string | null }) {
     }
   }
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="jar" />;
   const letters = doc.letters;
   const stars = letters.map((l) => ({ id: l.id, color: l.color, locked: false, opened: false }));
   const valid = letters.length > 0 && letters.every(letterReady) && !busyPhoto;

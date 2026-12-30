@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
 import { track } from "@/lib/analytics";
+import type { Tool } from "@/lib/seo/catalog";
 import { ChooseDraft, type DraftConflict } from "./DraftConflict";
 import LineCardButton from "./line/LineCardButton";
 import { LIFF_ID } from "@/lib/liff";
@@ -144,11 +145,16 @@ export function GiftShare({ link, text, lineText, label = "ลิงก์สำ
   );
 }
 
-export function GiftEditorPending({ error }: { error: string | DraftConflict | null }) {
+/** Shows a finished example while the draft and the 3D code load. */
+export function GiftEditorPending({ error, tool }: { error: string | DraftConflict | null; tool: Tool }) {
   if (error && typeof error !== "string") return <ChooseDraft conflict={error} />;
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="px-5 py-12 text-center text-sm text-ink-soft">
+        {!error && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/poster/${tool}.webp`} alt="" width={760} height={494} fetchPriority="high" className="sticker-sm mx-auto mb-5 h-auto w-full max-w-2xl" />
+        )}
         <p role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
         {error && <button className="btn btn-ghost mr-3" onClick={() => location.reload()}>ลองอีกครั้ง</button>}
         {error && <Link href="/my" className="mt-3 inline-block underline">ของขวัญของฉัน</Link>}

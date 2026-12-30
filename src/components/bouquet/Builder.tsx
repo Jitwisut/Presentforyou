@@ -283,6 +283,8 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   if (!ready || (editId && !gift)) {
     return (
       <div className="flex min-h-dvh flex-col">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {!error && <img src="/poster/bouquet.webp" alt="" width={760} height={494} fetchPriority="high" className="sticker-sm mx-auto mt-12 h-auto w-[calc(100%-2.5rem)] max-w-2xl" />}
         {error && <button className="btn btn-ghost" onClick={() => location.reload()}>ลองอีกครั้ง</button>}
         <p className="py-12 text-center text-sm text-ink-soft" role="status">{error ?? "กำลังโหลดแบบร่าง…"}</p>
       </div>

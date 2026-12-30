@@ -165,7 +165,7 @@ export default function CakeBuilder({ editId }: { editId?: string | null }) {
   const pipePts = doc.piping.reduce((a, p) => a + p.pts.length / 2, 0);
   const sel = doc.toppers.find((t) => t.id === selTopper) ?? null;
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="cake" />;
 
   const stepNav = (
     <nav className="grid grid-cols-4 gap-2">

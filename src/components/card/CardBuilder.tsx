@@ -146,7 +146,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
   const { busy, error, schedule: scheduleChoice, when, setWhen, send, run } = useGiftSend(persist, setGift);
   const pkg = usePackage(gift);
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="card" />;
   if (preview) return <CardReveal doc={doc} close={() => setPreview(false)} />;
   const locked = !!busy || working;
 

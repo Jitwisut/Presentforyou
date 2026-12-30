@@ -59,7 +59,7 @@ export default function ChristmasBuilder({ editId }: { editId: string | null }) 
   const valid = missing < 0 && !!doc.finale.trim();
   const change = (patch: Partial<typeof wish>) =>
     setDoc((d) => ({ ...d, wishes: d.wishes.map((w, i) => (i === active ? { ...w, ...patch } : w)) }));
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="christmas" />;
   if (preview) return <ChristmasReveal doc={doc} close={() => setPreview(false)} />;
   return (
     <>

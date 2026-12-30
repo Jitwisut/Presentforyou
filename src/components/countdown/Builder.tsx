@@ -43,7 +43,7 @@ export default function Builder({ editId }: { editId: string | null }) {
   }, [untimed]);
   const [minTime] = useState(() => localInput(Date.now() + 120_000));
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="countdown" />;
 
   const missing = !doc.title.trim() ? "ตั้งชื่อห้อง" : !doc.headline.trim() ? "ใส่คำที่ขึ้นตอนถึงเวลา" : !doc.from.trim() ? "ใส่ชื่อของคุณ" : !doc.wish.trim() ? "เขียนคำอวยพรของคุณ" : !value && !sent ? "เลือกวันและเวลา" : "";
   const saved = sent && JSON.stringify(normalizeCountdown(gift.payload)) === JSON.stringify(normalizeCountdown(doc));

@@ -198,7 +198,7 @@ export default function Photobooth({ editId }: { editId?: string | null }) {
     }
   };
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="photobooth" />;
 
   const L = LAYOUT_BY_ID[doc.layout];
   const filled = doc.slots.filter((s) => s.photo).length;
