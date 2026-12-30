@@ -109,6 +109,16 @@ export async function saveGift<P = BouquetPayload>(
   return data as GiftRow<P>;
 }
 
+/** The same gift again as a new draft, for somebody else. The package stays with the first one, and so do friends' additions and replies. */
+export async function copyGift(g: GiftRow<unknown>): Promise<string> {
+  const user = await ensureUser();
+  const { data, error } = await supabase().from("gifts")
+    .insert({ owner_id: user.id, type: g.type, payload: g.payload, sender_name: g.sender_name, recipient_name: "", group_mode: g.group_mode, extras: g.extras ?? {} })
+    .select("id").single();
+  if (error) throw error;
+  return data.id;
+}
+
 export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | null, version?: string): Promise<GiftRow<P>> {
   const scope = scheduleScope();
   if (!version) throw new Error("กรุณาตรวจสอบแบบร่างอีกครั้งก่อนส่ง");

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BOXES, EFFECTS, ITEMS, SEAL_MAX, changeExtras, hasExtras, useForever, type Extras } from "@/lib/forever";
 import type { GiftType } from "@/lib/gifts";
 import GiftBox from "./GiftBox";
+import SecondPicker from "./SecondPicker";
 
 const ExtrasPreview = dynamic(() => import("./ExtrasPreview"), { ssr: false });
 const EFFECT_ICON: Record<(typeof EFFECTS)[number]["id"], string> = { petals: "🌹", stars: "⭐", snow: "❄️", hearts: "💗", bubbles: "🫧" };
@@ -15,8 +16,9 @@ const summary = (e: Extras, type: GiftType | null) =>
 
 /** For a draft that is already unlocked: the choices, or why there are none. */
 export function PaidExtras({ gift, busy }: { gift: { package?: string } | null; busy: boolean }) {
-  return gift?.package === "forever" ? <ForeverPicker unlocked busy={busy} />
-    : <p className="text-xs leading-5 text-ink-soft">กล่องพิเศษ เอฟเฟกต์โปรย และของแต่งพิเศษใส่ได้กับแพ็ก Forever เลือกได้ตอนทำของขวัญชิ้นใหม่</p>;
+  if (gift?.package === "forever") return <><ForeverPicker unlocked busy={busy} /><SecondPicker unlocked busy={busy} /></>;
+  if (gift?.package === "darling") return <SecondPicker unlocked busy={busy} />;
+  return <p className="text-xs leading-5 text-ink-soft">กล่องพิเศษ เอฟเฟกต์โปรย และของแต่งพิเศษใส่ได้กับแพ็ก Forever ส่วนของขวัญซ่อนใส่ได้กับ Darling และ Forever เลือกได้ตอนทำของขวัญชิ้นใหม่</p>;
 }
 
 /** The special box, falling effect and special item of the Forever package. Anyone can try them; sending them needs Forever. */

@@ -15,8 +15,8 @@ export default function FreeModeBanner() {
   return (
     <p role="status" className="border-b-2 border-ink bg-butter px-4 py-2 text-center text-sm font-bold">
       {isEnglish(pathname)
-        ? "🎁 Every package is free right now, including Lover and Forever"
-        : "🎁 ช่วงนี้ส่งฟรีทุกแพ็ก · Lover และ Forever ไม่ต้องโอน"}
+        ? "🎁 Every package is free right now, including Lover, Darling and Forever"
+        : "🎁 ช่วงนี้ส่งฟรีทุกแพ็ก · Lover Darling และ Forever ไม่ต้องโอน"}
     </p>
   );
 }
