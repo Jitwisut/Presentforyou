@@ -38,7 +38,7 @@ jobs:
         run: npm run build
       - name: Unit and API regression tests
         run: |
-          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics}-test.mjs
+          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics,install,push}-test.mjs
           node scripts/release-recovery-test.mjs
       - name: Browser dependencies
         run: npx playwright install --with-deps chromium webkit
@@ -56,6 +56,8 @@ jobs:
           node scripts/analytics-journey.mjs off
           node scripts/ux-regression.mjs
           UX_BROWSER=webkit node scripts/ux-regression.mjs
+          node scripts/install-journey.mjs
+          node scripts/push-journey.mjs
       # The site above is built like today, without an analytics ID. This one has a made-up ID, and Google is never contacted.
       - name: Build with analytics on
         env:

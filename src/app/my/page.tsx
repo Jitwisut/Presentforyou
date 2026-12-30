@@ -12,6 +12,8 @@ import { currentUserId, supabase } from "@/lib/supabase";
 import { useAccount } from "@/lib/account";
 import { colors as fireworkColors } from "@/lib/countdown";
 import { choice } from "@/lib/ornaments";
+import InstallCard, { InstalledNote } from "@/components/InstallCard";
+import PushSettings from "@/components/PushSettings";
 import { giftStatus, giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
@@ -162,6 +164,9 @@ export default function MyGifts() {
             <Link href="/login?next=/my" className="btn btn-primary px-4 py-2">เข้าสู่ระบบ / สมัคร</Link>
           </div>
         )}
+        <InstalledNote />
+        <InstallCard className="mb-6" />
+        <PushSettings className="mb-6" />
 
         {loadFailed && <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}

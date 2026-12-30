@@ -7,6 +7,7 @@ import { FreePackageEndedError, saveErrorText, sendGift, type GiftRow } from "@/
 import { track } from "@/lib/analytics";
 import type { Tool } from "@/lib/seo/catalog";
 import { ChooseDraft, type DraftConflict } from "./DraftConflict";
+import InstallCard from "./InstallCard";
 import LineCardButton from "./line/LineCardButton";
 import { LIFF_ID } from "@/lib/liff";
 
@@ -147,6 +148,7 @@ export function GiftShare({ link, text, lineText, label = "ลิงก์สำ
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt="QR ของขวัญ" className="mx-auto w-44 rounded-xl border-2 border-ink" />}
       <GiftLinkField link={link} label={label} share={{ text, lineText }} />
+      <InstallCard />
     </>
   );
 }
