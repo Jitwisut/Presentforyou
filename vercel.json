@@ -4,6 +4,8 @@
     "sin1"
   ],
   "crons": [
-    { "path": "/api/cron/purge-clips", "schedule": "0 19 * * *" }
+    { "path": "/api/cron/purge-clips", "schedule": "0 19 * * *" },
+    { "path": "/api/cron/push-water", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/push-dates", "schedule": "0 2 * * *" }
   ]
 }

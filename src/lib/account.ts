@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { AuthError, User } from "@supabase/supabase-js";
 import { inInstalledApp, separateApp, thisWay } from "./install";
+import { forgetPush } from "./push";
 import { supabase } from "./supabase";
 import { PASSWORD_MIN, checkUsername, isPlaceholderEmail, normalizeUsername, usernameEmail, usernameOf } from "./usernames";
 
@@ -145,6 +146,7 @@ export async function signInLine(next: string) {
 }
 
 export async function signOut() {
+  await forgetPush(); // the next person on this device does not get this account's notifications
   const { error } = await supabase().auth.signOut();
   if (error) throw error;
 }

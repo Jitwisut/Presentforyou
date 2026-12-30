@@ -10,6 +10,7 @@ import ErrorReporter from "@/components/ErrorReporter";
 import Analytics from "@/components/Analytics";
 import SkipLink from "@/components/SkipLink";
 import { InstallWatch } from "@/components/InstallCard";
+import PushSync from "@/components/PushSync";
 
 const display = Mali({ variable: "--font-display", subsets: ["thai"], weight: ["500", "600", "700"] });
 const body = IBM_Plex_Sans_Thai_Looped({ variable: "--font-body", subsets: ["thai"], weight: ["400", "500", "600", "700"] });
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="th-TH" className={`${fontVars} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <SkipLink />
-        <ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /><Analytics /><ErrorReporter /><InstallWatch />
+        <ConnectionStatus /><FreeModeBanner />{children}<LiffBridge /><Analytics /><ErrorReporter /><InstallWatch /><PushSync />
         <ConfirmModal />
       </body>
     </html>

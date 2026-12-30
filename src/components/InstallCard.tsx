@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "@/components/FeedbackLink";
 import { useAccount } from "@/lib/account";
 import { canPrompt, closeCard, inInstalledApp, mayAskHere, promptInstall, separateApp, subscribeInstall, thisWay, watchInstall, type InstallWay } from "@/lib/install";
+import { pushKey } from "@/lib/push";
 
 /** In the root layout: catches the browser's install offer on whatever page it comes. Draws nothing. */
 export function InstallWatch() {
@@ -32,6 +33,16 @@ const FIND_SHARE: Partial<Record<InstallWay, ReactNode>> = {
 };
 /** Safari can be set to show Share by itself. */
 const MOVED: InstallWay[] = ["ios-26", "ios-27"];
+
+/** The two taps on an iPhone or iPad. */
+export const InstallSteps = ({ way }: { way: InstallWay }) => (
+  <ol className="space-y-2 rounded-2xl bg-pink/50 p-3 text-sm leading-8">
+    <li><b>1.</b> {FIND_SHARE[way]}
+      {MOVED.includes(way) && <span className="block text-xs leading-5 text-ink-soft">ถ้าเห็นปุ่ม{share}อยู่แล้ว แตะปุ่มนั้นได้เลย</span>}
+    </li>
+    <li><b>2.</b> เลื่อนลงแล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b> <PlusGlyph /> แล้วแตะ <b>เพิ่ม</b></li>
+  </ol>
+);
 
 /** Gifts made as a guest live with this browser. On iPhone the installed app cannot see them until both use one account. */
 function AccountNote() {
@@ -66,6 +77,13 @@ function read(): InstallWay | "" {
  */
 export default function InstallCard({ className = "" }: { className?: string }) {
   const way = useSyncExternalStore(subscribeInstall, read, () => "" as const);
+  const [alerts, setAlerts] = useState(false); // on iPhone only the installed app can notify
+  const iphone = !!way && way !== "line" && separateApp(way);
+  useEffect(() => {
+    let alive = true;
+    if (iphone) void pushKey().then((key) => alive && setAlerts(!!key));
+    return () => { alive = false; };
+  }, [iphone]);
   if (!way) return null;
   return (
     <section aria-label="ติดตั้ง presentmellow" className={`sticker relative space-y-3 bg-white p-4 text-left ${className}`}>
@@ -74,7 +92,7 @@ export default function InstallCard({ className = "" }: { className?: string }) 
         <img src="/app-icon-192.png" alt="" width={64} height={64} className="size-16 shrink-0 rounded-2xl border-2 border-ink" />
         <div className="min-w-0">
           <h2 className="font-display text-lg font-bold">ติดตั้ง presentmellow</h2>
-          <p className="text-sm text-ink-soft">เพิ่มลงหน้าจอโฮม แตะไอคอนแล้วเข้าได้เลย เปิดเต็มจอเหมือนแอป</p>
+          <p className="text-sm text-ink-soft">เพิ่มลงหน้าจอโฮม แตะไอคอนแล้วเข้าได้เลย เปิดเต็มจอเหมือนแอป{alerts && " และให้เตือนเมื่อของขวัญถูกเปิดได้"}</p>
         </div>
       </div>
       <button type="button" aria-label="ปิดคำแนะนำติดตั้ง" onClick={() => closeCard()} className="absolute right-1 top-1 !mt-0 grid size-11 place-items-center rounded-full hover:bg-lilac">
@@ -89,16 +107,11 @@ export default function InstallCard({ className = "" }: { className?: string }) 
           <a href="/my?openExternalBrowser=1" className="btn btn-primary w-full">เปิดในเบราว์เซอร์ของเครื่อง</a>
         </>
       ) : (
-        <ol className="space-y-2 rounded-2xl bg-pink/50 p-3 text-sm leading-8">
-          <li><b>1.</b> {FIND_SHARE[way]}
-            {MOVED.includes(way) && <span className="block text-xs leading-5 text-ink-soft">ถ้าเห็นปุ่ม{share}อยู่แล้ว แตะปุ่มนั้นได้เลย</span>}
-          </li>
-          <li><b>2.</b> เลื่อนลงแล้วเลือก <b>เพิ่มไปยังหน้าจอโฮม</b> <PlusGlyph /> แล้วแตะ <b>เพิ่ม</b></li>
-        </ol>
+        <InstallSteps way={way} />
       )}
 
-      {separateApp(way) && way !== "line" && <AccountNote />}
-      {separateApp(way) && way !== "line" && (
+      {iphone && <AccountNote />}
+      {iphone && (
         <button type="button" className="min-h-11 text-sm underline" onClick={() => closeCard(true)}>ติดตั้งแล้ว ไม่ต้องแสดงอีก</button>
       )}
     </section>
