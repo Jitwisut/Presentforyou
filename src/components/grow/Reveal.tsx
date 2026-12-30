@@ -6,6 +6,7 @@ import Watermark from "../Watermark";
 import { Leaves, NoteForm } from "./Leaves";
 import { saveCard, saveReminder } from "./keepsakes";
 import Plant from "./Plant";
+import WaterReminder from "./WaterReminder";
 import { GROW_NEED, decorOf, decorSets, grownOfStage, normalizeGrow, species, stageNames, stageOf, type GrowDoc, type GrowState, type LeafNote } from "@/lib/grow";
 import { supabase } from "@/lib/supabase";
 
@@ -159,6 +160,7 @@ export default function Reveal({ doc: first, slug, grow: firstGrow, close }: {
         </div>
       )}
 
+      {slug && !preview && !bloomed && mine && <WaterReminder slug={slug} role={role} />}
       {error && <p role="alert" className="alert-error">{error}</p>}
       {today && (preview || mine) && (
         <div className="sticker bg-white p-4 text-left">

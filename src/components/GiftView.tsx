@@ -30,6 +30,7 @@ import Falling from "./forever/Falling";
 import GiftBox, { OPENING_MS } from "./forever/GiftBox";
 import { closeForever, normalizeExtras, openForever, useForever } from "@/lib/forever";
 import { musicTrack } from "@/lib/music";
+import { tellSender } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 import { contributionStems, type Contribution, type GiftType } from "@/lib/gifts";
 import { FLOWER_BY_KIND, flowerCount, normalizeBouquet, type BouquetPayload } from "@/lib/bouquet";
@@ -183,6 +184,7 @@ export default function GiftView({ slug, peek }: { slug: string; peek: GiftPeek 
         return;
       }
       if (g.expired) return setExpired(true);
+      tellSender(slug, "opened");
       if (g.type === "bouquet") {
         const bouquet = (g.payload = normalizeBouquet(g.payload as Partial<BouquetPayload>));
         // while the card is being read

@@ -2,10 +2,10 @@
 import PasswordField from "@/components/auth/PasswordField";
 import Link from "@/components/FeedbackLink";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { checkUsername } from "@/lib/usernames";
 import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
-import { PASSWORD_MIN, checkCredentials, signInGoogle, signInLine, signInUsername, signUpUsername, useAccount } from "@/lib/account";
+import { PASSWORD_MIN, checkCredentials, lineAsksPassword, signInGoogle, signInLine, signInUsername, signUpUsername, useAccount } from "@/lib/account";
 
 type Mode = "login" | "signup";
 const ERRORS: Record<string, string> = {
@@ -65,6 +65,7 @@ export default function LoginForm() {
     };
   }, [providerAttempt]);
 
+  const linePassword = useSyncExternalStore(() => () => {}, lineAsksPassword, () => false);
   const signedIn = account && !account.guest;
   const switchTo = (m: Mode) => {
     setCaptcha("");
@@ -142,6 +143,7 @@ export default function LoginForm() {
           {providers.line && <button type="button" className="btn btn-ghost w-full gap-2" disabled={busy || !providers?.line} aria-busy={action === "line"} onClick={() => social("line")}>
             {action === "line" ? <><span className="spinner" aria-hidden />กำลังเปิด</> : <><LineMark /> {verb}ด้วย</>} LINE
           </button>}
+          {providers.line && linePassword && <p className="text-sm text-ink-soft">ในแอปบนหน้าจอโฮม LINE จะให้กรอกอีเมลและรหัสผ่านของ LINE</p>}
           <p className="text-center text-sm text-ink-soft">หรือใช้ชื่อผู้ใช้</p>
         </div>
       )}

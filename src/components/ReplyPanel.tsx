@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { tellSender } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 import type { ReplyMoment } from "@/lib/liff";
 import LineReplyButton from "./line/LineReplyButton";
@@ -41,6 +42,7 @@ export default function ReplyPanel({ slug, senderName, onFloat, moment, seen = t
         setError(error ? "ส่งไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองใหม่" : "ส่งไม่ได้ ลิงก์อาจหมดอายุหรือมีคำตอบครบแล้ว");
         return;
       }
+      tellSender(slug, "reply");
       if (emoji) {
         setSentEmoji(emoji);
         onFloat?.(emoji);
