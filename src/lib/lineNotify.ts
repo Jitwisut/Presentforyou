@@ -1,11 +1,6 @@
 "use client";
 import { supabase } from "./supabase";
 
-/** After a recipient opens or answers: have the server send the sender's LINE message now. Never gets in the way. */
-export function nudgeLine() {
-  void fetch("/api/line/flush", { method: "POST", keepalive: true }).catch(() => {});
-}
-
 export type LineState =
   | { on: false }
   | { on: true; line: false }

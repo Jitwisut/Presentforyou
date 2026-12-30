@@ -4,27 +4,17 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import { bangkokToday, daysIn, daysUntil } from "../src/lib/dates.ts";
-import { buildNotice, noticeText } from "../src/lib/lineNotice.ts";
+import "./ts-imports.mjs";
+const { buildNotice, noticeText } = await import("../src/lib/lineNotice.ts");
 
-const base = { recipient_name: " มายด์\n", title: null, on_date: null, days_left: null };
-assert.equal(noticeText({ ...base, kind: "opened" }).title, "มายด์ เปิดของขวัญแล้ว");
-assert.equal(noticeText({ ...base, recipient_name: null, kind: "reply" }).title, "ผู้รับ เขียนข้อความตอบกลับ");
-const day = { ...base, kind: "date", title: "วันเกิดแม่", on_date: "2027-01-02" };
-assert.match(noticeText({ ...day, days_left: 3 }).title, /^อีก 3 วัน วันเกิดแม่$/);
-assert.match(noticeText({ ...day, days_left: 0 }).title, /^วันนี้/);
-assert.match(noticeText({ ...day, days_left: 3 }).line, /2 มกราคม/);
-assert(JSON.stringify(buildNotice(day, p => "https://x.test" + p)).includes("https://x.test/gifts"));
-assert.equal(daysUntil(1, 2, "2026-12-30"), 3);
-assert.equal(daysUntil(12, 30, "2026-12-30"), 0);
-assert.equal(daysUntil(2, 29, "2026-12-31"), 59); // 28 February 2027
-assert.equal(daysUntil(12, 29, "2026-12-30"), 364);
-assert.deepEqual([daysIn(2), daysIn(4), daysIn(12)], [29, 30, 31]);
-assert.equal(bangkokToday(new Date("2026-12-30T18:00:00Z")), "2026-12-31");
-console.log("PASS wording and dates");
+assert.equal(noticeText({ kind: "date", days: 1 }).title, "พรุ่งนี้เป็นวันสำคัญที่คุณจดไว้");
+assert.match(noticeText({ kind: "date", days: 7 }).title, /^อีก 7 วัน/);
+assert.equal(new Set(["opened", "react", "reply", "yes"].map(kind => noticeText({ kind, days: null }).title)).size, 4);
+assert(JSON.stringify(buildNotice({ kind: "date", days: 7 }, p => "https://x.test" + p)).includes("https://x.test/gifts"));
+console.log("PASS wording");
 
 const sub = "U0123456789abcdef0123456789abcdef";
-const row = n => ({ ...base, id: `00000000-0000-0000-0000-00000000000${n}`, line_sub: sub, kind: "opened" });
+const row = n => ({ days: null, id: `00000000-0000-0000-0000-00000000000${n}`, line_sub: sub, kind: "opened" });
 let waiting = [], finished = [], pushes = [], saved = null, friend = true, answer = () => [200, {}], queued = 0, user;
 const mock = createServer(async (req, res) => {
   let raw = "";
@@ -43,6 +33,7 @@ const mock = createServer(async (req, res) => {
     }
   }
   switch (path.split("/").at(-1)) {
+    case "push_event": return send([]);
     case "user": return user ? send(user) : send({ message: "bad" }, 401);
     case "claim_line_outbox": return send(waiting.splice(0));
     case "finish_line_outbox": finished.push(body); return send(null);
@@ -69,11 +60,12 @@ try {
   }
   const auth = { Authorization: "Bearer someone" };
   const settings = (origin, change) => fetch(origin + "/api/line/notify", change ? { method: "POST", headers: auth, body: JSON.stringify(change) } : { headers: auth });
+  const event = origin => fetch(origin + "/api/push/event", { method: "POST", body: JSON.stringify({ slug: "fixture", kind: "opened" }) });
   const cron = (origin, secret = "cron-fixture") => fetch(origin + "/api/cron/line-reminders", { headers: { Authorization: "Bearer " + secret } });
 
   // without a token nothing is claimed, queued or sent
   waiting = [row(1)];
-  assert.equal((await fetch(off + "/api/line/flush", { method: "POST" })).status, 204);
+  assert.equal((await event(off)).status, 200);
   assert.deepEqual(await (await cron(off)).json(), { off: true });
   assert.deepEqual(await (await settings(off)).json(), { on: false });
   assert.equal(waiting.length, 1);
@@ -98,7 +90,7 @@ try {
   assert.deepEqual(await (await settings(on)).json(), { on: true, line: true, friend: true, addUrl: "https://line.me/R/ti/p/%40fixture", gifts: true, dates: false });
   console.log("PASS switches need a LINE account that added us");
 
-  assert.equal((await fetch(on + "/api/line/flush", { method: "POST" })).status, 204);
+  assert.equal((await event(on)).status, 200);
   for (let i = 0; i < 50 && !finished.length; i++) await delay(50);
   assert.equal(pushes[0].to, sub);
   assert.equal(pushes[0].key, row(1).id);

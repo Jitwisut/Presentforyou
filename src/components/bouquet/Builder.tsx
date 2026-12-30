@@ -29,7 +29,7 @@ import {
   type Stem, type WrapStyle,
 } from "@/lib/bouquet";
 import {
-  contributionStems, giftUrl, joinUrl, ownerContributions, saveErrorText, saveGift, sendGift,
+  contributionStems, giftUrl, joinUrl, ownerContributions, saveErrorText, saveGift, sendGift, FreePackageEndedError,
   type Contribution, type GiftRow,
 } from "@/lib/gifts";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
@@ -708,8 +708,12 @@ function SendStep(props: {
       const unlock = schedule.confirmTime();
       const row = await props.persist();
       if (row.status === "sent") return;
-      const published = await sendGift(row.id, unlock, row.updated_at);
-      props.onSent(published);
+      try {
+        props.onSent(await sendGift(row.id, unlock, row.updated_at));
+      } catch (e) {
+        if (e instanceof FreePackageEndedError) props.setGift(e.row as GiftRow);
+        throw e;
+      }
     });
 
   const saveEdits = () => props.run("save", async () => void (await props.persist()));

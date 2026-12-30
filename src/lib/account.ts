@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { AuthError, User } from "@supabase/supabase-js";
+import { inInstalledApp, separateApp, thisWay } from "./install";
+import { forgetPush } from "./push";
 import { supabase } from "./supabase";
 import { PASSWORD_MIN, checkUsername, isPlaceholderEmail, normalizeUsername, usernameEmail, usernameOf } from "./usernames";
 
@@ -133,14 +135,18 @@ export async function signInGoogle(next: string) {
   return error ? { error: authMessage(error) } : {};
 }
 
+/** From an iPhone's installed app the LINE app would send people back to Safari, not here, so LINE signs them in on its own page. */
+export const lineAsksPassword = () => inInstalledApp() && separateApp(thisWay());
+
 export async function signInLine(next: string) {
   await rememberGuest();
   // a full navigation on purpose: this is an API route that redirects to LINE, not a page
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  location.assign(`${origin()}/api/auth/line/start?next=${encodeURIComponent(next)}`);
+  location.assign(`${origin()}/api/auth/line/start?next=${encodeURIComponent(next)}${lineAsksPassword() ? "&app=1" : ""}`);
 }
 
 export async function signOut() {
+  await forgetPush(); // the next person on this device does not get this account's notifications
   const { error } = await supabase().auth.signOut();
   if (error) throw error;
 }

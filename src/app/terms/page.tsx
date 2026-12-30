@@ -3,7 +3,7 @@ import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { SiteFooter, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
-import { KEEP_DAYS, PACKAGES, PACKAGE_IDS } from "@/lib/packages";
+import { FREE_DRAFT_DAYS, KEEP_DAYS, PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import { catalog, contact } from "@/lib/seo/catalog";
 import { refund } from "@/lib/seo/refund";
 import { metadataFor } from "@/lib/seo/site";
@@ -51,7 +51,7 @@ const sections = [
           );
         })}
       </ul>
-      <p>บางแบบหรือของตกแต่งบางชิ้นต้องใช้ Lover หรือ Forever หากอยู่ในช่วงส่งฟรี ไม่ต้องโอนเงิน หากมีค่าใช้จ่าย ให้ตรวจสอบ <Link href="/#pricing" className="underline">รายละเอียดแพ็กเกจ</Link> ยอดเงิน ชื่อผู้รับเงิน และเวลาที่ต้องชำระก่อนโอนผ่านพร้อมเพย์ แล้วส่งสลิปให้ระบบตรวจสอบ</p>
+      <p>บางแบบหรือของตกแต่งบางชิ้นต้องใช้ Lover หรือ Forever หากอยู่ในช่วงส่งฟรี ไม่ต้องโอนเงิน แต่ต้องส่งของขวัญภายใน {FREE_DRAFT_DAYS} วันหลังช่วงส่งฟรีจบ หากมีค่าใช้จ่าย ให้ตรวจสอบ <Link href="/#pricing" className="underline">รายละเอียดแพ็กเกจ</Link> ยอดเงิน ชื่อผู้รับเงิน และเวลาที่ต้องชำระก่อนโอนผ่านพร้อมเพย์ แล้วส่งสลิปให้ระบบตรวจสอบ</p>
       <p>ถ้าโอนแล้วแต่ยังไม่ปลดล็อก อย่าโอนซ้ำ เก็บสลิปและเลขรายการไว้ ตรวจข้อความแจ้งผลในเบราว์เซอร์เดิม และอย่าเผยแพร่สลิปในพื้นที่สาธารณะ ข้อกำหนดนี้ไม่ตัดสิทธิของผู้บริโภคตามกฎหมายที่ใช้บังคับ</p>
     </>,
   },

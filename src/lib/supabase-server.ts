@@ -3,11 +3,15 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 /** Anonymous server client: only calls the public, side-effect-free RPCs (peek_gift, get_group). */
-export function serverSupabase() {
+export function serverSupabase(next?: { tags: string[]; revalidate: number }) {
   return createClient(
     process.env.SUPABASE_INTERNAL_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false } },
+    {
+      auth: { persistSession: false },
+      // for cached pages: lets the change that made an answer old also drop it from the cache
+      ...(next && { global: { fetch: (url: RequestInfo | URL, init?: RequestInit) => fetch(url, { ...init, next }) } }),
+    },
   );
 }
 

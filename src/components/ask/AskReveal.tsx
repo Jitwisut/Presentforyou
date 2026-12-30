@@ -12,7 +12,7 @@ import { Scene as BookScene } from "./LazyAsk";
 import { drawTicket, loadFont } from "./print";
 import { DATE_OPTIONS, hasDatePreference, isPaidPlan, type AskPlan } from "@/lib/askPlans";
 import type { AskDoc } from "@/lib/ask";
-import { nudgeLine } from "@/lib/lineNotify";
+import { tellSender } from "@/lib/push";
 import { ensureUser, supabase } from "@/lib/supabase";
 import { composeStory, shareOrDownload } from "@/lib/media";
 import { sceneOf, storySky } from "@/lib/skies";
@@ -268,7 +268,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
     const { data } = await supabase().rpc("reply_to_gift", {
       p_slug: slug, p_emoji: "", p_message: "อยากไป " + dates[date].title,
     });
-    if (data === true) nudgeLine();
+    if (data === true) tellSender(slug, "reply");
     setDateStatus(data === true ? "sent" : "failed");
   };
   const preference = hasDatePreference(doc, plan);
@@ -372,7 +372,7 @@ export default function AskReveal({ doc, senderName, slug, preview, previewEnd, 
       const quiz = doc.pages.map((p, i) => (p.kind === "quiz" ? picks[i]?.[0] ?? -1 : null)).filter((x) => x !== null);
       answer.current = (async () => {
         const { data } = await supabase().rpc("answer_gift", { p_slug: slug, p_no_attempts: 0, p_think_ms: think, p_quiz: quiz });
-        if (data === "ok") nudgeLine();
+        if (data) tellSender(slug, "reply");
         setAnswerResult((data as string) ?? "failed");
         return (data as string) ?? null;
       })();

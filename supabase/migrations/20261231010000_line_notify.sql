@@ -1,6 +1,7 @@
 -- LINE messages from our Official Account: tell the sender when a gift is opened or answered, and remind people
 -- of their important dates. Everything is opt-in, and nothing here talks to LINE: rows wait in line_outbox until
 -- the server (src/lib/linePush.ts) sends them.
+-- Run after 20261230140000_notifications.sql: special days come from its push_dates, one list for LINE and for devices.
 
 create table public.line_settings (
   user_id    uuid primary key references auth.users(id) on delete cascade,
@@ -13,58 +14,23 @@ alter table public.line_settings enable row level security;
 revoke all on public.line_settings from public, anon, authenticated;
 grant select, insert, update on public.line_settings to service_role;
 
-create table public.important_dates (
-  id           uuid primary key default gen_random_uuid(),
-  owner_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  title        text not null check (char_length(btrim(title)) between 1 and 60 and title !~ '[[:cntrl:]]'),
-  month        int not null check (month between 1 and 12),
-  day          int not null,
-  days_before  int not null default 3 check (days_before in (1, 3, 7)),
-  -- the occurrence already reminded about, so each year gets one message
-  reminded_for date,
-  created_at   timestamptz not null default now(),
-  constraint real_day check (day between 1 and case when month = 2 then 29 when month in (4, 6, 9, 11) then 30 else 31 end)
-);
-create index important_dates_owner_idx on public.important_dates(owner_id);
-alter table public.important_dates enable row level security;
-create policy dates_owner_select on public.important_dates for select to authenticated using (owner_id = auth.uid());
-create policy dates_owner_delete on public.important_dates for delete to authenticated using (owner_id = auth.uid());
--- reminders go to a LINE account, so a guest has nowhere to receive them
-create policy dates_owner_insert on public.important_dates for insert to authenticated
-  with check (owner_id = auth.uid() and not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false));
-revoke all on public.important_dates from public, anon, authenticated;
-grant select, delete on public.important_dates to authenticated;
-grant insert (title, month, day, days_before) on public.important_dates to authenticated;
-
-create function public.limit_important_dates() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  perform pg_advisory_xact_lock(hashtextextended('important_dates:' || new.owner_id, 0));
-  if (select count(*) from public.important_dates where owner_id = new.owner_id) >= 30 then
-    raise exception 'too_many_dates';
-  end if;
-  return new;
-end $$;
-revoke all on function public.limit_important_dates() from public, anon, authenticated;
-create trigger limit_dates before insert on public.important_dates
-  for each row execute function public.limit_important_dates();
-
 create table public.line_outbox (
   id         uuid primary key default gen_random_uuid(), -- also LINE's retry key: a message is never delivered twice
   user_id    uuid not null references auth.users(id) on delete cascade,
   kind       text not null check (kind in ('opened', 'react', 'reply', 'yes', 'date')),
   gift_id    uuid references public.gifts(id) on delete cascade,
-  date_id    uuid references public.important_dates(id) on delete cascade,
-  on_date    date,
+  on_date    date, -- the special day, and how many days ahead this reminds of it
+  days       int,
   created_at timestamptz not null default now(),
   claimed_at timestamptz,
   attempts   int not null default 0,
   sent_at    timestamptz,
   failed     text,
-  constraint about_one check ((kind = 'date') = (date_id is not null and on_date is not null) and (kind = 'date') = (gift_id is null))
+  constraint about_one check ((kind = 'date') = (on_date is not null and days is not null) and (kind = 'date') = (gift_id is null))
 );
 create index line_outbox_waiting_idx on public.line_outbox(created_at) where sent_at is null and failed is null;
 create index line_outbox_gift_idx on public.line_outbox(gift_id);
+create unique index line_outbox_date_once on public.line_outbox(user_id, on_date, days);
 alter table public.line_outbox enable row level security;
 revoke all on public.line_outbox from public, anon, authenticated;
 
@@ -109,38 +75,28 @@ create trigger line_opened after update of opened_at on public.gifts
 create trigger line_replied after insert on public.replies for each row execute function public.gift_line_event();
 create trigger line_answered after insert on public.answers for each row execute function public.gift_line_event();
 
--- The next time a day of the year comes round, today included. 29 February falls on the 28th in other years.
-create function public.next_yearly(p_month int, p_day int, p_from date) returns date
-language sql immutable set search_path = '' as $$
-  select min(d) from (
-    select least(first + p_day - 1, (first + interval '1 month')::date - 1) as d
-    from (select make_date(extract(year from p_from)::int + n, p_month, 1) as first from generate_series(0, 1) n) months
-  ) days where d >= p_from;
-$$;
-revoke all on function public.next_yearly(int, int, date) from public, anon, authenticated;
-
--- Once a day. Also catches up on a day the job missed and on dates added late, as long as the date is still ahead.
+-- Once a day: special days that are 7 days or 1 day away, by the same rules as push_due_dates().
 create function public.queue_date_reminders(p_today date default (now() at time zone 'Asia/Bangkok')::date) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
   delete from public.line_outbox where created_at < now() - interval '30 days';
-  with upcoming as (
-    select d.id, public.next_yearly(d.month, d.day, p_today) as on_date
-    from public.important_dates d join public.line_settings s on s.user_id = d.owner_id and s.dates
-  ), due as (
-    update public.important_dates d set reminded_for = u.on_date from upcoming u
-    where u.id = d.id and u.on_date - p_today <= d.days_before and d.reminded_for is distinct from u.on_date
-    returning d.id, d.owner_id, u.on_date
-  )
-  insert into public.line_outbox(user_id, kind, date_id, on_date) select owner_id, 'date', id, on_date from due;
+  insert into public.line_outbox(user_id, kind, on_date, days)
+  select d.user_id, 'date', p_today + min(a.days), min(a.days)
+  from public.push_dates d
+  join public.line_settings s on s.user_id = d.user_id and s.dates
+  join (select x as days, p_today + x as on_day from unnest(array[7, 1]) x) a
+    on (extract(month from a.on_day) = d.month and extract(day from a.on_day) = d.day)
+    or (d.month = 2 and d.day = 29 and extract(month from a.on_day) = 2 and extract(day from a.on_day) = 28 and extract(month from a.on_day + 1) = 3)
+  group by d.user_id
+  on conflict (user_id, on_date, days) do nothing;
   get diagnostics n = row_count;
   return n;
 end $$;
 
 -- Hands waiting messages to one sender at a time. LINE remembers a retry key for 24 hours, so older rows are left alone.
 create function public.claim_line_outbox(p_limit int default 50)
-returns table(id uuid, kind text, line_sub text, gift_type text, recipient_name text, title text, on_date date, days_left int)
+returns table(id uuid, kind text, line_sub text, days int)
 language sql security definer set search_path = '' as $$
   with picked as (
     select o.id from public.line_outbox o join public.line_settings s on s.user_id = o.user_id
@@ -153,10 +109,7 @@ language sql security definer set search_path = '' as $$
   ), claimed as (
     update public.line_outbox o set claimed_at = now(), attempts = o.attempts + 1 from picked where o.id = picked.id returning o.*
   )
-  select c.id, c.kind, u.raw_app_meta_data ->> 'line_sub', g.type, g.recipient_name, d.title, c.on_date,
-         c.on_date - (c.created_at at time zone 'Asia/Bangkok')::date
-  from claimed c join auth.users u on u.id = c.user_id
-  left join public.gifts g on g.id = c.gift_id left join public.important_dates d on d.id = c.date_id;
+  select c.id, c.kind, u.raw_app_meta_data ->> 'line_sub', c.days from claimed c join auth.users u on u.id = c.user_id;
 $$;
 
 create function public.finish_line_outbox(p_id uuid, p_failed text default null) returns void

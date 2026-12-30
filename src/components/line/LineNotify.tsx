@@ -6,14 +6,16 @@ import { lineState, setLineSwitch, type LineState, type LineSwitch } from "@/lib
 
 const LABEL: Record<LineSwitch, string> = {
   gifts: "แจ้งทาง LINE เมื่อผู้รับเปิดหรือตอบกลับ",
-  dates: "เตือนวันสำคัญทาง LINE",
+  dates: "เตือนวันสำคัญทาง LINE ล่วงหน้า 7 วันและ 1 วัน",
 };
+
+const SWITCHES: LineSwitch[] = ["gifts", "dates"];
 
 /**
  * Switches for messages from our LINE account. `quiet` (on /my) shows nothing unless they can be used;
  * without it (on /dates) the component explains what is missing.
  */
-export default function LineNotify({ show, quiet = false }: { show: LineSwitch[]; quiet?: boolean }) {
+export default function LineNotify({ quiet = false }: { quiet?: boolean }) {
   const account = useAccount();
   const id = account && !account.guest ? account.id : null;
   const [state, setState] = useState<LineState | "failed" | null>(null);
@@ -60,7 +62,7 @@ export default function LineNotify({ show, quiet = false }: { show: LineSwitch[]
           <a className="btn mt-2 bg-[var(--brand-line)] px-4 py-2 text-ink" href={state.addUrl} target="_blank" rel="noreferrer">เพิ่มเพื่อนใน LINE</a>
         </div>
       )}
-      {show.map((which) => (
+      {SWITCHES.map((which) => (
         <label key={which} className="flex min-h-11 items-center gap-3 font-bold">
           <input type="checkbox" className="size-5 shrink-0" checked={state[which]} disabled={!!busy || (!state.friend && !state[which])}
             onChange={(e) => void change(which, e.target.checked)} />
@@ -68,7 +70,7 @@ export default function LineNotify({ show, quiet = false }: { show: LineSwitch[]
         </label>
       ))}
       {error && <p role="alert" className="alert-error">{error}</p>}
-      {quiet && <Link href="/dates" className="inline-flex min-h-11 items-center underline">ตั้งเตือนวันสำคัญ</Link>}
+      {quiet && <Link href="/dates" className="inline-flex min-h-11 items-center underline">ใส่วันสำคัญ</Link>}
     </section>
   );
 }

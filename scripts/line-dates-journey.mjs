@@ -27,14 +27,10 @@ try {
       }
       if (url.pathname.endsWith("/auth/v1/user")) return send(user);
       if (url.pathname.endsWith("/rest/v1/gifts")) return send([]);
-      if (url.pathname.endsWith("/rest/v1/important_dates")) {
-        if (req.method() === "POST") {
-          if (rows.length >= 2) return send({ message: "too_many_dates", code: "P0001" }, 400);
-          rows.push({ id: String(rows.length + 1), ...req.postDataJSON() });
-          return send(null, 201);
-        }
-        if (req.method() === "DELETE") { rows = rows.filter(r => "eq." + r.id !== url.searchParams.get("id")); return send(null); }
-        return send(rows);
+      if (url.pathname === "/api/push/dates") {
+        if (req.method() === "POST") rows.push({ id: String(rows.length + 1), ...req.postDataJSON() });
+        if (req.method() === "DELETE") rows = rows.filter(r => r.id !== req.postDataJSON().id);
+        return send({ dates: rows });
       }
       return url.origin === origin && req.method() === "GET" ? route.continue() : route.abort();
     });
@@ -48,23 +44,12 @@ try {
     await remind.check();
     assert.deepEqual(posted, [{ dates: true }]);
 
-    const add = async (name, day, month) => {
-      await page.getByLabel("ชื่อวัน").fill(name);
-      await page.getByLabel("เดือน").selectOption(String(month));
-      await page.getByLabel("วันที่").selectOption(String(day));
-      await page.getByRole("button", { name: "บันทึกวันนี้ไว้" }).click();
-    };
-    await add("วันเกิดแม่", 31, 1);
-    await page.getByText("31 มกราคม").waitFor();
     // a shorter month pulls the day back instead of saving 31 February
-    await page.getByLabel("วันที่").selectOption("31");
-    await page.getByLabel("เดือน").selectOption("2");
-    assert.equal(await page.getByLabel("วันที่").inputValue(), "29");
-    await add("วันครบรอบที่ชื่อยาวมาก".repeat(2), 14, 2);
-    await page.getByText("14 กุมภาพันธ์").waitFor();
-    assert.deepEqual(rows.map(r => [r.month, r.day, r.days_before]), [[1, 31, 3], [2, 14, 3]]);
-    await add("เกิน", 1, 3);
-    await page.getByText("เก็บได้ไม่เกิน 30 วัน").waitFor();
+    await page.getByRole("combobox", { name: "วันที่" }).selectOption("31");
+    await page.getByRole("combobox", { name: "เดือน" }).selectOption("2");
+    await page.getByRole("button", { name: "เพิ่มวัน" }).click();
+    await page.getByText("29 ก.พ.").waitFor();
+    assert.deepEqual(rows.map(r => [r.month, r.day]), [[2, 29]]);
     if (shots) await page.screenshot({ path: `${shots}/dates-${width}.png`, fullPage: true });
     await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const axe = () => page.evaluate(async () => ({
@@ -72,10 +57,9 @@ try {
       violations: (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } })).violations.map(v => [v.id, v.nodes[0].html.slice(0, 120)]),
     }));
     assert.deepEqual(await axe(), { overflow: 0, violations: [] });
-    await page.getByRole("button", { name: "ลบ วันเกิดแม่" }).click();
-    await page.getByRole("button", { name: "ยืนยัน" }).click();
-    await page.getByText("31 มกราคม").waitFor({ state: "detached" });
-    assert.equal(rows.length, 1);
+    await page.getByRole("button", { name: "ลบวันที่ 29 ก.พ." }).click();
+    await page.getByText("29 ก.พ.").first().waitFor({ state: "detached" });
+    assert.equal(rows.length, 0);
 
     await page.goto(origin + "/my");
     await page.getByLabel("แจ้งทาง LINE เมื่อผู้รับเปิดหรือตอบกลับ").check();
@@ -85,7 +69,7 @@ try {
     line = { on: false };
     await page.reload();
     await page.getByText("ยังไม่มีของขวัญเลย").waitFor();
-    assert.equal(await page.getByText("ตั้งเตือนวันสำคัญ").count(), 0);
+    assert.equal(await page.getByText("ใส่วันสำคัญ").count(), 0);
     await context.close();
     console.log("PASS LINE switches and important dates", width);
   }

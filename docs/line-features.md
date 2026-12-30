@@ -18,7 +18,7 @@
 | 4 | แจ้งผู้ส่งทาง LINE OA (เปิดแล้ว / ตอบกลับ / YES) | 2 | 🟡 | ผู้ส่งเปิดเองที่ `/my` ต้องล็อกอินด้วย LINE และเพิ่ม OA เป็นเพื่อน ยังไม่มีเตือนลิงก์ใกล้หมดอายุ |
 | 5 | รดน้ำต้นไม้ (/grow) จากในแชท | 2 | ⬜ | ปุ่ม postback ในข้อความ แล้วตอบกลับด้วย reply message ซึ่งไม่กินโควตา |
 | 6 | แจ้งเมื่อจดหมายในขวดโหลปลดล็อก | 2 | ⬜ | ใช้ได้เมื่อผู้รับล็อกอินด้วย LINE และเพิ่ม OA แล้ว ข้อ 2 ปูทางไว้แล้ว |
-| 7 | วันสำคัญ + เตือนล่วงหน้า 1, 3 หรือ 7 วัน | 3 | 🟡 | หน้า `/dates` ผู้ใช้กรอกวันเอง เพราะ LINE ไม่ให้วันเกิดเพื่อน เตือนทุกปีตอน 9 โมงเช้า |
+| 7 | วันสำคัญ + เตือนล่วงหน้า 7 วันและ 1 วัน | 3 | 🟡 | ใช้รายการวันเดียวกับแจ้งเตือนบนเครื่อง (`push_dates`) แก้ได้ที่ `/my` หรือ `/dates` เตือนทุกปีช่วง 9 โมงเช้า |
 | 8 | Rich menu ของ OA | 3 | ⬜ | ปุ่มลัด: ทำช่อดอกไม้, ของขวัญของฉัน, ใครเปิดแล้ว |
 | 9 | ส่งของขวัญตั้งเวลาผ่าน LINE | 3 | ⬜ | ถึงเวลาแล้วเตือนผู้ส่งให้กดส่งการ์ด (ส่งหาผู้รับที่ไม่ใช่เพื่อน OA ไม่ได้) |
 | 10 | สติกเกอร์ LINE หมีมาสคอต | 3 | ⬜ | งานการตลาด ไม่ใช่โค้ด |
@@ -87,7 +87,7 @@
 
 ## ตั้งค่าข้อ 4 และ 7 (ข้อความจาก LINE OA)
 
-1. ลง `supabase/migrations/20261231010000_line_notify.sql` ในฐานข้อมูลจริง
+1. ลง `supabase/migrations/20261231010000_line_notify.sql` ในฐานข้อมูลจริง หลัง `20261230140000_notifications.sql`
 2. สร้าง LINE Official Account ที่ https://manager.line.biz/ แล้วเปิด Messaging API ในหน้าตั้งค่า เลือก provider **เดียวกับ LINE Login** (channel 2013301297) เลือกแล้วเปลี่ยนไม่ได้ ถ้าคนละ provider รหัสผู้ใช้จะไม่ตรงกัน และทุกคนจะขึ้นว่ายังไม่ได้เพิ่มเพื่อน
 3. ออก Channel access token (long-lived) ใน LINE Developers Console แล้วใส่ใน Vercel ชื่อ `LINE_CHANNEL_ACCESS_TOKEN` จากนั้น Redeploy ต้องมี `CRON_SECRET` และ `SUPABASE_SERVICE_ROLE_KEY` ด้วย
 4. ถ้ายังไม่ใส่ token ปุ่มแจ้งเตือนจะไม่ขึ้น และไม่มีข้อความถูกส่ง
@@ -96,7 +96,7 @@
 
 การนับข้อความ: LINE นับ 1 ข้อความต่อการส่งหาผู้รับ 1 คน ของขวัญ 1 ชิ้นปกติใช้ 1–3 ข้อความ (เปิด, อีโมจิ, ข้อความ) และไม่เกิน 8 ถ้าผู้ส่งยังไม่อ่านคำตอบเดิมจะไม่แจ้งซ้ำ เมื่อโควตาหมด ข้อความนั้นถูกข้ามและไม่ส่งย้อนหลัง
 
-ลำดับงาน: ฐานข้อมูลเก็บข้อความที่รอส่งใน `line_outbox` (trigger ของ `gifts`, `replies`, `answers`) → เบราว์เซอร์ผู้รับเรียก `/api/line/flush` ให้ส่งทันที → `/api/cron/line-reminders` ทุกวัน 9 โมงเช้าใส่คิววันสำคัญและเก็บตกที่ค้าง โค้ดอยู่ใน `src/lib/linePush.ts`, `src/lib/lineNotice.ts`, `src/components/line/LineNotify.tsx`, `src/components/line/Dates.tsx`
+ลำดับงาน: ฐานข้อมูลเก็บข้อความที่รอส่งใน `line_outbox` (trigger ของ `gifts`, `replies`, `answers`) → เบราว์เซอร์ผู้รับเรียก `/api/push/event` ซึ่งส่งแจ้งเตือนบนเครื่องและข้อความ LINE ที่รออยู่ → `/api/cron/line-reminders` ทุกวัน 9 โมงเช้าใส่คิววันสำคัญและเก็บตกที่ค้าง โค้ดอยู่ใน `src/lib/linePush.ts`, `src/lib/lineNotice.ts`, `src/components/line/LineNotify.tsx`, `src/components/line/LineDates.tsx`
 
 ทดสอบ: `scripts/line-notify-test.sql`, `scripts/line-notify-test.mjs`, `scripts/line-dates-journey.mjs`
 

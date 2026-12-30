@@ -65,6 +65,18 @@ export async function POST(req: Request) {
       .eq("owner_id", user.id).eq("id", body.giftId).maybeSingle();
     if (readError || !gift || !movesUp(gift).some((p) => orderPlan(p, gift) === plan))
       return fail("โปรดตรวจสถานะในของขวัญของฉันก่อนชำระเงิน", 409);
+    // A PromptPay QR cannot be taken back, so a second price is only opened once the sender says the first was not paid.
+    if (body.replace !== true) {
+      const { data: open, error: openError } = await db.from("ask_orders").select("plan,baht")
+        .eq("owner_id", user.id).eq("gift_id", body.giftId).neq("plan", plan).is("paid_at", null)
+        .gt("created_at", new Date(Date.now() - 86400000).toISOString())
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (openError) return fail("ตรวจรายการเดิมไม่ได้ กรุณาลองใหม่ก่อนโอน", 503);
+      if (open) {
+        const name = validOrder(open.plan) ? products[open.plan].name : "แพ็กเกจเดิม";
+        return reply({ code: "open_order", error: `มี QR ของ ${name} ${open.baht} บาทค้างอยู่ ถ้าโอนไปแล้ว ให้ยกเลิกแล้วเลือก ${name} เพื่อแนบสลิป ถ้ายังไม่ได้โอน กดยืนยันเพื่อใช้ QR ใหม่แทน` }, 409);
+      }
+    }
     const { data, error } = await db.rpc("ask_checkout", {
       p_owner: user.id, p_gift: body.giftId, p_plan: plan, p_baht: amount,
     });

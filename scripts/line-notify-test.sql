@@ -3,7 +3,7 @@
 begin;
 do $$
 declare owner uuid := gen_random_uuid(); quiet uuid := gen_random_uuid(); reader uuid := gen_random_uuid();
-  g public.gifts; q public.gifts; kinds text[]; n int; r record;
+  g public.gifts; q public.gifts; kinds text[]; n int;
 begin
   insert into auth.users(id, instance_id, aud, role, raw_app_meta_data)
     select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '{"line_sub":"U00000000000000000000000000000001"}'::jsonb
@@ -40,7 +40,7 @@ begin
   assert (select count(*) from line_outbox where gift_id = g.id) = 8, 'the cap per gift does not hold';
 
   -- claiming: each row once, given up on or sent only once
-  select count(*), count(*) filter (where c.line_sub like 'U%' and c.recipient_name = 'Mind') into n from claim_line_outbox(100) c;
+  select count(*) filter (where c.line_sub like 'U%') into n from claim_line_outbox(100) c;
   assert n = 8, 'claimed ' || n;
   assert not exists (select from claim_line_outbox(100)), 'claimed twice';
   update line_outbox set claimed_at = now() - interval '3 minutes';
@@ -60,28 +60,17 @@ begin
   assert reply_to_gift(g.slug, '', 'still works'), 'reply failed with the queue';
   alter table line_outbox drop constraint broken;
 
-  assert next_yearly(12, 31, '2026-12-31') = '2026-12-31' and next_yearly(1, 1, '2026-12-31') = '2027-01-01'
-    and next_yearly(2, 29, '2026-12-31') = '2027-02-28' and next_yearly(2, 29, '2028-01-01') = '2028-02-29'
-    and next_yearly(2, 29, '2027-03-01') = '2028-02-29' and next_yearly(4, 30, '2026-05-01') = '2027-04-30', 'next_yearly';
+  insert into push_dates(user_id, month, day) values (owner, 1, 2), (owner, 1, 8), (owner, 2, 29), (quiet, 1, 2);
+  assert queue_date_reminders('2026-12-26') = 1, 'a week ahead, across the year, only for those who asked';
+  assert queue_date_reminders('2026-12-26') = 0, 'reminded twice';
+  assert queue_date_reminders('2026-12-27') = 0, 'nothing due';
+  assert queue_date_reminders('2027-01-01') = 1, 'two days due at once are one message';
+  assert (select array_agg(days || ' ' || on_date order by on_date, days) from line_outbox) = array['1 2027-01-02', '7 2027-01-02'], 'nearest first';
+  assert queue_date_reminders('2027-02-21') = 1 and queue_date_reminders('2027-02-27') = 1, '29 February in a short year';
+  assert queue_date_reminders('2028-02-27') = 0 and queue_date_reminders('2028-02-28') = 1, '29 February in a leap year';
+  assert queue_date_reminders('2027-12-26') = 1, 'next year reminds again';
+  assert (select count(*) from claim_line_outbox(100) where kind = 'date' and days in (1, 7)) = 6, 'reminder rows';
 
-  insert into important_dates(owner_id, title, month, day, days_before) values
-    (owner, 'Mum', 1, 2, 3), (owner, 'Late', 12, 31, 7), (owner, 'Far', 1, 20, 7), (quiet, 'Off', 1, 2, 3);
-  assert queue_date_reminders('2026-12-29') = 1, 'only Late is due (2 days left)';
-  assert queue_date_reminders('2026-12-30') = 1, 'Mum is due 3 days ahead, across the year';
-  assert queue_date_reminders('2026-12-31') = 0 and queue_date_reminders('2027-01-02') = 0, 'reminded twice';
-  assert queue_date_reminders('2027-01-14') = 1, 'a missed day is caught up';
-  assert queue_date_reminders('2027-12-30') = 2, 'next year reminds again';
-  select * into r from claim_line_outbox(100) where title = 'Mum' limit 1;
-  assert r.kind = 'date' and r.on_date is not null and r.gift_type is null, 'reminder row';
-
-  begin
-    insert into important_dates(owner_id, title, month, day) values (owner, 'x', 4, 31);
-    raise exception 'accepted 31 April';
-  exception when check_violation then null; end;
-  begin
-    insert into important_dates(owner_id, title, month, day) select owner, 'x', 1, 1 from generate_series(1, 28);
-    raise exception 'no limit';
-  exception when raise_exception then assert sqlerrm = 'too_many_dates', sqlerrm; end;
   perform set_config('t.owner', owner::text, true);
 end $$;
 
@@ -91,21 +80,13 @@ do $$
 declare t text;
 begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('t.owner'))::text, true);
-  assert (select count(*) from important_dates) = 3, 'sees only their own dates';
-  insert into important_dates(title, month, day) values ('Mine', 5, 5);
-  delete from important_dates where title = 'Mine';
   foreach t in array array['select from line_outbox', 'select from line_settings', 'select claim_line_outbox(1)', 'select queue_date_reminders()',
-    'update line_settings set gifts = true', 'update important_dates set reminded_for = null',
+    'update line_settings set gifts = true',
     format('select queue_gift_line(%L, %L)', gen_random_uuid(), 'opened')] loop
     begin
       execute t;
       raise exception 'allowed: %', t;
     exception when insufficient_privilege then null; end;
   end loop;
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('t.owner'), 'is_anonymous', true)::text, true);
-  begin
-    insert into important_dates(title, month, day) values ('Guest', 5, 5);
-    raise exception 'a guest saved a date';
-  exception when insufficient_privilege then null; end;
 end $$;
 rollback;

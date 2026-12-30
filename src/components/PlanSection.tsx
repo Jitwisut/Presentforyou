@@ -9,6 +9,7 @@ import { changeExtras, hasExtras, useForever } from "@/lib/forever";
 import { confirmAction } from "./ConfirmModal";
 import ForeverPicker, { PaidExtras } from "./forever/ForeverPicker";
 import PackagePrice from "./PackagePrice";
+import FreeDraftNote from "./FreeDraftNote";
 import { usePricing } from "@/lib/siteFlags";
 
 /**
@@ -53,6 +54,7 @@ export default function PlanSection<P>({ gift, plan, persist, setGift, run, busy
     return (
       <>
         <p className="sticker-sm bg-mint p-3 text-sm font-bold">✓ {unlockedWord(plan.paid)} · {plan.paid.name} · ลิงก์เปิดได้ {plan.paid.duration}</p>
+        <FreeDraftNote gift={gift} />
         <PaidExtras gift={gift} busy={!!busy} />
       </>
     );

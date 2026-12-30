@@ -1,15 +1,15 @@
 import { authDb } from "@/lib/authServer";
 import { flushLine, linePushOn } from "@/lib/linePush";
+import { cronAllowed } from "@/lib/pushServer";
 
-// Queues reminders for important dates and sends them, plus anything a recipient's browser did not manage to send.
+// Queues reminders for special days and sends them, plus anything a recipient's browser did not manage to send.
 // Daily at 9:00 Bangkok time (vercel.json); Vercel Cron sends `Authorization: Bearer $CRON_SECRET`.
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("unauthorized", { status: 401 });
+  if (!cronAllowed(req)) return new Response("unauthorized", { status: 401 });
   if (!linePushOn()) return Response.json({ off: true });
   const { data: queued, error } = await authDb().rpc("queue_date_reminders");
   if (error) return Response.json({ error: "reminders_failed", step: "queue" }, { status: 500 });
