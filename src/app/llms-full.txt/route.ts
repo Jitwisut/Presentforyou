@@ -3,6 +3,7 @@ import { toolGuides } from "@/lib/seo/tools";
 import { enPages, enUrl } from "@/lib/seo/en";
 import { ideas } from "@/lib/seo/ideas";
 import { wishes } from "@/lib/seo/wishes";
+import { refund } from "@/lib/seo/refund";
 import { href } from "@/lib/seo/site";
 import { minimumPackage, PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 
@@ -29,6 +30,10 @@ export function GET() {
     }),
     "",
     "Note: During site-wide free promotions all packages are 0 THB. Normally 9 of 11 tools can be sent free with Starter; Snowglobe (/snowglobe) and Grow Plant (/grow) are free to design/preview and require Lover or Forever to send.",
+    "",
+    `## Refund Policy (Thai: ${href("/terms")}#refund, English: ${enUrl("/about")}#refund)`,
+    "",
+    ...refund.en.map((item, i) => `${i + 1}. ${item}`),
     "",
     "## 11 Interactive Digital Gift Tools",
     "",

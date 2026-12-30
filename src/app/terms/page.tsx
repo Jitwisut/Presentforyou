@@ -5,6 +5,7 @@ import { SiteFooter, Trail } from "@/components/seo/Content";
 import { Graph } from "@/components/seo/Graph";
 import { KEEP_DAYS, PACKAGES, PACKAGE_IDS } from "@/lib/packages";
 import { catalog, contact } from "@/lib/seo/catalog";
+import { refund } from "@/lib/seo/refund";
 import { metadataFor } from "@/lib/seo/site";
 
 export const metadata = metadataFor("/terms");
@@ -52,6 +53,16 @@ const sections = [
       </ul>
       <p>บางแบบหรือของตกแต่งบางชิ้นต้องใช้ Lover หรือ Forever หากอยู่ในช่วงส่งฟรี ไม่ต้องโอนเงิน หากมีค่าใช้จ่าย ให้ตรวจสอบ <Link href="/#pricing" className="underline">รายละเอียดแพ็กเกจ</Link> ยอดเงิน ชื่อผู้รับเงิน และเวลาที่ต้องชำระก่อนโอนผ่านพร้อมเพย์ แล้วส่งสลิปให้ระบบตรวจสอบ</p>
       <p>ถ้าโอนแล้วแต่ยังไม่ปลดล็อก อย่าโอนซ้ำ เก็บสลิปและเลขรายการไว้ ตรวจข้อความแจ้งผลในเบราว์เซอร์เดิม และอย่าเผยแพร่สลิปในพื้นที่สาธารณะ ข้อกำหนดนี้ไม่ตัดสิทธิของผู้บริโภคตามกฎหมายที่ใช้บังคับ</p>
+    </>,
+  },
+  {
+    id: "refund", title: "นโยบายการคืนเงิน",
+    body: <>
+      <ol className="list-decimal space-y-2 pl-6 marker:font-bold">
+        {refund.th.map(item => <li key={item}>{item}</li>)}
+      </ol>
+      <p>ขอคืนเงินทางอีเมล <a className="underline" href={`mailto:${contact.email}`}>{contact.email}</a> โดยแนบสลิปและใช้เลขรายการที่แสดงตอนชำระเงินเป็นเลขอ้างอิง หากปิดหน้าชำระเงินไปแล้ว ให้กด “โอนแล้ว? ตรวจรายการเดิม” ในหน้า <Link href="/my" className="underline">ของขวัญของฉัน</Link></p>
+      <p><Link href="/en/about#refund" hrefLang="en" lang="en" className="underline">Read the refund policy in English</Link></p>
     </>,
   },
   {

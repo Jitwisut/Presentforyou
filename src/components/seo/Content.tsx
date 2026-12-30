@@ -237,6 +237,7 @@ function GuideLinks({ path }: { path?: Path }) {
         <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
         <Link href="/about">เกี่ยวกับ presentmellow</Link>
         <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
+        <Link href="/terms#refund">นโยบายการคืนเงิน</Link>
         <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
         <Link href="/about#contact">ติดต่อเรา</Link>
         <a href={contact.profiles[0]} target="_blank" rel="noopener">Instagram</a>

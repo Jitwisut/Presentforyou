@@ -139,6 +139,7 @@ export default function GiftCheckout<P>({ plan, gift, disabled, persist, setGift
               </label>
               <p className="text-xs">เมื่อกดตรวจสอบ รูปจะส่งให้ Slip2Go ตรวจรายการ เว็บไม่เก็บรูปสลิป ใช้เบราว์เซอร์เดิมจนกว่าจะได้ลิงก์</p>
             </div>
+            <a className="mr-4 inline-block py-3 underline" href="/terms#refund" target="_blank" rel="noreferrer">นโยบายการคืนเงิน</a>
             <a className="inline-block py-3 underline" href="/about#contact" target="_blank" rel="noreferrer">ติดต่อเรื่องการชำระเงิน</a>
             {message && <p role="alert" className="alert-error text-sm">{message} · หากโอนแล้วอย่าโอนซ้ำ</p>}
             <button className="btn btn-primary w-full" disabled={!file || !!busy} onClick={() => verify()}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสลิปและปลดล็อก"}</button>
