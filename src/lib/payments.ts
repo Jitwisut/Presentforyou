@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { FREE_DRAFT_DAYS } from "./packages";
 import { paymentConfig, type PaymentOverride } from "./slip2go";
 
 /**
@@ -11,15 +12,19 @@ export async function livePaymentConfig() {
 }
 
 /** Free mode (admin switch): Lover and Forever unlock for 0 baht. A failed read must never be interpreted as permission to charge. */
-export async function freeModeOn() {
+export const freeModeOn = async () => (await freeModeState())?.on ?? null;
+
+/** `ends`: when free packages on unsent drafts stop working (free_drafts_end in the database), once free mode is off. */
+export async function freeModeState(): Promise<{ on: boolean; ends: string | null } | null> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return null;
   try {
     const db = createClient(process.env.SUPABASE_INTERNAL_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data, error } = await db.from("site_settings").select("value").eq("key", "free_mode").abortSignal(AbortSignal.timeout(4000)).maybeSingle();
-    return error || (data && typeof data.value !== "boolean") ? null : data?.value === true;
+    const { data, error } = await db.from("site_settings").select("value,updated_at").eq("key", "free_mode").abortSignal(AbortSignal.timeout(4000)).maybeSingle();
+    if (error || (data && typeof data.value !== "boolean")) return null;
+    return { on: data?.value === true, ends: data?.value === false ? new Date(Date.parse(data.updated_at) + FREE_DRAFT_DAYS * 86_400_000).toISOString() : null };
   } catch {
     return null;
   }

@@ -1,6 +1,6 @@
 // What a package gives, and that the brand mark is drawn on free gifts only.
 import assert from "node:assert/strict";
-import { orderPlan, PACKAGE_ORDERS, PACKAGES, paidPackage, upgradesFor } from "../src/lib/packages.ts";
+import { deleteWarning, orderPlan, PACKAGE_ORDERS, PACKAGES, paidPackage, upgradesFor } from "../src/lib/packages.ts";
 import { clock, timeLeft } from "../src/lib/keep.ts";
 import { drawMark, markShown, showMark, watchMark } from "../src/lib/watermark.ts";
 
@@ -40,3 +40,13 @@ const price = (g) => PACKAGE_ORDERS[orderPlan("forever", g)].price;
 assert.deepEqual([price(), price(sent()), price(sent({ package: "lover" })), price(sent({ package: "lover", free_unlocked_at: at(-1) }))], [59, 59, 20, 59]);
 assert.deepEqual([clock(65_000), clock(-5), clock(3 * 86_400_000), timeLeft(90 * 60_000), timeLeft(20_000)], ["1:05", "0:00", "3 วัน", "1 ชั่วโมง 30 นาที", "ไม่ถึงนาที"]);
 console.log("PASS upgrades after sending");
+
+// Deleting: only a payment that would be lost is named.
+const draft = (more) => sent({ status: "draft", expires_at: null, ...more });
+assert.match(deleteWarning(draft({ package: "lover", tier: "days_15" }), now), /จ่ายเงินแล้ว \(Lover\)/);
+assert.match(deleteWarning(sent({ package: "forever", tier: "year", expires_at: at(1) }), now), /จ่ายเงินแล้ว \(Forever\)/);
+assert.match(deleteWarning(draft({ tier: "days_7" }), now), /แพ็กเกจเดิม/, "old paid gifts");
+assert.equal(deleteWarning(sent({ package: "lover", tier: "days_15", expires_at: at(-1) }), now), null, "the link already ended");
+assert.equal(deleteWarning(draft({ package: "forever", tier: "year", free_unlocked_at: at(-1) }), now), null, "free mode");
+assert.equal(deleteWarning(draft(), now), null);
+console.log("PASS delete warning");

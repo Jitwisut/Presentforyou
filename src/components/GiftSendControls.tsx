@@ -3,7 +3,7 @@
 import Link from "@/components/FeedbackLink";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
+import { FreePackageEndedError, saveErrorText, sendGift, type GiftRow } from "@/lib/gifts";
 import { track } from "@/lib/analytics";
 import type { Tool } from "@/lib/seo/catalog";
 import { ChooseDraft, type DraftConflict } from "./DraftConflict";
@@ -37,7 +37,13 @@ export function useGiftSend<P>(persist: () => Promise<GiftRow<P>>, setGift: (row
   const send = () => run("send", async () => {
     const unlock = schedule.confirmTime();
     const row = await persist();
-    if (row.status === "draft") setGift(await sendGift<P>(row.id, unlock, row.updated_at));
+    if (row.status !== "draft") return;
+    try {
+      setGift(await sendGift<P>(row.id, unlock, row.updated_at));
+    } catch (e) {
+      if (e instanceof FreePackageEndedError) setGift(e.row as GiftRow<P>);
+      throw e;
+    }
   });
 
   return { ...schedule, schedule, busy, error, run, send };

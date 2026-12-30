@@ -4,6 +4,7 @@ import { confirmAction } from "@/components/ConfirmModal";
 import { setFreeMode } from "@/app/admin/(panel)/settings/actions";
 import { useAdminAction } from "./useAdminAction";
 import Toggle from "./Toggle";
+import { FREE_DRAFT_DAYS } from "@/lib/packages";
 
 /** The switch shows the saved value; the server action revalidates this page so `enabled` follows the change. */
 export default function FreeModeSettings({ enabled, canEdit }: { enabled: boolean; canEdit: boolean }) {
@@ -11,7 +12,7 @@ export default function FreeModeSettings({ enabled, canEdit }: { enabled: boolea
   const change = async (v: boolean) => {
     const ask = v
       ? "เปิดโหมดส่งฟรี? ทุกคนจะเลือก Lover หรือ Forever ได้โดยไม่ต้องจ่ายเงินจนกว่าจะปิด"
-      : "ปิดโหมดส่งฟรี? ของขวัญที่ปลดล็อกไปแล้วยังใช้ได้ตามเดิม แต่ชิ้นใหม่ต้องจ่ายตามราคาปกติ";
+      : "ปิดโหมดส่งฟรี? ชิ้นที่ส่งแล้วใช้ได้ตามเดิม ร่างที่รับแพ็กฟรีไว้ต้องส่งภายใน " + FREE_DRAFT_DAYS + " วัน ส่วนชิ้นใหม่ต้องจ่ายตามราคาปกติ";
     if (await confirmAction(ask)) run("free", () => setFreeMode(v));
   };
   return (
