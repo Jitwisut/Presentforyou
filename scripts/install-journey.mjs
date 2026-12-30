@@ -110,6 +110,17 @@ for (const engine of [webkit, chromium]) {
       await app.page.getByText("ยังไม่ได้ย้ายมาที่นี่").waitFor();
       assert.equal(await app.card.count(), 0);
       await app.page.screenshot({ path: `${shots}/install-inside-app.png` });
+      // the row of buttons: no browser bar here, so this is the way around
+      const bar = app.page.getByRole("navigation", { name: "เมนูแอป" });
+      assert.equal(await bar.getByRole("link", { name: "ของฉัน" }).getAttribute("aria-current"), "page");
+      await app.page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      const last = await app.page.locator("main").boundingBox(), row = await bar.boundingBox();
+      assert(last.y + last.height <= row.y + 1, "the bar covers the end of the page");
+      await bar.getByRole("link", { name: "ทำของขวัญ" }).click();
+      await app.page.waitForURL(origin + "/#products");
+      await app.page.screenshot({ path: `${shots}/app-home.png` });
+      await app.page.goto(origin + "/jar", { waitUntil: "networkidle" });
+      assert.equal(await bar.count(), 0, "a builder keeps the whole screen");
       await app.page.goto(origin + "/login", { waitUntil: "networkidle" });
       await app.page.getByText("LINE จะให้กรอกอีเมลและรหัสผ่านของ LINE").waitFor();
       const start = app.page.waitForRequest((r) => r.url().includes("/api/auth/line/start"));
@@ -122,6 +133,7 @@ for (const engine of [webkit, chromium]) {
         const v = await visitor(browser, UA[name], { width: name === "computer" ? 1440 : 390 });
         await v.my();
         assert.equal(await v.card.count(), 0, name);
+        assert.equal(await v.page.locator(".app-bar, .app-welcome").count(), 0, "a browser tab stays as it was");
         if (name === "android") {
           await v.page.evaluate(() => {
             const e = new Event("beforeinstallprompt", { cancelable: true });
