@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import CopyNote from "@/components/seo/CopyNote";
 import { Graph } from "@/components/seo/Graph";
 import Phrases from "@/components/Phrases";
-import { Byline, Compare, Faq, SiteFooter, Sources, Summary, Trail, WishTips } from "@/components/seo/Content";
+import { Byline, Compare, Example, Faq, SiteFooter, Sources, Summary, Trail, WishTips } from "@/components/seo/Content";
 import { catalog, wishCategories } from "@/lib/seo/catalog";
 import { wishCount, wishes } from "@/lib/seo/wishes";
 import { occasionSources } from "@/lib/seo/notes";
@@ -69,6 +69,13 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             ["ใส่ลงในอะไรได้", item.tools.map(tool => catalog[`/${tool}`].name).join(" · ")],
             ["ค่าใช้จ่าย", "คัดลอกข้อความไปใช้ได้ฟรี"],
           ]} />
+
+          {item.card && (
+            <section aria-label="รูปการ์ดสำหรับบันทึก" className="space-y-3 text-center">
+              <Example {...item.card} />
+              <a className="btn btn-ghost" href={item.card.image} download={`presentmellow-${slug}.jpg`}>บันทึกรูปการ์ด</a>
+            </section>
+          )}
 
           {item.groups.length > 1 && (
             <nav id="toc" aria-label="หมวดข้อความในหน้านี้" className="table-of-contents sticker-sm bg-white p-5">

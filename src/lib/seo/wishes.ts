@@ -13,6 +13,8 @@ export interface WishCollection {
   color: string;
   tools: readonly [Tool, Tool];
   occasion: Occasion;
+  /** A 1000×650 picture with a wish on it, for people to save and send. */
+  card?: { image: string; alt: string; caption: string };
   groups: readonly WishGroup[];
   faq: readonly (readonly [string, string])[];
   relatedWishes: readonly [WishCategory, WishCategory];
@@ -163,12 +165,17 @@ export const wishes: Record<WishCategory, WishCollection> = {
   },
   anniversary: {
     heading: "คำอวยพรวันครบรอบแฟน สั้น ยาว ซึ้ง ๆ ครบ 1 เดือน 1 ปี",
-    intro: "รวมคำอวยพรวันครบรอบแฟนทั้งแบบสั้น ๆ แบบยาว ๆ ซึ้ง ๆ ครบ 1 เดือน ครบ 1 ปี รักทางไกล และภาษาอังกฤษ กดคัดลอกฟรีแล้วส่งได้เลย หรือนำไปเล่าเรื่องในหนังสือบอกรักป๊อปอัพ 3D แถบโฟโต้บูธ หรือช่อดอกไม้ออนไลน์ส่งให้แฟนทาง LINE",
+    intro: "รวมคำอวยพรวันครบรอบแฟนทั้งแบบสั้น ๆ แบบยาว ๆ ซึ้ง ๆ ครบ 1 เดือน ครบ 1 ปี รักทางไกล และภาษาอังกฤษ พร้อมรูปการ์ดวันครบรอบ กดคัดลอกฟรีแล้วส่งได้เลย หรือนำไปเล่าเรื่องในหนังสือบอกรักป๊อปอัพ 3D แถบโฟโต้บูธ หรือช่อดอกไม้ออนไลน์ส่งให้แฟนทาง LINE",
     image: "/products/ask.webp",
     alt: "หนังสือป๊อปอัพ 3D สำหรับวันครบรอบ",
     color: "bg-pink",
     tools: ["ask", "photobooth"],
     occasion: "anniversary",
+    card: {
+      image: "/line/anniversary.jpg",
+      alt: "การ์ดสุขสันต์วันครบรอบนะ รักเธอเหมือนเดิม แต่มากกว่าเดิม",
+      caption: "การ์ดวันครบรอบ บันทึกรูปแล้วส่งให้แฟนได้เลย",
+    },
     groups: [
       {
         title: "คำอวยพรวันครบรอบแฟนสั้น ๆ และแคปชั่น",
@@ -201,6 +208,11 @@ export const wishes: Record<WishCategory, WishCollection> = {
           "30 วันที่ผ่านมาเราได้รู้จักเธอมากขึ้นทุกวัน และยิ่งรู้จักก็ยิ่งชอบ เดือนที่ 2 ขอฝากตัวด้วยนะ",
           "สุขสันต์วันครบรอบ 1 เดือนนะ เดือนเดียวอาจดูไม่นาน แต่พอเป็นเดือนที่มีเธออยู่ด้วย เรากลับจำได้เกือบทุกวันเลย ทั้งวันที่เดินเล่นกันจนลืมเวลา ทั้งคืนที่คุยกันจนเผลอหลับ ขอบคุณที่ค่อย ๆ เรียนรู้กันอย่างใจเย็น ขอให้เราน่ารักต่อกันแบบนี้ไปอีกหลาย ๆ เดือนนะ",
           "ครบเดือนแรกแล้ว ขอสรุปผลว่าแฟนน่ารักเกินคาด ขอต่อสัญญาไปเรื่อย ๆ แบบไม่มีกำหนดเลยได้ไหม",
+          "ครบ 1 เดือนแล้วนะที่รัก ขอบคุณที่ทำให้เดือนธรรมดาเดือนหนึ่ง กลายเป็นเดือนที่เราอยากเก็บไว้นาน ๆ",
+          "สุขสันต์ 1 เดือนของเรานะ เรารู้ว่ายังเป็นแค่จุดเริ่มต้น แต่เราดีใจมากที่ได้เริ่มกับเธอ เดือนนี้เราได้รู้ว่าเธอชอบฟังเพลงอะไรตอนเหนื่อย ชอบนั่งมุมไหนของร้าน และหัวเราะเสียงดังแค่ไหนเวลาเจอเรื่องตลก เดือนหน้าเราก็อยากรู้เรื่องของเธอเพิ่มอีก เล่าให้เราฟังเยอะ ๆ นะ",
+          "หนึ่งเดือนก่อนเรายังไม่กล้าจับมือเธอเลย วันนี้กลับไม่อยากปล่อยแล้ว ขอบคุณที่ให้โอกาสเราได้เป็นแฟนเธอนะ เราอาจจะยังดูแลเธอไม่เก่ง แต่เราตั้งใจกับทุกเรื่องของเธอจริง ๆ ขอให้เดือนที่สอง สาม และเดือนต่อ ๆ ไปของเรา มีเรื่องให้ยิ้มมากกว่าเรื่องให้กังวลนะ สุขสันต์วันครบรอบ 1 เดือน",
+          "ครบเดือนแรก ขอบคุณที่ตอบแชตเราทุกวัน แม้บางวันเราจะส่งไปแค่คำว่า “ทำไรอยู่”",
+          "1 เดือนที่ผ่านมาบอกเราว่า การมีคนให้คิดถึงก่อนนอนมันดีแบบนี้นี่เอง ฝากตัวเดือนต่อไปด้วยนะ",
         ],
       },
       {
@@ -211,6 +223,7 @@ export const wishes: Record<WishCategory, WishCollection> = {
           "ปีแรกของเราเต็มไปด้วยครั้งแรกหลายอย่าง ทั้งทริปแรก รูปคู่ใบแรก และทะเลาะกันครั้งแรก ขอบคุณที่ทำให้ทุกครั้งแรกจบลงด้วยรอยยิ้ม",
           "สุขสันต์วันครบรอบ 1 ปีนะ ปีที่แล้ววันนี้เรายังตื่นเต้นจนทำตัวไม่ถูกอยู่เลย มาวันนี้เรารู้แล้วว่าเธอชอบกินอะไร เงียบแบบไหนแปลว่าเหนื่อย และต้องทำยังไงให้เธอหัวเราะ ขอบคุณที่ให้เราได้เรียนรู้เธอทีละเรื่อง ปีที่ 2 เราจะตั้งใจให้มากกว่าเดิมนะ",
           "หนึ่งปีก่อนเราขอให้เธอเป็นแฟน ปีนี้ขอแค่ให้เธออยู่เป็นแฟนกันต่อไปนาน ๆ รักเธอมากนะ",
+          "ครบ 1 ปี 1 เดือนแล้วนะ ผ่านปีแรกมาได้ เดือนต่อ ๆ ไปก็ไม่ต้องกลัวอะไรแล้ว ขอแค่ยังมีเธออยู่ข้างกันเหมือนเดิม",
         ],
       },
       {
@@ -250,6 +263,27 @@ export const wishes: Record<WishCategory, WishCollection> = {
           "Happy one year, my love. We made it through every season together, and I want to do it all again with you.",
           "Thank you for your patience, your laughter, and for always saving me the last bite. Happy anniversary.",
           "I still get excited when I see your name on my phone. Happy anniversary to the one who feels like home.",
+        ],
+      },
+      {
+        title: "อวยพรครบรอบ 1 เดือนภาษาอังกฤษ สั้น ๆ",
+        items: [
+          "Happy 1 month anniversary, my love.",
+          "One month with you, and I’m still smiling.",
+          "Happy one month! Best thirty days I’ve had in a long time.",
+          "It’s only been a month, but you already feel like my favorite habit.",
+          "Happy 1 month to us. Here’s to all the firsts we haven’t had yet.",
+          "One month ago I was nervous to text you. Now you’re the first person I text about everything. Happy one month.",
+        ],
+      },
+      {
+        title: "อวยพรครบรอบ 1 ปีภาษาอังกฤษ",
+        items: [
+          "Happy 1 year anniversary, love. I would do every day of it again.",
+          "One year, a thousand little moments, and still not enough time with you.",
+          "Happy first anniversary to the person who turned my plans into our plans.",
+          "A year ago I got lucky. Today I just want to say thank you for staying. Happy anniversary.",
+          "365 days later, you’re still the best part of my morning and the last thought of my night. Happy one year to us.",
         ],
       },
     ],
