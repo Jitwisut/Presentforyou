@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LogoFull, LogoMark, LogoWord } from "@/components/Doodles";
 import { enPath } from "@/lib/lang";
-import { contact, occasions, tools, type Path } from "@/lib/seo/catalog";
+import { contact, developer, occasions, tools, type Path } from "@/lib/seo/catalog";
 import { enOccasions, enTools } from "@/lib/seo/en";
 
 const LINKS = [
@@ -50,6 +50,7 @@ export default function Shell({ path, children }: { path: Path; children: React.
           <a href={path} hrefLang="th" lang="th">ภาษาไทย</a>
         </nav>
         <LogoFull width={120} />
+        <p>Developer: {developer}</p>
       </footer>
     </>
   );

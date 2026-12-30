@@ -1,5 +1,5 @@
 import Thai from "@/components/Thai";
-import { contact, tools, catalog } from "@/lib/seo/catalog";
+import { contact, developer, tools, catalog } from "@/lib/seo/catalog";
 import Link from "@/components/FeedbackLink";
 import Header from "@/components/Header";
 import { Graph } from "@/components/seo/Graph";
@@ -39,7 +39,7 @@ export default function About() {
 
         <section id="team" className="scroll-mt-20 space-y-2">
           <h2 className="font-display text-2xl font-bold">ใครอยู่เบื้องหลัง presentmellow?</h2>
-          <p className="leading-7">ทีมงาน presentmellow เป็นผู้พัฒนาเครื่องมือทำของขวัญทั้ง 11 แบบ ดูแลเนื้อหาบนเว็บ และตอบคำถามผ่านอีเมลฝ่ายช่วยเหลือ</p>
+          <p className="leading-7">ทีมงาน presentmellow (<span lang="en">{developer}</span>) เป็นผู้พัฒนาเครื่องมือทำของขวัญทั้ง 11 แบบ ดูแลเนื้อหาบนเว็บ และตอบคำถามผ่านอีเมลฝ่ายช่วยเหลือ</p>
         </section>
 
         <section className="sticker-sm bg-white p-5 space-y-3">

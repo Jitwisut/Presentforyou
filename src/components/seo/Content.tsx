@@ -3,7 +3,7 @@ import DataTable from "@/components/DataTable";
 import PackagePrice from "@/components/PackagePrice";
 import Link from "@/components/FeedbackLink";
 import Image from "next/image";
-import { catalog, contact, type Path, type Tool, tools } from "@/lib/seo/catalog";
+import { catalog, contact, developer, type Path, type Tool, tools } from "@/lib/seo/catalog";
 import { sources, type SourceId } from "@/lib/seo/notes";
 import { enPath } from "@/lib/lang";
 import { toolGuides } from "@/lib/seo/tools";
@@ -253,6 +253,7 @@ export function SiteFooter({ path }: { path?: Path }) {
       <GuideLinks path={path} />
       <LogoFull width={120} />
       presentmellow · ทำด้วยใจ ส่งด้วยลิงก์
+      <p>ผู้พัฒนา: <span lang="en">{developer}</span></p>
     </footer>
   );
 }
