@@ -72,7 +72,8 @@ async function visitor(browser, { width = 390, configured = true, userAgent } = 
   return { context, page, calls, crashes, box: page.getByRole("region", { name: "แจ้งเตือนในเครื่องนี้" }) };
 }
 
-const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+// the full browser: Playwright's smaller headless one cannot show notifications
+const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] });
 try {
   // before the server is set up the site is as it was
   const off = await visitor(browser, { configured: false });

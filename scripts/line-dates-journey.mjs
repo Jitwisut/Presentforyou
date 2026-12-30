@@ -57,7 +57,7 @@ try {
       violations: (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } })).violations.map(v => [v.id, v.nodes[0].html.slice(0, 120)]),
     }));
     assert.deepEqual(await axe(), { overflow: 0, violations: [] });
-    await page.getByRole("button", { name: "ลบวันที่ 29 ก.พ." }).click();
+    await page.getByRole("button", { name: "ลบ วันที่ 29 ก.พ." }).click();
     await page.getByText("29 ก.พ.").first().waitFor({ state: "detached" });
     assert.equal(rows.length, 0);
 
