@@ -4,6 +4,7 @@
     "sin1"
   ],
   "crons": [
-    { "path": "/api/cron/purge-clips", "schedule": "0 19 * * *" }
+    { "path": "/api/cron/purge-clips", "schedule": "0 19 * * *" },
+    { "path": "/api/cron/line-reminders", "schedule": "0 2 * * *" }
   ]
 }

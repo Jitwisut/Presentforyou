@@ -17,6 +17,7 @@ import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
+import LineNotify from "@/components/line/LineNotify";
 import KeepGift from "@/components/KeepGift";
 import OrderStatus from "@/components/OrderStatus";
 import AskResult, { oneAnswer, type AnswerRow } from "@/components/ask/AskResult";
@@ -135,6 +136,8 @@ export default function MyGifts() {
             <Link href="/login?next=/my" className="btn btn-primary px-4 py-2">เข้าสู่ระบบ / สมัคร</Link>
           </div>
         )}
+
+        <div className="mb-6 empty:hidden"><LineNotify show={["gifts"]} quiet /></div>
 
         {loadFailed && <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
