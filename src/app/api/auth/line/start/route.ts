@@ -21,6 +21,8 @@ export async function GET(req: Request) {
     scope: "profile openid",
     nonce,
   }).toString();
+  // an installed iPhone app: do not jump to the LINE app, which comes back to Safari where this sign-in was never started
+  if (url.searchParams.get("app") === "1") auth.searchParams.set("disable_auto_login", "true");
   const res = new Response(null, { status: 302, headers: { Location: auth.toString(), "Cache-Control": "no-store" } });
   const value = encodeURIComponent(JSON.stringify({ state, nonce, next }));
   res.headers.append(
