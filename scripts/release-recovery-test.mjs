@@ -27,7 +27,7 @@ const mock = createServer(async (req, res) => {
     case "user": return send({ id, role: "authenticated" });
     case "payment_accounts": return send([{ number: "0800000000", holder_name: "QA only" }]);
     case "site_settings":
-      if (url.searchParams.get("key") === "eq.free_mode") return flagError ? send({}, 503) : send([{ value: promotion }]);
+      if (url.searchParams.get("key") === "eq.free_mode") return flagError ? send({}, 503) : send([{ value: promotion, updated_at: now }]);
       return unavailable ? send({ message: "unavailable" }, 400) : send([{ value: true }]);
     case "gifts": return send([{ type: "jar", status: "draft", package: paid ? "forever" : "starter", tier: paid ? "year" : "free" }]);
     case "ask_checkout":
@@ -35,6 +35,8 @@ const mock = createServer(async (req, res) => {
       return send({ id, created_at: now });
     case "ask_orders":
       ownerQuery = url.searchParams;
+      // checkout asks for orders of another package: "plan=neq.<the one wanted>"
+      if (!plan || ownerQuery.get("plan") === "neq." + plan.p_plan) return send([]);
       return send([{ id, plan: plan.p_plan, baht: plan.p_baht, created_at: now, paid_at: paid ? now : null }]);
     case "retire_expired_clips": return send(null);
     case "clip_cleanup": return send(pending ? [{ path: "fixture/test.mp4" }] : []);
@@ -86,8 +88,8 @@ try {
   console.log("PASS Storage outage, retry and empty queue");
 
   const payment = origin + "/api/ask/payment";
-  const create = pkg => fetch(payment, { method: "POST", headers: { ...auth, "Content-Type": "application/json" },
-    body: JSON.stringify({ giftId: id, plan: "pkg_" + pkg }) });
+  const create = (pkg, more) => fetch(payment, { method: "POST", headers: { ...auth, "Content-Type": "application/json" },
+    body: JSON.stringify({ giftId: id, plan: "pkg_" + pkg, ...more }) });
   promotion = true;
   assert.equal((await create("lover")).status, 409);
   assert.deepEqual(await (await fetch(origin + "/api/site")).json(), {free:true, payments:false});
@@ -100,8 +102,19 @@ try {
   assert.equal((await create("lover")).status, 503);
   assert.equal(plan, undefined);
   unavailable = false;
+  const site = await (await fetch(origin + "/api/site")).json();
+  assert.equal(Date.parse(site.freeEnds) - Date.parse(now), 7 * 86_400_000, "free drafts end 7 days after free mode");
   for (const pkg of ["lover", "forever"]) {
-    const result = await (await create(pkg)).json();
+    if (pkg === "forever") {
+      // the Lover QR is still open: no second one until the sender says it was not paid
+      const refused = await create(pkg);
+      assert.equal(refused.status, 409);
+      const { code, error } = await refused.json();
+      assert.equal(code, "open_order");
+      assert.match(error, /Lover 39 บาท/);
+      assert.equal(plan.p_plan, "pkg_lover");
+    }
+    const result = await (await create(pkg, pkg === "forever" ? { replace: true } : {})).json();
     assert.equal(result.amount, PACKAGES[pkg].price);
     assert.equal(plan.p_baht, result.amount);
     assert.match(result.qr, /^data:image\/png;base64,/);
@@ -116,7 +129,7 @@ try {
   paid = true;
   assert.equal((await lookup()).paid_at, now);
   assert.equal((await create("forever")).status, 409);
-  console.log("PASS QR amounts, status recovery and duplicate checkout rejection");
+  console.log("PASS QR amounts, one open QR, status recovery and duplicate checkout rejection");
 } finally {
   server.kill("SIGTERM");
   mock.close();

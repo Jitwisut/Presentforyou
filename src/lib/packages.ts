@@ -48,6 +48,9 @@ export const orderPlan = (p: PaidPackage, g?: Partial<Buyer> | null): PackageOrd
 export const KEEP_DAYS = 7;
 export const keepUntil = (g: Pick<Buyer, "expires_at">) => (g.expires_at ? Date.parse(g.expires_at) + KEEP_DAYS * 86_400_000 : 0);
 
+/** A package taken in free mode has to be sent within this long after free mode ends (free_drafts_end in the database). */
+export const FREE_DRAFT_DAYS = 7;
+
 /** The packages above the one this gift has. The database decides at checkout whether it is still in time. */
 export function movesUp(g: Omit<Buyer, "status" | "expires_at">): PaidPackage[] {
   if ((g.ask_plan ?? "free") !== "free" || (g.doll_plan ?? "free") !== "free") return [];
@@ -71,3 +74,10 @@ export function paidPackage(g: { package?: PackageId; tier?: string; free_unlock
 
 /** "ชำระแล้ว" for a paid package, "ปลดล็อกฟรีแล้ว" when free mode unlocked it. */
 export const unlockedWord = (p: { free?: boolean } | null | undefined) => (p?.free ? "ปลดล็อกฟรีแล้ว" : "ชำระแล้ว");
+
+/** What the sender loses by deleting this gift, or null when no payment is at stake. Same terms as the refund policy. */
+export function deleteWarning(g: Pick<Buyer, "status" | "package" | "tier" | "free_unlocked_at" | "expires_at">, now = Date.now()) {
+  const paid = paidPackage(g);
+  if (!paid || paid.free || (g.status === "sent" && g.expires_at && Date.parse(g.expires_at) <= now)) return null;
+  return `ชิ้นนี้จ่ายเงินแล้ว (${paid.name}) ถ้าลบจะไม่ได้เงินคืน ย้ายสิทธิ์ไปชิ้นอื่นไม่ได้ และลิงก์จะใช้ไม่ได้อีก ยังอยากลบไหม?`;
+}

@@ -2,10 +2,8 @@
 
 import { useState } from "react";
 import Link from "./FeedbackLink";
-import { supabase } from "@/lib/supabase";
+import { latestOrder, orderEnds, orderName, SignedOutError } from "@/lib/orders";
 import { contact } from "@/lib/seo/catalog";
-
-type Order = { id: string; plan: string; baht: number; paid_at: string | null; created_at: string };
 
 export default function OrderStatus({ giftId, sent = false }: { giftId: string; sent?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -19,22 +17,16 @@ export default function OrderStatus({ giftId, sent = false }: { giftId: string; 
     setExpired(false);
     setSignedOut(false);
     try {
-      const token = (await supabase().auth.getSession()).data.session?.access_token;
-      if (!token) return setSignedOut(true);
-      const response = await fetch("/api/ask/payment?gift=" + encodeURIComponent(giftId), {
-        signal: AbortSignal.timeout(12000), headers: { Authorization: "Bearer " + token }, cache: "no-store",
-      });
-      if (response.status === 401) return setSignedOut(true);
-      if (!response.ok) throw new Error();
-      const { order }: { order: Order | null } = await response.json();
+      const order = await latestOrder(giftId);
       if (!order) return setNotice("ไม่พบรายการของของขวัญชิ้นนี้ หากโอนแล้วโปรดติดต่อฝ่ายช่วยเหลือก่อนโอนอีกครั้ง");
-      const until = new Date(Date.parse(order.created_at) + 86400000);
+      const until = new Date(orderEnds(order));
       const late = until.getTime() <= Date.now();
       setExpired(late && !order.paid_at);
       const status = order.paid_at ? sent ? "ตรวจสลิปแล้ว โหลดหน้านี้ใหม่เพื่อดูอายุลิงก์ล่าสุด" : "ตรวจสลิปแล้ว กดทำต่อเพื่อเปิดร่างล่าสุด" :
         late ? "รายการหมดเวลา อย่าโอนซ้ำ" : `ยังไม่ยืนยัน หากโอนแล้ว${sent ? "" : "กดทำต่อ "}เลือกแพ็กเกจเดิมและแนบสลิปอีกครั้ง อย่าโอนซ้ำ`;
-      setNotice(`${status} · ${order.baht} บาท · ${order.plan.startsWith("pkg_forever") ? "Forever" : order.plan === "pkg_lover" ? "Lover" : "แพ็กเกจเดิม"} · เลขรายการ ${order.id} · หมดเวลา ${until.toLocaleString("th-TH")}`);
-    } catch {
+      setNotice(`${status} · ${order.baht} บาท · ${orderName(order.plan)} · เลขรายการ ${order.id} · หมดเวลา ${until.toLocaleString("th-TH")}`);
+    } catch (e) {
+      if (e instanceof SignedOutError) return setSignedOut(true);
       setNotice("ตรวจรายการไม่ได้ อย่าโอนซ้ำ กรุณาลองอีกครั้ง");
     } finally { setBusy(false); }
   };
