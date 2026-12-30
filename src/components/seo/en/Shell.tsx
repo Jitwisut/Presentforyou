@@ -43,6 +43,7 @@ export default function Shell({ path, children }: { path: Path; children: React.
         <nav aria-label="More information" className="grid grid-cols-2 gap-x-4 underline sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5">
           <Link href="/en/about">About us</Link>
           <Link href="/en/about#contact">Contact</Link>
+          <Link href="/en/about#refund">Refund policy</Link>
           <Link href="/terms">Terms of Service (Thai)</Link>
           <Link href="/privacy">Privacy Policy (Thai)</Link>
           <a href={contact.profiles[0]} target="_blank" rel="noopener">Instagram</a>

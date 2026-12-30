@@ -72,7 +72,7 @@ export default function About() {
         {(contact.email || contact.profiles.length > 0) && (
           <section id="contact" className="sticker-sm bg-butter/60 p-5 space-y-2">
             <h2 className="font-display text-xl font-bold">ช่องทางติดต่อและโซเชียลทางการของ presentmellow</h2>
-            <p className="text-sm leading-6">หากชำระเงินแล้วหรือพบปัญหาการใช้งาน แจ้งเลขรายการและวันเวลาโอนทางอีเมลด้านล่าง (ไม่ต้องส่งลิงก์ส่วนตัว รหัสผ่าน หรือสลิปในอีเมลแรก)</p>
+            <p className="text-sm leading-6">หากชำระเงินแล้วหรือพบปัญหาการใช้งาน แจ้งเลขรายการและวันเวลาโอนทางอีเมลด้านล่าง (ไม่ต้องส่งลิงก์ส่วนตัว รหัสผ่าน หรือสลิปในอีเมลแรก) หากต้องการขอคืนเงิน ให้แนบสลิปมาด้วยตาม <Link href="/terms#refund" className="underline">นโยบายการคืนเงิน</Link></p>
             {contact.email && (
               <p>อีเมลฝ่ายช่วยเหลือ: <a className="underline font-semibold" href={`mailto:${contact.email}`}>{contact.email}</a></p>
             )}

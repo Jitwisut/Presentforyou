@@ -142,7 +142,7 @@ export function Pricing() {
           }))}
         />
       </div>
-      <p className="leading-7">The time starts at the opening hour you set, not when you create it. You can also upgrade after sending, up to seven days after the link ends, and the link stays the same.</p>
+      <p className="leading-7">The time starts at the opening hour you set, not when you create it. You can also upgrade after sending, up to seven days after the link ends, and the link stays the same. Read the <Link className="underline" href="/en/about#refund">refund policy</Link> before you pay.</p>
     </section>
   );
 }

@@ -1,8 +1,10 @@
+import Link from "next/link";
 import Phrases from "@/components/Phrases";
 import Graph from "@/components/seo/en/Graph";
 import { Byline, Compare, Contents, Example, Faq, Glance, H2, Pricing, Sending, Sources, Takeaways, Trail } from "@/components/seo/en/Parts";
 import Shell from "@/components/seo/en/Shell";
 import { contact } from "@/lib/seo/catalog";
+import { refund, refundModified } from "@/lib/seo/refund";
 import { enMetadata, enPage } from "@/lib/seo/en";
 
 export const metadata = enMetadata("/about");
@@ -25,7 +27,7 @@ export default function EnglishAbout() {
           <Byline />
         </header>
         <Takeaways items={["There are 11 interactive gifts, and 9 can be sent for free", "Every gift is digital, with no post and no address", "You pay once per gift, with no monthly plan"]} />
-        <Contents items={[["who", "Who we are"], ["how", "How it works"], ["compare", "All gifts"], ["price", "Price"], ["contact", "Contact"], ["faq", "FAQ"]]} />
+        <Contents items={[["who", "Who we are"], ["how", "How it works"], ["compare", "All gifts"], ["price", "Price"], ["refund", "Refunds"], ["contact", "Contact"], ["faq", "FAQ"]]} />
 
         <Glance rows={[
           ["Gifts", "11 interactive 3D gifts, and 9 of them can be sent for free"],
@@ -62,11 +64,19 @@ export default function EnglishAbout() {
         </section>
 
         <Pricing />
+        <section id="refund" className="scroll-mt-20 space-y-3">
+          <h2 className={H2}>What is the refund policy?</h2>
+          <ol className="list-decimal space-y-2 pl-6 leading-7 marker:font-bold">
+            {refund.en.map(item => <li key={item}>{item}</li>)}
+          </ol>
+          <p className="leading-7">To ask for a refund, email <a className="underline" href={`mailto:${contact.email}`}>{contact.email}</a> with your slip, and use the order number shown at checkout as the reference number.</p>
+          <p className="text-sm text-ink-soft">Updated <time dateTime={refundModified}>December 30, 2026</time> · <Link className="underline" href="/terms#refund" hrefLang="th">Thai version</Link></p>
+        </section>
         <Sending />
 
         <section id="contact" className="sticker-sm scroll-mt-20 space-y-3 bg-butter/60 p-5">
           <h2 className={H2}>How can you contact us?</h2>
-          <p className="leading-7">If something goes wrong with a payment or a gift, send us the order number and the time of the transfer. You should not include passwords or private gift links in the first email.</p>
+          <p className="leading-7">If something goes wrong with a payment or a gift, send us the order number and the time of the transfer. You should not include passwords or private gift links in the first email. For a refund, attach your slip as the <a className="underline" href="#refund">refund policy</a> explains.</p>
           <ul className="space-y-1">
             <li><strong>Email:</strong> <a className="font-semibold underline" href={`mailto:${contact.email}`}>{contact.email}</a></li>
             <li><strong>Instagram:</strong> <a className="font-semibold underline" href={contact.profiles[0]} target="_blank" rel="noopener">@presentmellow</a></li>
