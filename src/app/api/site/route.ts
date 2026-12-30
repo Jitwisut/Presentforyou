@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const state = await freeModeState();
   if (!state) return Response.json({ error: "pricing_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
-  return Response.json({ free: state.on, freeEnds: state.ends, payments: !state.on && !!(await livePaymentConfig()) }, {
+  return Response.json({ free: state.on, payments: !state.on && !!(await livePaymentConfig()), ...(state.ends && { freeEnds: state.ends }) }, {
     headers: { "Cache-Control": "no-store", "CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" },
   });
 }

@@ -24,7 +24,8 @@ export async function freeModeState(): Promise<{ on: boolean; ends: string | nul
     });
     const { data, error } = await db.from("site_settings").select("value,updated_at").eq("key", "free_mode").abortSignal(AbortSignal.timeout(4000)).maybeSingle();
     if (error || (data && typeof data.value !== "boolean")) return null;
-    return { on: data?.value === true, ends: data?.value === false ? new Date(Date.parse(data.updated_at) + FREE_DRAFT_DAYS * 86_400_000).toISOString() : null };
+    const off = data?.value === false ? Date.parse(data.updated_at) : NaN;
+    return { on: data?.value === true, ends: off ? new Date(off + FREE_DRAFT_DAYS * 86_400_000).toISOString() : null };
   } catch {
     return null;
   }
