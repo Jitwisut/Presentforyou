@@ -75,7 +75,7 @@ export function GET() {
     );
   }
 
-  lines.push("## Thai Wishes & Message Templates (6 Categories)", "");
+  lines.push(`## Thai Wishes & Message Templates (${wishCategories.length} Categories)`, "");
   for (const slug of wishCategories) {
     const path = `/wishes/${slug}` as const;
     const item = wishes[slug];

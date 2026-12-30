@@ -16,8 +16,7 @@ export function crumbs(path: Path): Path[] {
 
 // Metadata can lag the promotion briefly. Checkout always checks the database directly.
 let promotion: { expires: number; value: Promise<boolean | null> } | undefined;
-async function promotionForOffers() {
-  await connection();
+export async function currentPromotion() {
   if (!promotion || promotion.expires <= Date.now()) {
     promotion = { expires: Date.now() + 30000, value: freeModeOn() };
   }
@@ -43,7 +42,8 @@ export async function Graph({
   list?: readonly Path[];
   listName?: string;
 }) {
-  const free = tool ? await promotionForOffers() : null;
+  if (tool) await connection();
+  const free = tool ? await currentPromotion() : null;
   const page = catalog[path];
   const url = href(path);
   const org = { "@id": href("/#organization") };

@@ -142,7 +142,7 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   const setPage = (i: number, patch: Partial<AskPage>, typing = false) =>
     (typing ? live : update)((d) => ({ ...d, pages: d.pages.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="ask" />;
 
   const stepNav = (
     <nav className="grid grid-cols-6 gap-1.5 max-[359px]:grid-cols-3">

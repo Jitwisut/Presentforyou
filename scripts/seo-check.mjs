@@ -27,7 +27,7 @@ assert.ok(llmsFull.includes("/grow") && llmsFull.includes("/countdown") && llmsF
 
 const routes = [...llms.matchAll(/^[-] \[.+?\]\(([^)]+)\)/gm)].map(m => m[1]);
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(routes.length, 58); // 34 Thai + 24 English
+assert.equal(routes.length, 59); // 35 Thai + 24 English
 assert.equal(new Set(routes).size, routes.length);
 assert.deepEqual(urls, routes);
 assert.ok(robots.includes("Allow: /api/site"), "Google needs the price switch to render the packages");
@@ -69,7 +69,7 @@ for (const url of routes) {
   assert.ok(html.split("</head>")[0].includes('name="google-site-verification" content="vbT2fdG4X9GeREaXb4viZPYrd5k2bLxdJB7Yvo-ff6U"'), path);
   // crawlers that do not run scripts must read a real price, not a loading message
   assert.doesNotMatch(html, /ตรวจราคา/, path);
-  if (["/", "/about", "/gifts", "/terms"].includes(path) || body.includes('"WebApplication"')) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
+  if (["/", "/about", "/gifts", "/terms"].includes(path) || (!english && body.includes('"WebApplication"'))) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
   if (english) assert.ok(/Regular price ฿(<!-- -->)?39/.test(html) && /Regular price ฿(<!-- -->)?59/.test(html), path + " prices");
   // a title that promises a number of messages must match what the page holds
   const promised = title.match(/(\d+) ข้อความ/)?.[1];
@@ -118,12 +118,12 @@ for (const url of routes) {
 
   const app = graph.find(e => e["@type"] === "WebApplication");
   if (app) {
-    const regular = ["/snowglobe", "/grow"].includes(path) ? [39, 59] : [0, 39, 59];
+    const regular = ["/snowglobe", "/grow"].includes(path.replace(/^\/en/, "")) ? [39, 59] : [0, 39, 59];
     const expected = free === null ? regular.filter(price => price === 0) : free ? regular.map(() => 0) : regular;
     assert.deepEqual(app.offers.map(o => o.price), expected, path);
     assert.ok(Array.isArray(app.featureList) && app.featureList.length >= 4, path + " featureList");
-    assert.ok((page.mainEntity?.length ?? 0) >= 4, path + " tool should have >=4 FAQs");
-    assert.match((await get(path + "?edit=test")).headers.get("x-robots-tag") ?? "", /noindex/);
+    if (!english) assert.ok((page.mainEntity?.length ?? 0) >= 4, path + " tool should have >=4 FAQs");
+    if (!english) assert.match((await get(path + "?edit=test")).headers.get("x-robots-tag") ?? "", /noindex/);
     editors++;
   }
 
@@ -140,7 +140,7 @@ for (const url of routes) {
   }
 }
 
-assert.equal(editors, 11);
+assert.equal(editors, 22); // 11 tools in two languages
 assert.equal(pairs, 48); // 24 pages in two languages
 assert.equal(howtos, 44); // home + 11 tools + 10 occasion guides, in two languages
 assert.equal(lists, 5);   // /, /gifts, /wishes, /en, /en/gifts

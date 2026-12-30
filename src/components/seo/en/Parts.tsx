@@ -10,7 +10,7 @@ import { toolGuides } from "@/lib/seo/tools";
 
 export type Pairs = readonly (readonly [string, string])[];
 export const H2 = "font-display text-2xl font-bold";
-const DURATION = { starter: "1 hour", lover: "15 days", forever: "1 year" } as const;
+export const DURATION = { starter: "1 hour", lover: "15 days", forever: "1 year" } as const;
 
 export function Trail({ path }: { path: Path }) {
   const parents: Path[] = path.startsWith("/gifts/") ? ["/", "/gifts"] : ["/"];
@@ -28,7 +28,7 @@ export function Byline() {
   return (
     <div className="text-sm text-ink-soft">
       By <Link href="/en/about" rel="author" className="author underline">presentmellow team</Link>
-      {" · Updated "}<time dateTime={enModified}>December 28, 2026</time>
+      {" · Updated "}<time dateTime={enModified}>December 30, 2026</time>
     </div>
   );
 }

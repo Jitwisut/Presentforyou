@@ -4,6 +4,8 @@ import { tools } from "@/lib/seo/catalog";
 import { enMetadata, enTools } from "@/lib/seo/en";
 import { toolGuides } from "@/lib/seo/tools";
 
+// Prices in the structured data follow the free promotion within a few minutes.
+export const revalidate = 300;
 export const dynamicParams = false;
 export const generateStaticParams = () => tools.map(tool => ({ tool }));
 

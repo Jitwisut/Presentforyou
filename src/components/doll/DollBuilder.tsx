@@ -136,7 +136,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
 
   const keepWords = (d: DollDoc): DollDoc => ({ ...d, name: docRef.current.name, partner: docRef.current.partner, partnerName: docRef.current.partnerName, card: docRef.current.card, media: docRef.current.media, floating: docRef.current.floating, background: docRef.current.background, scene: docRef.current.scene });
 
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="crochet" />;
 
   const stepNav = (
     <nav className="grid grid-cols-3 gap-2">

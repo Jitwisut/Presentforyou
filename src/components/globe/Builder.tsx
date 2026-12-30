@@ -87,7 +87,7 @@ export default function Builder({ editId }: { editId: string | null }) {
       setLoading(false);
     }
   }
-  if (!ready || loadError) return <GiftEditorPending error={loadError} />;
+  if (!ready || loadError) return <GiftEditorPending error={loadError} tool="snowglobe" />;
   if (preview) return <Reveal doc={doc} close={() => setPreview(false)} />;
   const valid = !!doc.message.trim() && !loading;
   return (

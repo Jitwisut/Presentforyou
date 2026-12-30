@@ -38,7 +38,7 @@ function pick({ name, heading, description }: { name: string; heading: string; d
 export const enPage = (path: Path) => enPages.find(page => page.path === path)!;
 export const enUrl = (path: Path) => href(enPath(path)!);
 export const enTitle = (path: Path) => (path === "/about" ? enPage(path).heading : `${enPage(path).heading} | ${brand}`);
-export const enModified = "2026-12-28";
+export const enModified = "2026-12-30";
 
 export function enMetadata(path: Path): Metadata {
   const { name, description } = enPage(path);

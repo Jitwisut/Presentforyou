@@ -125,7 +125,7 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
           </section>
 
           <Faq items={item.faq} />
-          <Sources ids={[...occasionSources[item.occasion], ...(item.guide?.sources ?? [])]} />
+          <Sources ids={[...(item.sources ?? occasionSources[item.occasion]), ...(item.guide?.sources ?? [])]} />
 
           <section className="sticker-sm bg-butter/40 p-5 space-y-3">
             <h2 className="font-display text-xl font-bold">หมวดคำอวยพรอื่น ๆ</h2>
