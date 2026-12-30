@@ -51,6 +51,7 @@ jobs:
           node scripts/seo-check.mjs http://127.0.0.1:3218
           node scripts/pricing-journey.mjs
           node scripts/draft-journey.mjs
+          node scripts/payment-gaps-journey.mjs
           node scripts/accessibility-journey.mjs
           node scripts/analytics-journey.mjs off
           node scripts/ux-regression.mjs

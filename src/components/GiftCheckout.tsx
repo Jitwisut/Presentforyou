@@ -1,6 +1,7 @@
 "use client";
 import { usePricing, refreshPricing } from "@/lib/siteFlags";
 import Modal from "@/components/Modal";
+import { confirmAction } from "@/components/ConfirmModal";
 
 import { useState } from "react";
 import { PACKAGE_ORDERS, PACKAGES, movesUp, orderPlan, type PackageOrder, type PaidPackage } from "@/lib/packages";
@@ -15,7 +16,10 @@ interface Order {
   expires: string;
 }
 
-async function request(body: FormData | { plan: PackageOrder; giftId: string }) {
+/** This gift already has a QR for another package. The message asks whether that one was paid. */
+class OpenOrderError extends Error {}
+
+async function request(body: FormData | { plan: PackageOrder; giftId: string; replace?: boolean }) {
   const { data } = await supabase().auth.getSession();
   if (!data.session) throw new Error("เปิดร่างในเบราว์เซอร์เดิมเพื่อตรวจสอบสถานะ");
   const headers = new Headers({ Authorization: "Bearer " + data.session.access_token });
@@ -25,6 +29,7 @@ async function request(body: FormData | { plan: PackageOrder; giftId: string }) 
   });
   const result = await response.json();
   if (!response.ok) {
+    if (result.code === "open_order") throw new OpenOrderError(result.error);
     void refreshPricing();
     throw new Error(result.error || "ตรวจสอบรายการไม่สำเร็จ");
   }
@@ -52,7 +57,15 @@ export default function GiftCheckout<P>({ plan, gift, disabled, persist, setGift
       setGift(current as GiftRow<P>);
       return;
     }
-    const result: Order = await request({ giftId: row.id, plan: orderPlan(plan, current) });
+    const wanted = { giftId: row.id, plan: orderPlan(plan, current) };
+    let result: Order;
+    try {
+      result = await request(wanted);
+    } catch (e) {
+      if (!(e instanceof OpenOrderError)) throw e;
+      if (!(await confirmAction(e.message))) return;
+      result = await request({ ...wanted, replace: true });
+    }
     setFile(null);
     setMessage("");
     const counting = current.status === "sent" && Date.parse(current.unlock_at) <= Date.now();
