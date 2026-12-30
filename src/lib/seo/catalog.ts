@@ -3,6 +3,8 @@ import { minimumPackage, PACKAGE_IDS } from "@/lib/packages";
 // Edit the date only when the content changes, not on every build.
 export const updated = "2026-12-28";
 export const brand = "presentmellow";
+/** The developer credit, in the wording the owner chose. */
+export const developer = "Presentmellow Team develop";
 export const alternateBrandNames = ["PresentMellow", "พรีเซนต์เมลโลว์"] as const;
 
 // Only verified public support addresses and profile URLs belong here.
@@ -252,6 +254,7 @@ export const catalog = {
     "รู้จัก presentmellow เว็บทำของขวัญออนไลน์ 3D",
     "ทำความรู้จัก presentmellow เว็บทำของขวัญดิจิทัล ภาษาไทยทั้ง 11 แบบ ส่งลิงก์และ QR ผ่าน LINE ไม่ต้องโหลดแอป ดูวิธีทำ ราคา ช่องทางติดต่อ และ FAQ",
     "/line/gift.jpg",
+    "2026-12-30",
   ),
   "/terms": page(
     "ข้อกำหนดการใช้งาน",
