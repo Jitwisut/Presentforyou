@@ -1,12 +1,14 @@
--- Local test DB only. Requires auth.uid() to return an existing test user.
+-- Local test DB only. Create the test user inside this transaction.
 begin;
 do $$
 declare
-  owner uuid := auth.uid();
+  owner uuid := gen_random_uuid();
   g gifts;
   o ask_orders;
   item record;
 begin
+  insert into auth.users(id) values (owner);
+  perform set_config('request.jwt.claim.sub',owner::text,true);
   for item in select * from (values
     ('crochet','single',39,7), ('crochet','duo',59,15),
     ('ask','sweet',39,7), ('ask','forever',79,15), ('ask','ultimate',129,30)

@@ -1,4 +1,4 @@
--- Run against a disposable PostgreSQL database with the migrations and auth.uid() fixture.
+-- Run against a disposable PostgreSQL database with the migrations and Supabase auth.uid().
 begin;
 insert into auth.users(id) values('10000000-0000-0000-0000-000000000001');
 insert into admins(user_id,role) select id,'owner' from auth.users where id='10000000-0000-0000-0000-000000000001';
@@ -19,7 +19,7 @@ reset role;
 do $$
 declare owner uuid := gen_random_uuid(); g gifts; sent gifts;
 begin
-  perform set_config('test.uid',owner::text,true);
+  perform set_config('request.jwt.claim.sub',owner::text,true);
   insert into auth.users(id) values(owner);
   insert into gifts(owner_id,type) values(owner,'bouquet') returning * into g;
   begin
@@ -41,9 +41,9 @@ begin
   end;
   assert not exists(select from clip_cleanup where path='test/a.mp4');
   assert exists(select from answers where gift_id=g.id and clip_path='test/a.mp4');
-  perform set_config('test.uid',gen_random_uuid()::text,true);
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
   assert not remove_reaction_clip(g.id);
-  perform set_config('test.uid',owner::text,true);
+  perform set_config('request.jwt.claim.sub',owner::text,true);
   assert remove_reaction_clip(g.id);
   assert not remove_reaction_clip(g.id);
   assert exists(select from clip_cleanup where path='test/a.mp4');
@@ -62,7 +62,7 @@ begin
   foreach kind in array array['bouquet','cake','card','photobooth','crochet','ask','jar','grow','christmas','snowglobe','countdown'] loop
     foreach pkg in array array['starter','lover','forever'] loop
       buyer := gen_random_uuid();
-      perform set_config('test.uid',buyer::text,true);
+      perform set_config('request.jwt.claim.sub',buyer::text,true);
       insert into auth.users(id) values(buyer);
       insert into gifts(owner_id,type,group_mode) values(buyer,kind,kind='countdown') returning * into g;
       if pkg <> 'starter' then
@@ -101,7 +101,7 @@ declare
   buyer uuid := gen_random_uuid(); g gifts; original timestamptz; sent gifts;
 begin
   insert into auth.users(id) values(buyer);
-  perform set_config('test.uid',buyer::text,true);
+  perform set_config('request.jwt.claim.sub',buyer::text,true);
   insert into gifts(owner_id,type,draft_unlock_at,updated_at)
     values(buyer,'bouquet',now()+interval '1 hour',now()-interval '1 day') returning * into g;
   original := g.updated_at;
@@ -118,13 +118,13 @@ begin
     raise exception 'early publish accepted';
   exception when others then if sqlerrm <> 'draft_changed' then raise; end if;
   end;
-  perform set_config('test.uid',gen_random_uuid()::text,true);
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
   begin
     perform publish_draft(g.id,g.updated_at,g.draft_unlock_at);
     raise exception 'wrong owner';
   exception when others then if sqlerrm <> 'not_found' then raise; end if;
   end;
-  perform set_config('test.uid',buyer::text,true);
+  perform set_config('request.jwt.claim.sub',buyer::text,true);
   sent := publish_draft(g.id,g.updated_at,g.draft_unlock_at);
   assert sent.unlock_at = g.draft_unlock_at;
   assert (publish_draft(g.id,g.updated_at,null)).unlock_at = sent.unlock_at;

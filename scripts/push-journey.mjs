@@ -80,12 +80,16 @@ try {
   await off.page.goto(origin + "/my", { waitUntil: "networkidle" });
   await off.page.getByText("ยังไม่มีของขวัญเลย").waitFor();
   assert.equal(await off.box.count(), 0);
+  assert.equal(await off.page.getByText("ตั้งค่าการแจ้งเตือนและวันสำคัญ").isVisible(), false);
   assert.deepEqual([off.calls, off.crashes], [[], []]);
   await off.context.close();
 
   for (const width of [320, 390, 1440]) {
     const v = await visitor(browser, { width });
     await v.page.goto(origin + "/my", { waitUntil: "networkidle" });
+    assert.equal(await v.box.isVisible(), false);
+    const settings = v.page.getByText("ตั้งค่าการแจ้งเตือนและวันสำคัญ");
+    await settings.click();
     await v.box.waitFor();
     assert.deepEqual(v.calls, [], "nothing is saved before a tap");
     assert.equal(await v.page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0);
@@ -106,6 +110,7 @@ try {
     await v.page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     assert.deepEqual(await v.page.evaluate(async () => (await window.axe.run('[aria-labelledby="push-title"]')).violations.map((x) => x.id)), []);
     await v.page.reload({ waitUntil: "networkidle" });
+    await settings.click();
     await opened.waitFor();
     assert.equal(await opened.isChecked(), false, "kept");
 
@@ -122,6 +127,7 @@ try {
       await v.page.reload({ waitUntil: "networkidle" });
       for (let i = 0; i < 50 && (await shown()).length; i++) await v.page.waitForTimeout(100);
       assert.deepEqual(await shown(), []);
+      await settings.click();
     }
     await v.box.getByRole("button", { name: "ปิดแจ้งเตือนทั้งหมดในเครื่องนี้" }).click();
     await v.box.getByRole("button", { name: "เปิดแจ้งเตือน" }).waitFor();

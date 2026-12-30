@@ -13,14 +13,14 @@ import { useAccount } from "@/lib/account";
 import { colors as fireworkColors } from "@/lib/countdown";
 import { choice } from "@/lib/ornaments";
 import InstallCard, { InstalledNote } from "@/components/InstallCard";
-import PushSettings from "@/components/PushSettings";
+import NotificationSettings from "./NotificationSettings";
+import { useRouter } from "next/navigation";
 import { copyGift, giftStatus, giftUrl, joinUrl, type GiftRow } from "@/lib/gifts";
 import { formatThaiDate } from "@/lib/media";
 import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
-import LineNotify from "@/components/line/LineNotify";
 import KeepGift from "@/components/KeepGift";
 import FreeDraftNote from "@/components/FreeDraftNote";
 import ReviewBox, { loadOwnReviews, type OwnReview } from "@/components/reviews/ReviewBox";
@@ -79,6 +79,7 @@ const inLine = () => /\bLine\//i.test(navigator.userAgent);
 const askedToKeep = () => new URLSearchParams(location.search).get("keep") ?? "";
 
 export default function MyGifts() {
+  const router = useRouter();
   const keep = useSyncExternalStore(noStore, askedToKeep, () => "");
   const line = useSyncExternalStore(noStore, inLine, () => false);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -139,7 +140,7 @@ export default function MyGifts() {
     setCopyFailed(null);
     try {
       const id = await copyGift(g);
-      window.location.assign(`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${id}`);
+      router.push(`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${id}`);
     } catch {
       setCopyFailed(g.id);
       setCopying(null);
@@ -182,9 +183,7 @@ export default function MyGifts() {
         )}
         <InstalledNote />
         <InstallCard className="mb-6" />
-        <PushSettings className="mb-6" />
-
-        <div className="mb-6 empty:hidden"><LineNotify quiet /></div>
+        <NotificationSettings />
 
         {loadFailed && <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}

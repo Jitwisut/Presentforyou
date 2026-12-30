@@ -62,6 +62,7 @@ try {
     assert.equal(rows.length, 0);
 
     await page.goto(origin + "/my");
+    await page.getByText("ตั้งค่าการแจ้งเตือนและวันสำคัญ").click();
     await page.getByLabel("แจ้งทาง LINE เมื่อผู้รับเปิดหรือตอบกลับ").check();
     assert.deepEqual(posted.at(-1), { gifts: true });
     if (shots) await page.screenshot({ path: `${shots}/my-${width}.png` });

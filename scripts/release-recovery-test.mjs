@@ -10,6 +10,7 @@ const id = "00000000-0000-0000-0000-000000000001";
 const origin = "http://127.0.0.1:3241";
 const auth = { Authorization: "Bearer local-fixture" };
 const now = new Date().toISOString();
+const pushJobs = [];
 let promotion = false, flagError = false;
 let role = "viewer", unavailable = false, pending = true, attempts = 0, paid = false, plan, ownerQuery;
 const mock = createServer(async (req, res) => {
@@ -38,6 +39,10 @@ const mock = createServer(async (req, res) => {
       // checkout asks for orders of another package: "plan=neq.<the one wanted>"
       if (!plan || ownerQuery.get("plan") === "neq." + plan.p_plan) return send([]);
       return send([{ id, plan: plan.p_plan, baht: plan.p_baht, created_at: now, paid_at: paid ? now : null }]);
+    case "push_due_water":
+    case "push_due_dates":
+      pushJobs.push(route);
+      return send([]);
     case "retire_expired_clips": return send(null);
     case "clip_cleanup": return send(pending ? [{ path: "fixture/test.mp4" }] : []);
     case "ask-clips":
@@ -77,6 +82,16 @@ try {
   const revoked = await fetch(origin + "/admin/payments", { headers: { cookie }, redirect: "manual" });
   assert.match(revoked.headers.get("location") ?? (await revoked.text()), /admin\/login/);
   console.log("PASS viewer redaction, owner access and revoked admin role");
+  for (const task of ["water", "dates"]) {
+    const url = origin + "/api/cron/push-" + task;
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal((await fetch(url, { headers: { Authorization: "Bearer wrong" } })).status, 401);
+    const response = await fetch(url, { headers: auth });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { sent: 0, gone: 0, failed: 0 });
+  }
+  assert.deepEqual(pushJobs, ["push_due_water", "push_due_dates"]);
+  console.log("PASS only authorized daily jobs read Push reminders");
   const cleanup = headers => fetch(origin + "/api/cron/purge-clips", { headers });
   assert.equal((await cleanup({})).status, 401);
   assert.equal((await cleanup(auth)).status, 500);

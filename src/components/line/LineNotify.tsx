@@ -56,6 +56,7 @@ export default function LineNotify({ quiet = false }: { quiet?: boolean }) {
 
   return (
     <section aria-label="แจ้งเตือนทาง LINE" className="sticker space-y-2 bg-white p-4 text-sm">
+      <h2 className="font-display text-lg font-bold">แจ้งเตือนทาง LINE</h2>
       {!state.friend && (
         <div className="rounded-2xl bg-butter p-3">
           <p>เพิ่ม presentmellow เป็นเพื่อนใน LINE ก่อน แล้วกลับมาเปิดการแจ้งเตือนที่หน้านี้</p>

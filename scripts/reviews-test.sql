@@ -1,4 +1,4 @@
--- Run against a disposable PostgreSQL database with the migrations and auth.uid() fixture. Nothing is committed.
+-- Run against a disposable PostgreSQL database with the migrations and Supabase auth.uid(). Nothing is committed.
 begin;
 do $$
 declare sender uuid := gen_random_uuid(); other uuid := gen_random_uuid(); sent uuid; draft uuid; r jsonb; seen timestamptz; n int;
@@ -7,11 +7,11 @@ begin
   insert into gifts(owner_id,type,status,sent_at) values(sender,'cake','sent',now()) returning id into sent;
   insert into gifts(owner_id,type) values(sender,'cake') returning id into draft;
 
-  perform set_config('test.uid', other::text, true);
+  perform set_config('request.jwt.claim.sub', other::text, true);
   begin perform submit_review(sent,5,'รีวิวของคนอื่นไม่ได้','x'); raise exception 'stranger accepted';
   exception when others then if sqlerrm <> 'not_found' then raise; end if; end;
 
-  perform set_config('test.uid', sender::text, true);
+  perform set_config('request.jwt.claim.sub', sender::text, true);
   begin perform submit_review(draft,5,'ยังไม่ได้ส่งของขวัญ','x'); raise exception 'draft accepted';
   exception when others then if sqlerrm <> 'not_found' then raise; end if; end;
   begin perform submit_review(sent,6,'คะแนนเกินห้าดาว','x'); raise exception 'rating accepted';
@@ -49,13 +49,13 @@ end $$;
 
 set local role authenticated;
 do $$
-declare me text := current_setting('test.uid'); n int;
+declare me text := current_setting('request.jwt.claim.sub'); n int;
 begin
   assert (select count(*) from reviews)=1, 'own review';
-  perform set_config('test.uid', gen_random_uuid()::text, true);
+  perform set_config('request.jwt.claim.sub', gen_random_uuid()::text, true);
   assert (select count(*) from reviews)=0, 'a stranger reads reviews';
   delete from reviews; get diagnostics n = row_count; assert n=0;
-  perform set_config('test.uid', me, true);
+  perform set_config('request.jwt.claim.sub', me, true);
   delete from reviews; get diagnostics n = row_count; assert n=1;
 end $$;
 rollback;
