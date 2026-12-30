@@ -222,8 +222,6 @@ button:disabled:not([aria-busy="true"]) { cursor: not-allowed; }
 }
 a:has(> [data-navigating]) {
   cursor: progress;
-  outline: 3px solid var(--lilac-deep);
-  outline-offset: -3px;
 }
 button:disabled[aria-busy="true"] {
   cursor: progress;
