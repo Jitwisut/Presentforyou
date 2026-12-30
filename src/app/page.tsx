@@ -112,7 +112,7 @@ export default function Home() {
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/valentine">ของขวัญวาเลนไทน์ออนไลน์</Link> จัดช่อดอกไม้ 3D แนบเสียงพูด พร้อมไอเดียให้ผู้ชาย ผู้หญิง และคนคุย</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/birthday">ของขวัญวันเกิดออนไลน์</Link> เป่าเทียนเค้ก 3D ผ่านไมค์พร้อมกันในวิดีโอคอล หรือทำการ์ดวันเกิด</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/anniversary">ของขวัญวันครบรอบให้แฟน</Link> เล่าเรื่องของเราเป็นหนังสือ 3D จากรูปคู่ หรือทำแถบรูปโฟโต้บูธ</li>
-            <li><Link prefetch={false} className="font-bold underline" href="/gifts/confession">เว็บขอเป็นแฟนและบอกรัก</Link> เล่าความทรงจำในหนังสือป๊อปอัพ 3D พร้อมปุ่มไม่หนีนิ้ว</li>
+            <li><Link prefetch={false} className="font-bold underline" href="/gifts/confession">เว็บขอเป็นแฟนและบอกรัก</Link> เล่าความทรงจำในหนังสือป๊อปอัพ 3D จบด้วยคำถาม และลองเล่นตัวอย่างได้ก่อนทำ</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/apology">เว็บง้อแฟนออนไลน์</Link> ส่งคำขอโทษผ่านหนังสือ 3D หรือขวดโหลเปิดเมื่อหายโกรธ</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/long-distance">ของขวัญให้แฟนที่อยู่ไกล</Link> อัดเสียงใส่ตุ๊กตาถัก ช่อดอกไม้ หรือปลูกต้นไม้รดน้ำด้วยกัน 7 วัน</li>
             <li><Link prefetch={false} className="font-bold underline" href="/gifts/group-card">การ์ดอวยพรจากเพื่อนทั้งกลุ่ม</Link> ชวนเพื่อนทั้งห้องหรือทีมงานร่วมเซ็นการ์ดรับปริญญา อำลา หรือขอบคุณครู</li>

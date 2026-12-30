@@ -119,20 +119,34 @@ const origin = "http://127.0.0.1:3218";
       await btn("ดูแบบที่ผู้รับจะเห็น").click();
       if (width === 390) await p.getByRole("dialog").getByText("โหมดอ่านแบบเรียบง่าย").waitFor();
       await btn("เปิดหนังสือ").click();
-      for (let i = 0; i < 10 && !await btn(/จบโดยไม่ส่งคำตอบ/).count(); i++) {
-        const choices = p.getByRole("dialog").locator("fieldset button");
-        for (const choice of await choices.all()) {
-          if (await p.getByRole("dialog").getByLabel("หน้าถัดไป").isEnabled()) break;
-          await choice.click();
+      const readToQuestion = async () => {
+        for (let i = 0; i < 10 && !await btn(/จบโดยไม่ส่งคำตอบ/).count(); i++) {
+          const choices = p.getByRole("dialog").locator("fieldset button");
+          for (const choice of await choices.all()) {
+            if (await p.getByRole("dialog").getByLabel("หน้าถัดไป").isEnabled()) break;
+            await choice.click();
+          }
+          await p.getByRole("dialog").getByLabel("หน้าถัดไป").click();
         }
-        await p.getByRole("dialog").getByLabel("หน้าถัดไป").click();
-      }
+      };
+      await readToQuestion();
       const decline = btn(/จบโดยไม่ส่งคำตอบ/);
       if (width === 390) await decline.tap({timeout:8000});
       else await decline.press("Enter",{timeout:8000});
       await p.getByText("จบการอ่านแล้ว").waitFor();
       assert.equal(replies,0);
       console.log(width,"PASS decline in preview");
+      await go("/gifts/confession");
+      await btn("ลองเปิดเล่มตัวอย่าง").click();
+      await btn("เปิดหนังสือ").click();
+      await readToQuestion();
+      await btn(/ตอบรับ/).click();
+      await p.getByText("ตัวอย่างเท่านั้น ไม่มีการส่งคำตอบ").waitFor();
+      assert.equal(replies,0);
+      await btn("ปิด").click();
+      await p.getByRole("dialog").waitFor({state:"detached"});
+      assert.equal(new URL(p.url()).pathname, "/gifts/confession");
+      console.log(width,"PASS sample book on the confession page");
       assert.deepEqual(errors, []);
       await p.close();
     }

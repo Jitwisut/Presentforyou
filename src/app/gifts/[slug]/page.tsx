@@ -1,5 +1,7 @@
 import Thai from "@/components/Thai";
+import AskDemo from "@/components/ask/AskDemo";
 import CopyNote from "@/components/seo/CopyNote";
+import WishGuide from "@/components/seo/WishGuide";
 import { minimumPackage } from "@/lib/packages";
 import Image from "next/image";
 import Link from "@/components/FeedbackLink";
@@ -80,7 +82,17 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
           </header>
 
           <Facts tools={idea.choice} />
-          <Contents items={[...(idea.picks ? [["picks", "เลือกตามคนรับ"] as const] : []), ["compare", "เปรียบเทียบ"], ["steps", "ขั้นตอน"], ["notes", "ตัวอย่างข้อความ"], ["price", "ราคา"], ["faq", "คำถามที่พบบ่อย"]]} />
+          <Contents items={[...(idea.demo ? [["try", "ลองเล่น"] as const] : []), ...(idea.guide ? [["guide", "เขียนอะไรดี"] as const] : []), ...(idea.picks ? [["picks", "เลือกตามคนรับ"] as const] : []), ["compare", "เปรียบเทียบ"], ["steps", "ขั้นตอน"], ["notes", "ตัวอย่างข้อความ"], ["price", "ราคา"], ["faq", "คำถามที่พบบ่อย"]]} />
+
+          {idea.demo && (
+            <section id="try" className="sticker scroll-mt-20 space-y-3 bg-butter p-5 sm:p-7">
+              <h2 className="font-display text-2xl font-bold">{idea.demo.title}</h2>
+              <p className="leading-7">{idea.demo.text}</p>
+              <AskDemo />
+            </section>
+          )}
+
+          {idea.guide && <WishGuide guide={idea.guide} />}
 
           {idea.picks && (
             <section id="picks" className="scroll-mt-20">

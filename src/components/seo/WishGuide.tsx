@@ -3,7 +3,7 @@ import CopyNote from "@/components/seo/CopyNote";
 import type { WishGuide as Guide } from "@/lib/seo/wishes";
 
 /** How to write a message of your own: the answer, a comparison, a fill-in message and what to check. */
-export default function WishGuide({ guide }: { guide: Guide }) {
+export default function WishGuide({ guide }: { guide: Omit<Guide, "short" | "sources"> }) {
   const { table, template } = guide;
   return (
     <section id="guide" className="scroll-mt-20 space-y-4">
