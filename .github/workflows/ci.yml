@@ -40,6 +40,7 @@ jobs:
         run: |
           node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics,install,push}-test.mjs
           node scripts/release-recovery-test.mjs
+          node scripts/line-notify-test.mjs
       - name: Browser dependencies
         run: npx playwright install --with-deps chromium webkit
       - name: Check public pages, pricing and gift journeys
@@ -54,6 +55,7 @@ jobs:
           node scripts/payment-gaps-journey.mjs
           node scripts/darling-journey.mjs
           node scripts/accessibility-journey.mjs
+          node scripts/line-dates-journey.mjs
           node scripts/analytics-journey.mjs off
           node scripts/ux-regression.mjs
           UX_BROWSER=webkit node scripts/ux-regression.mjs

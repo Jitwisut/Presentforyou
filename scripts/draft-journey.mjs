@@ -12,7 +12,7 @@ try {
   for (const width of [390, 1440]) {
     let row = null, publish = null, stale = false, updates = 0;
     const page = await browser.newPage({ timezoneId: "Asia/Bangkok", viewport: { width, height: 850 } });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000); // the 3D scene is drawn in software here, and a slow CI machine can hold up a click for over 10 seconds
     await page.route("**/*", async route => {
       const req = route.request();
       const url = new URL(req.url());

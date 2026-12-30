@@ -26,7 +26,7 @@ for (const page of pages) {
   assert.notEqual(listed, A.isPrivate(page), `${page}: add it to PRIVATE in src/lib/analytics.ts, or to the public catalog (ENGLISH in src/lib/lang.ts for /en)`);
 }
 for (const path of [...Object.keys(catalog), ...english]) assert(!A.isPrivate(path), path);
-for (const path of ["/g/abc", "/join/abc", "/kitchen/abc", "/windows/abc", "/my", "/line/share", "/admin/orders", "/auth/callback"]) assert(A.isPrivate(path), path);
+for (const path of ["/g/abc", "/join/abc", "/kitchen/abc", "/windows/abc", "/my", "/dates", "/line/share", "/admin/orders", "/auth/callback"]) assert(A.isPrivate(path), path);
 assert(!A.isPrivate("/gifts") && !A.isPrivate("/grow"));
 for (const tool of tools) assert(A.BUILDERS.test("/" + tool), tool);
 assert(!A.BUILDERS.test("/cake/showcase"));

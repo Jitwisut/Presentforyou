@@ -55,6 +55,12 @@ export default function PushSettings({ className = "" }: { className?: string })
     else setState(now);
   });
 
+  const choose = (kind: PushKind, on: boolean) => act(async () => {
+    const show = (value: boolean) => setState((s) => s && { ...s, [kind]: value });
+    show(on); // right away; put back when it was not saved
+    await setPushKind(kind, on).catch((e) => { show(!on); throw e; });
+  });
+
   return (
     <section aria-labelledby="push-title" className={`sticker space-y-3 bg-white p-4 ${className}`}>
       <h2 id="push-title" className="font-display text-lg font-bold">แจ้งเตือนในเครื่องนี้</h2>
@@ -64,7 +70,7 @@ export default function PushSettings({ className = "" }: { className?: string })
             <li key={kind}>
               <label className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1 size-5 shrink-0" checked={state[kind]} disabled={busy} aria-describedby={`push-${kind}`}
-                  onChange={(e) => { const on = e.target.checked; void act(async () => { await setPushKind(kind, on); setState((s) => s && { ...s, [kind]: on }); }); }} />
+                  onChange={(e) => choose(kind, e.target.checked)} />
                 <span className="font-bold">{name}</span>
               </label>
               <p id={`push-${kind}`} className="pl-8 text-sm text-ink-soft">{note}</p>
@@ -85,7 +91,8 @@ export default function PushSettings({ className = "" }: { className?: string })
   );
 }
 
-function Days() {
+/** The special days of an account. Notifications on a device and LINE messages share the same list. */
+export function Days() {
   const [days, setDays] = useState<SpecialDay[] | null>(null);
   const [month, setMonth] = useState(1);
   const [day, setDay] = useState(1);
@@ -113,7 +120,7 @@ function Days() {
         {days?.map((d) => (
           <li key={d.id} className="flex items-center justify-between gap-2 rounded-xl bg-pink/50 pl-3">
             <span className="font-bold">{d.day} {MONTHS[d.month - 1]}</span>
-            <button type="button" className="px-3 underline" disabled={busy} aria-label={`ลบวันที่ ${d.day} ${MONTHS[d.month - 1]}`} onClick={() => act(() => removeSpecialDay(d.id))}>ลบ</button>
+            <button type="button" className="px-3 underline" disabled={busy} aria-label={`ลบ วันที่ ${d.day} ${MONTHS[d.month - 1]}`} onClick={() => act(() => removeSpecialDay(d.id))}>ลบ</button>
           </li>
         ))}
       </ul>

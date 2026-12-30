@@ -7,7 +7,7 @@ const id = process.env.NEXT_PUBLIC_GA_ID?.trim() ?? "";
 export const GA_ID = /^G-[A-Z0-9]+$/.test(id) ? id : "";
 
 /** Pages with a secret in the address, a person's name in the title, or an account. A new page like that goes here too (scripts/analytics-test.mjs checks). */
-const PRIVATE = /^\/(g|join|kitchen|windows|my|account|login|auth|line|admin)(\/|$)/;
+const PRIVATE = /^\/(g|join|kitchen|windows|my|dates|account|login|auth|line|admin)(\/|$)/;
 export const isPrivate = (path: string) => PRIVATE.test(path);
 
 /** The pages where a gift is made, named after its type. */

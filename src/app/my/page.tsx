@@ -20,6 +20,7 @@ import { FLOWER_BY_KIND, flowerCount, type FlowerKind } from "@/lib/bouquet";
 import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/lib/doll";
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
+import LineNotify from "@/components/line/LineNotify";
 import KeepGift from "@/components/KeepGift";
 import FreeDraftNote from "@/components/FreeDraftNote";
 import ReviewBox, { loadOwnReviews, type OwnReview } from "@/components/reviews/ReviewBox";
@@ -182,6 +183,8 @@ export default function MyGifts() {
         <InstalledNote />
         <InstallCard className="mb-6" />
         <PushSettings className="mb-6" />
+
+        <div className="mb-6 empty:hidden"><LineNotify quiet /></div>
 
         {loadFailed && <p role="alert" className="alert-error">โหลดของขวัญไม่สำเร็จ <button className="chip" onClick={() => void load()}>ลองอีกครั้ง</button></p>}
         {!loadFailed && rows === null && <p className="text-ink-soft">กำลังโหลด…</p>}
