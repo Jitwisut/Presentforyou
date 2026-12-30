@@ -71,6 +71,9 @@ for (const url of routes) {
   assert.doesNotMatch(html, /ตรวจราคา/, path);
   if (["/", "/about", "/gifts", "/terms"].includes(path) || body.includes('"WebApplication"')) assert.ok(/ปกติ (<!-- -->)?39(<!-- -->)? บาท/.test(html) && /ปกติ (<!-- -->)?59(<!-- -->)? บาท/.test(html), path + " prices");
   if (english) assert.ok(/Regular price ฿(<!-- -->)?39/.test(html) && /Regular price ฿(<!-- -->)?59/.test(html), path + " prices");
+  // a title that promises a number of messages must match what the page holds
+  const promised = title.match(/(\d+) ข้อความ/)?.[1];
+  if (promised) assert.ok(html.includes(promised + " ข้อความ แบ่งเป็น"), path + " title count");
   titles.add(title);
   descriptions.add(description);
 
