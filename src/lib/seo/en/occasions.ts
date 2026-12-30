@@ -82,7 +82,7 @@ export const enOccasions: OccasionGuides = {
     ideas: [["Start with the first chat", "Open the book with the first thing they ever said to you. For example, a silly message about food shows that you remember the small details."], ["A bouquet before the question", "Send flowers with a short voice note if you are not ready to ask. Then see how they answer before you make the book."]],
     message: "I tell you about my day before I tell anyone else. I would like to keep doing that, as more than a friend.",
     versus: { a: "ask", b: "bouquet", pick: "Choose the book when you are ready to ask a clear question and hear the answer.", other: "On the other hand, a bouquet puts less pressure on the person and still shows that you care." },
-    limits: "Nobody can promise a yes. The playful No button is only a joke between people who already get along, so choose a simple question if you are not sure.",
+    limits: "Nobody can promise a yes. If the person presses No, no answer is sent to you, so give them time and do not send the link again.",
     tip: "Try to keep the question short. You should make it easy for the person to say no, because that makes a yes worth more.",
     faq: [["Do I need to know how to code?", "No. You choose the colours, add photos and type your text on a phone or a computer. The page is created for you."], ["How will I know their answer?", "The answer is saved when they reach the last page. You can read it on the My gifts page in the same browser or in your account."]],
     verdict: "Choose the pop-up book when you are ready to ask, and the bouquet when you only want to show that you are thinking of them.",
