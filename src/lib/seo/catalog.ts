@@ -256,6 +256,13 @@ export const catalog = {
     "/line/gift.jpg",
     "2026-12-30",
   ),
+  "/reviews": page(
+    "รีวิวจากผู้ใช้",
+    "รีวิว presentmellow จากคนที่ส่งของขวัญจริง",
+    "อ่านรีวิว presentmellow จากคนที่ทำและส่งของขวัญออนไลน์ 3D ผ่านเว็บแล้ว ดูคะแนน ข้อความจริง ชนิดของขวัญที่ส่ง วิธีเขียนรีวิว และเงื่อนไขที่เราใช้ดูแลรีวิวทุกชิ้น",
+    "/line/gift.jpg",
+    "2026-12-30",
+  ),
   "/terms": page(
     "ข้อกำหนดการใช้งาน",
     "ข้อกำหนดการใช้งานบริการของขวัญออนไลน์",
@@ -268,12 +275,13 @@ export const catalog = {
     "นโยบายความเป็นส่วนตัวและข้อมูลของขวัญออนไลน์",
     "ดูข้อมูลที่ presentmellow ใช้ในการสร้างและส่งของขวัญออนไลน์ การตรวจสลิป ระยะเก็บข้อมูล วิธีดูแลลิงก์ส่วนตัว และช่องทางขอแก้ไขหรือลบข้อมูลส่วนบุคคล",
     "/line/gift.jpg",
-    "2026-12-22",
+    "2026-12-30",
   ),
 };
 
 export type Path = keyof typeof catalog;
-export const paths = Object.keys(catalog) as Path[];
+/** Every page that always belongs in the sitemap. /reviews joins it once there is a review to read (app/sitemap). */
+export const paths = (Object.keys(catalog) as Path[]).filter(path => path !== "/reviews");
 
 /** The title without the brand: the H1 of pages that say the same thing in both places. */
 export const heading = (path: Path) => catalog[path].title.replace(` | ${brand}`, "");

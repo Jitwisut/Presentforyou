@@ -12,7 +12,7 @@ import { GIFT_TYPE_BG, GIFT_TYPE_TH, baht } from "@/lib/adminLabels";
 import type { GiftType } from "@/lib/gifts";
 import { clearReports, setHidden } from "@/app/admin/(panel)/reports/actions";
 
-function Filter({ options }: { options: [string, string][] }) {
+export function Filter({ options }: { options: [string, string][] }) {
   const params = useSearchParams();
   const value = params.get("status") || "all";
   return (
@@ -38,7 +38,7 @@ function OrderId({ id }: { id: string }) {
   }}><span>{id}</span><span role="status" className="block">{msg || "คัดลอกเลข"}</span></button>;
 }
 
-const Empty = ({ text }: { text: string }) => <p className="rounded-2xl border-2 border-dashed border-ink/40 p-6 text-center text-sm text-ink-soft">{text}</p>;
+export const Empty = ({ text }: { text: string }) => <p className="rounded-2xl border-2 border-dashed border-ink/40 p-6 text-center text-sm text-ink-soft">{text}</p>;
 
 // ---------------------------------------------------------------- orders
 export type OrderStatus = "paid" | "waiting" | "retry" | "expired";

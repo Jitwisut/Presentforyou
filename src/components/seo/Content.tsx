@@ -236,6 +236,7 @@ function GuideLinks({ path }: { path?: Path }) {
         <Link href="/wishes">รวมคำอวยพร</Link>
         <Link href="/#pricing">เปรียบเทียบแพ็กเกจ</Link>
         <Link href="/about">เกี่ยวกับ presentmellow</Link>
+        <Link href="/reviews">รีวิวจากผู้ใช้</Link>
         <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
         <Link href="/terms#refund">นโยบายการคืนเงิน</Link>
         <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>

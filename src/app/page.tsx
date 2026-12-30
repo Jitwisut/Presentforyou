@@ -1,5 +1,6 @@
 import PackagePrice from "@/components/PackagePrice";
 import { Byline, Faq, SiteFooter, Sources, Plans, Summary } from "@/components/seo/Content";
+import { LatestReviews } from "@/components/reviews/ReviewList";
 import { Graph } from "@/components/seo/Graph";
 import { metadataFor } from "@/lib/seo/site";
 import { tools, type Path } from "@/lib/seo/catalog";
@@ -14,6 +15,7 @@ import reel from "@/components/gallery/heroReel.module.css";
 import { Sparkle } from "@/components/Doodles";
 
 export const metadata = metadataFor("/");
+export const revalidate = 600;
 
 const PERKS = [
   { t: "ผู้รับตอบกลับได้", d: "กดหัวใจหรือเขียนขอบคุณกลับมา และคุณจะรู้ทันทีที่เขาเปิดดู", c: "bg-pink" },
@@ -190,6 +192,8 @@ export default function Home() {
           ["ส่งฟรีได้ไหม", "ได้ 9 จาก 11 แบบด้วย Starter ลิงก์เปิดได้ 1 ชั่วโมง"],
           ["ข้อจำกัด", "เป็นของขวัญบนหน้าจอ ไม่มีการส่งดอกไม้หรือเค้กจริง"],
         ]} />
+        <LatestReviews />
+
         <Faq items={FAQ} />
         <Sources ids={["line", "chrome", "qr"]} />
         <div className="mt-6"><Byline path="/" /></div>
