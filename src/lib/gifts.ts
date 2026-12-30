@@ -49,6 +49,15 @@ export const joinUrl = (token: string) => `${location.origin}/join/${token}`;
 /** Saving edits after the recipient opened the gift: the message is meant for the sender as is. */
 export class GiftLockedError extends Error {}
 
+/** Sending a draft whose free package ran out: it was not sent, and `row` is the same draft back on Starter. */
+export class FreePackageEndedError extends Error {
+  row: GiftRow<unknown>;
+  constructor(row: GiftRow<unknown>) {
+    super("แพ็กฟรีของชิ้นนี้หมดเวลาแล้ว ของขวัญที่แต่งไว้ยังอยู่ครบ เลือกแพ็กใหม่แล้วส่งได้เลย");
+    this.row = row;
+  }
+}
+
 /** What a builder shows when a save / send fails. */
 export const saveErrorText = (e: unknown) =>
   e instanceof Error && /[ก-๙]/.test(e.message) ? e.message : "บันทึกไม่สำเร็จ ตรวจการเชื่อมต่อและสถานะในของขวัญของฉันก่อนลองอีกครั้ง";
@@ -108,6 +117,7 @@ export async function sendGift<P = BouquetPayload>(id: string, unlockAt: Date | 
   if (error?.message === "unlock_too_far") throw new Error("เลือกเวลาเปิดภายใน 400 วัน");
   if (error?.message === "unlock_in_past") throw new Error("เวลาเปิดผ่านไปแล้ว กรุณาเลือกเวลาใหม่");
   if (error) throw error;
+  if (data?.status === "draft") throw new FreePackageEndedError(data as GiftRow<unknown>);
   if (data?.status !== "sent" || !data.slug) throw new Error("สร้างลิงก์ของขวัญไม่สำเร็จ ลองใหม่อีกครั้ง");
   clearSchedule(scope);
   forgetExtras();

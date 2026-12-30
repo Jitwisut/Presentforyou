@@ -5,7 +5,8 @@ import Link from "@/components/FeedbackLink";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { DOLL_PLANS, isDollPlan } from "@/lib/dollPlans";
 import { ASK_PLANS } from "@/lib/askPlans";
-import { paidPackage, unlockedWord } from "@/lib/packages";
+import { deleteWarning, movesUp, paidPackage, unlockedWord } from "@/lib/packages";
+import { latestOrder, orderEnds, orderName, SignedOutError } from "@/lib/orders";
 import Header from "@/components/Header";
 import { currentUserId, supabase } from "@/lib/supabase";
 import { useAccount } from "@/lib/account";
@@ -20,6 +21,7 @@ import { ANIMAL_BY_ID, normalizeDoll, normalizeFriend, type DollDoc } from "@/li
 import { normalizeAsk, type AskDoc } from "@/lib/ask";
 import { GiftLinkField } from "@/components/GiftSendControls";
 import KeepGift from "@/components/KeepGift";
+import FreeDraftNote from "@/components/FreeDraftNote";
 import ReviewBox, { loadOwnReviews, type OwnReview } from "@/components/reviews/ReviewBox";
 import OrderStatus from "@/components/OrderStatus";
 import AskResult, { oneAnswer, type AnswerRow } from "@/components/ask/AskResult";
@@ -33,6 +35,22 @@ interface Row extends GiftRow {
 
 const TYPE_TH: Record<string, string> = { countdown: "นับถอยหลัง", grow: "ต้นไม้ที่โตทุกวัน", jar: "ขวดโหลเปิดเมื่อ…", card: "การ์ดอวยพร", snowglobe: "ลูกแก้วหิมะ 3D", christmas: "ต้นคริสต์มาส", photobooth: "แถบรูป", cake: "เค้ก", crochet: "ตุ๊กตาถัก", ask: "หนังสือบอกรัก", bouquet: "ช่อดอกไม้" };
 const EDIT_PATH: Record<string, string> = { countdown: "countdown", grow: "grow", jar: "jar", card: "card", snowglobe: "snowglobe", christmas: "christmas", photobooth: "photobooth", cake: "cake", crochet: "crochet", ask: "ask", bouquet: "bouquet" };
+
+/** What to ask before a delete. A payment that is done, or may be on its way, is named first. */
+async function deleteQuestion(g: Row) {
+  const paid = deleteWarning(g);
+  if (paid) return paid;
+  const plain = "ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้";
+  if (!movesUp(g).length) return plain; // nothing can be waiting for a slip
+  try {
+    const order = await latestOrder(g.id);
+    if (!order || order.paid_at || orderEnds(order) <= Date.now()) return plain;
+    return `มี QR ของ ${orderName(order.plan)} ${order.baht} บาทที่ยังไม่ยืนยัน ถ้าโอนไปแล้ว อย่าเพิ่งลบ เพราะลบแล้วจะแนบสลิปไม่ได้ ยังอยากลบไหม?`;
+  } catch (e) {
+    if (e instanceof SignedOutError) return plain; // the delete itself will be refused
+    return "ตรวจรายการชำระเงินไม่ได้ ถ้าเคยโอนเงินให้ชิ้นนี้ อย่าเพิ่งลบ ยังอยากลบไหม?";
+  }
+}
 
 /** The host waits like everybody else: names now, the wishes after the time. */
 function CountdownWishes({ gift }: { gift: Row }) {
@@ -66,6 +84,7 @@ export default function MyGifts() {
   const [reviews, setReviews] = useState<OwnReview[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [seenError, setSeenError] = useState<string | null>(null);
+  const [checking, setChecking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const account = useAccount();
@@ -111,8 +130,12 @@ export default function MyGifts() {
     } catch { setSeenError(gift.id); }
   };
 
-  const remove = async (id: string) => {
-    if (!await confirmAction("ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้")) return;
+  const remove = async (g: Row) => {
+    const { id } = g;
+    setChecking(id);
+    const question = await deleteQuestion(g);
+    setChecking(null);
+    if (!await confirmAction(question)) return;
     setRemoving(id);
     setRemoveFailed(null);
     try {
@@ -254,11 +277,12 @@ export default function MyGifts() {
                   {g.status === "sent" && <div className="w-full">{g.type === "countdown" ? <GiftLinkField label="ลิงก์ชวนเพื่อน" link={joinUrl(g.group_token)} /> : <GiftLinkField label="ลิงก์สำหรับผู้รับ" link={giftUrl(g.slug)} />}</div>}
                   {g.status === "sent" && <Link className="chip text-sm" href={`/g/${g.slug}`}>{g.type === "countdown" ? "เข้าห้อง" : "ดูแบบผู้รับ"}</Link>}
                   {!g.opened_at && <Link className={g.status === "draft" ? "btn btn-primary px-4 py-2 text-sm" : "chip text-sm"} href={`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${g.id}`}>{g.status === "draft" ? "ทำต่อ" : "แก้ไข"}</Link>}
-                  <button className="chip btn-danger text-sm" disabled={!!removing} aria-busy={removing === g.id} onClick={() => remove(g.id)}>
-                    {removing === g.id ? "กำลังลบ…" : "ลบของขวัญ"}
+                  <button className="chip btn-danger text-sm" disabled={!!removing || !!checking} aria-busy={removing === g.id || checking === g.id} onClick={() => void remove(g)}>
+                    {removing === g.id ? "กำลังลบ…" : checking === g.id ? "กำลังตรวจ…" : "ลบของขวัญ"}
                   </button>
                   {removeFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>
+                {g.status === "draft" && <div className="mt-3"><FreeDraftNote gift={g} /></div>}
                 {g.status === "draft" && <OrderStatus giftId={g.id} />}
               </li>
             );
