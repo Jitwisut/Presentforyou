@@ -49,6 +49,8 @@ async function visitor(width = 390) {
 }
 const events = (list, name) => list.filter((a) => a[0] === "event" && a[1] === name).map((a) => a[2]);
 const configs = (list) => list.filter((a) => a[0] === "config").map((a) => a[2]);
+/** The addresses: Google's tag only keeps to the cleaned ones when they come through "set". */
+const sets = (list) => list.filter((a) => a[0] === "set").map((a) => a[1]);
 
 /** The ad's landing page: a new card opens on the season's design, and every other occasion is one tap away. */
 async function cardCovers(page) {
@@ -110,8 +112,11 @@ try {
     await ad.bar.waitFor({ state: "hidden" });
     await ad.page.waitForFunction(() => document.cookie.includes("_ga="));
     assert.deepEqual(ad.google, ["https://www.googletagmanager.com/gtag/js?id=G-CITEST0000"]);
-    assert.deepEqual(configs(await ad.told()), [{
-      page_location: origin + "/card?gclid=ad", page_title: "/card", page_referrer: "", send_page_view: false,
+    const start = await ad.told();
+    assert.deepEqual(start.map((a) => a[0]), ["js", "set", "config", "event"], "the clean address comes before anything that could send");
+    assert.deepEqual(configs(start), [{ send_page_view: false }]);
+    assert.deepEqual(sets(start), [{
+      page_location: origin + "/card?gclid=ad", page_title: "/card", page_referrer: "",
       allow_google_signals: false, allow_ad_personalization_signals: false,
     }]);
     await cardCovers(ad.page);
@@ -158,9 +163,12 @@ try {
     await late.page.locator('footer a[href="/privacy"]').click();
     await late.page.waitForURL(origin + "/privacy");
     await late.page.getByText("ตอนนี้คุณเลือก อนุญาต").waitFor();
-    const [first, second, ...more] = configs(await late.told());
+    const all = await late.told();
+    const [first, second, ...more] = sets(all);
     assert.deepEqual([first.page_location, first.page_title, more.length], [origin + "/?gclid=ad", "/", 0], "the ad click is kept");
-    assert.deepEqual([second.page_location, second.page_referrer, second.update], [origin + "/privacy", origin + "/?gclid=ad", true]);
+    assert.deepEqual(second, { page_location: origin + "/privacy", page_title: "/privacy", page_referrer: origin + "/?gclid=ad" });
+    assert.equal(events(all, "page_view").length, 2, "one page view per page");
+    assert(!JSON.stringify(all).includes(id), "the ?edit= id stays here");
     await late.page.locator("#analytics").scrollIntoViewIfNeeded();
     await late.page.screenshot({ path: `${shots}/privacy-1440.png` });
     await late.page.getByRole("button", { name: "เลือกใหม่" }).click();
@@ -169,7 +177,7 @@ try {
     assert.deepEqual(await late.context.cookies(), [], "cookies are deleted");
     await late.page.getByRole("button", { name: "ไม่อนุญาต" }).click();
     await late.page.getByText("ตอนนี้คุณเลือก ไม่อนุญาต").waitFor();
-    assert.equal(configs(await late.told()).length, 2);
+    assert.equal((await late.told()).length, all.length, "nothing new after taking it back");
     assert.deepEqual(late.crashes, []);
     console.log("PASS late yes keeps the ad click; taking it back stops the tag and deletes its cookies");
   }
