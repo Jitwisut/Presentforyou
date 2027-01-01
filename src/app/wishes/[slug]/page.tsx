@@ -94,8 +94,20 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
 
           {item.groups.length > 1 && (
             <nav id="toc" aria-label="หมวดข้อความในหน้านี้" className="table-of-contents sticker-sm bg-white p-5">
+              {item.groups.some(group => group.time) && (
+                <>
+                  <p className="font-bold">คบกันมานานแค่ไหน?</p>
+                  <ul className="mb-3 mt-2 flex flex-wrap gap-2">
+                    {item.groups.map((group, i) => group.time && (
+                      <li key={group.title}>
+                        <a className="flex min-h-11 items-center rounded-full border-2 border-ink px-3.5 text-sm font-bold" href={`#group-${i + 1}`}>{group.time}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               <ul className="grid gap-x-3 sm:grid-cols-2">
-                {item.groups.map((group, i) => (
+                {item.groups.map((group, i) => !group.time && (
                   <li key={group.title}>
                     <a className="flex min-h-11 items-center font-bold underline" href={`#group-${i + 1}`}>{group.title}</a>
                   </li>
