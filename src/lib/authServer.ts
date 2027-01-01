@@ -49,6 +49,13 @@ export const ticketCookie = (value: string, maxAge = TICKET_TTL_S) =>
 export const cookieOf = (req: Request, name: string) =>
   req.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(name + "="))?.slice(name.length + 1) ?? null;
 
+// ---- LINE sign-in: the one-time token travels in an httpOnly cookie, never in an address. A link somebody sends can therefore
+// not sign the person who taps it in to the sender's account.
+const LINE_SESSION_COOKIE = "pfy_line_session";
+export const lineSessionCookie = (hash: string) =>
+  `${LINE_SESSION_COOKIE}=${encodeURIComponent(hash)}; Path=/api/auth/line; HttpOnly; SameSite=Lax; Max-Age=${hash ? 120 : 0}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+export const readLineSession = (req: Request) => decodeURIComponent(cookieOf(req, LINE_SESSION_COOKIE) ?? "");
+
 // ---- sign-up brake
 /** The caller's address as the host reports it (Vercel overwrites these headers, so a browser cannot choose its own). */
 export function clientIp(req: Request) {
@@ -80,12 +87,13 @@ async function allow(key: string, limit: number) {
   return data;
 }
 
-/** Counts this attempt against the caller's address and against the whole site; false means "too many". */
+/**
+ * Counts this attempt against the caller's address and then against the whole site; false means "too many".
+ * An address that is already over its own limit does not use up the site's, or one visitor could close sign-up for everybody.
+ */
 export async function signupAllowed(req: Request) {
   const who = createHmac("sha256", secret()).update("signup:" + clientIp(req)).digest("base64url").slice(0, 32);
-  const ip = await allow("ip:" + who, SIGNUPS_PER_IP);
-  const all = await allow("all", SIGNUPS_ALL);
-  return ip && all;
+  return (await allow("ip:" + who, SIGNUPS_PER_IP)) && (await allow("all", SIGNUPS_ALL));
 }
 
 // ---- optional Cloudflare Turnstile: on when TURNSTILE_SECRET_KEY (server) and NEXT_PUBLIC_TURNSTILE_SITE_KEY (browser) are set

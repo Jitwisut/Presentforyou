@@ -2,6 +2,7 @@
 // a flat "floor" page with paper pop-ups), and the last spread asks the big question with a Yes button
 // and a No button that can never be pressed. One JSON payload drives the builder, the recipient's book and exports.
 
+import { ownMedia, ownPhotos } from "./ownMedia";
 import { isScene, type SceneKey } from "./skies";
 import { PATTERNS as TILES, TRIMS, type PatternId as TileId, type TrimId } from "./strip";
 
@@ -632,7 +633,6 @@ const props = (v: unknown, max = LIMITS.props) => (Array.isArray(v) ? v.filter((
 /** Optional looks are only written down when the sender picked one, so older books keep the exact shape they were saved in. */
 const pick = <K extends string, T extends string>(key: K, v: unknown, list: readonly { id: T }[]) =>
   (list.some((x) => x.id === v) ? { [key]: v } : {}) as { [P in K]?: T };
-const urls = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && /^https?:\/\//.test(x)).slice(0, LIMITS.photos) : []) as string[];
 
 export function normalizePage(p: Partial<AskPage>): AskPage {
   const kind = oneOf(p.kind, ["words", "photo", "quiz", "count"] as const, "words");
@@ -644,7 +644,7 @@ export function normalizePage(p: Partial<AskPage>): AskPage {
     kind,
     title: str(p.title, LIMITS.title),
     body: str(p.body, LIMITS.body),
-    photos: urls(p.photos),
+    photos: ownPhotos(p.photos, LIMITS.photos),
     props: props(p.props),
     quiz: kind === "quiz"
       ? { choices, answer: Math.min(choices.length - 1, Math.max(0, Number(qz?.answer) || 0)), right: str(qz?.right, 60, "ใช่เลย!"), wrong: str(qz?.wrong, 60, "ลองใหม่นะ") }
@@ -696,7 +696,7 @@ export function normalizeAsk(d: Partial<AskDoc> | null | undefined): AskDoc {
     },
     card: { to: str(d.card?.to, 60), from: str(d.card?.from, 60) },
     media: {
-      voice: typeof d.media?.voice === "string" ? d.media.voice : null,
+      voice: ownMedia(d.media?.voice),
       music: typeof d.media?.music === "string" ? d.media.music : null,
     },
     dateOptions: Array.isArray(d.dateOptions)

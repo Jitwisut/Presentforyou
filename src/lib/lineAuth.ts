@@ -28,7 +28,7 @@ export async function verifyLineIdToken(idToken: string, nonce?: string): Promis
 
 /**
  * Finds or creates the user for a verified LINE profile and returns a one-time magic-link token_hash
- * that the browser turns into a session (see /auth/callback and lib/liff). Null on any failure.
+ * that the browser turns into a session (see /api/auth/line/session and lib/liff). Null on any failure.
  */
 export async function lineSessionHash(profile: LineIdProfile): Promise<string | null> {
   const sub = profile.sub;

@@ -1,4 +1,5 @@
 // Bouquet data model + flower catalog. The payload stored in `gifts.payload` for type = 'bouquet'.
+import { ownMedia, ownPhotos } from "./ownMedia";
 import { isScene, type SceneKey } from "./skies";
 
 export type FlowerKind =
@@ -298,6 +299,6 @@ export function normalizeBouquet(raw: Partial<BouquetPayload> | null | undefined
       theta: number(s.theta, 0), r: number(s.r, 0.5), lift: number(s.lift, 0), scale: number(s.scale, 1),
     })),
     card: { ...base.card, ...raw?.card },
-    media: { ...base.media, ...raw?.media },
+    media: { ...base.media, ...raw?.media, photos: ownPhotos(raw?.media?.photos, 3), voice: ownMedia(raw?.media?.voice) },
   };
 }

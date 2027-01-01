@@ -44,6 +44,7 @@ const mock = createServer(async (req, res) => {
       pushJobs.push(route);
       return send([]);
     case "retire_expired_clips": return send(null);
+    case "media_cleanup_due": return send([]);
     case "clip_cleanup": return send(pending ? [{ path: "fixture/test.mp4" }] : []);
     case "ask-clips":
       attempts++;
@@ -96,9 +97,9 @@ try {
   assert.equal((await cleanup({})).status, 401);
   assert.equal((await cleanup(auth)).status, 500);
   assert(pending);
-  assert.deepEqual(await (await cleanup(auth)).json(), { deleted: 1 });
+  assert.deepEqual(await (await cleanup(auth)).json(), { deleted: 1, media: 0 });
   assert(!pending);
-  assert.deepEqual(await (await cleanup(auth)).json(), { deleted: 0 });
+  assert.deepEqual(await (await cleanup(auth)).json(), { deleted: 0, media: 0 });
   assert.equal(attempts, 2);
   console.log("PASS Storage outage, retry and empty queue");
 

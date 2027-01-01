@@ -19,12 +19,14 @@ export default function Callback() {
     const fail = () => router.replace("/login?error=callback&next=" + encodeURIComponent(next));
     (async () => {
       const sb = supabase();
-      const hash = params.get("token_hash");
-      const type = params.get("type");
       const code = params.get("code");
       if (params.get("error") || params.get("error_description")) return fail();
-      if (hash && type === "magiclink") {
-        const { error } = await sb.auth.verifyOtp({ token_hash: hash, type });
+      if (params.get("line")) {
+        // never from the address: a token in a link could be somebody else's account
+        const res = await fetch("/api/auth/line/session", { method: "POST" });
+        const { token_hash } = (await res.json()) as { token_hash?: string };
+        if (!res.ok || !token_hash) return fail();
+        const { error } = await sb.auth.verifyOtp({ token_hash, type: "magiclink" });
         if (error) return fail();
       } else {
         // the client exchanges a ?code= on its own while it starts; wait for that, then do it by hand if nothing happened

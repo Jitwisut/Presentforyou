@@ -82,14 +82,21 @@ ok(locked?.locked === true && !locked.payload, "scheduled gift stays locked (no 
 // ---------- photobooth co-shoot
 const strip = { v: 1, booth: "candy", layout: "strip4", filter: "rosy", slots: [{ photo: "http://127.0.0.1:54321/storage/v1/object/public/gift-media/o/a.jpg" }, { photo: null }, { photo: null }, { photo: null }] };
 const { data: b } = await owner.from("gifts").insert({ owner_id: uid, type: "photobooth", payload: strip, group_mode: true }).select().single();
+// claim_slot only takes a photo that really is in the bucket
+const { data: { user: booth } } = await friend.auth.signInAnonymously();
+const friendPath = `${booth.id}/${crypto.randomUUID()}.jpg`;
+await friend.storage.from("gift-media").upload(friendPath, new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" }), { contentType: "image/jpeg" });
+const friendPhoto = friend.storage.from("gift-media").getPublicUrl(friendPath).data.publicUrl;
 const { data: bg } = await friend.rpc("get_group", { p_token: b.group_token });
 ok(bg?.booth?.slots === 4 && JSON.stringify(bg.booth.owner_filled) === "[0]", "get_group tells friends which slots are free");
-ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Mind", p_slot: 0, p_photo: "http://127.0.0.1:54321/storage/v1/object/public/gift-media/f/b.jpg" })).data === "taken", "can't take the owner's slot");
-ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Mind", p_slot: 1, p_photo: "http://127.0.0.1:54321/storage/v1/object/public/gift-media/f/b.jpg" })).data === "ok", "friend claims slot 2");
-ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 1, p_photo: "http://127.0.0.1:54321/storage/v1/object/public/gift-media/f/c.jpg" })).data === "taken", "second friend can't take the same slot");
-ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 9, p_photo: "http://127.0.0.1:54321/storage/v1/object/public/gift-media/f/c.jpg" })).data === "bad_slot", "out-of-range slot rejected");
+ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Mind", p_slot: 0, p_photo: friendPhoto })).data === "taken", "can't take the owner's slot");
+ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Mind", p_slot: 1, p_photo: friendPhoto })).data === "ok", "friend claims slot 2");
+ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 1, p_photo: friendPhoto })).data === "taken", "second friend can't take the same slot");
+ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 9, p_photo: friendPhoto })).data === "bad_slot", "out-of-range slot rejected");
 ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 2, p_photo: "javascript:alert(1)" })).data === "bad_photo", "non-http photo rejected");
 ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 2, p_photo: "https://evil.example/x.jpg" })).data === "bad_photo", "external (non-storage) photo rejected");
+ok((await friend.rpc("claim_slot", { p_token: b.group_token, p_name: "Ploy", p_slot: 2, p_photo: friendPhoto.replace(/[^/]+$/, crypto.randomUUID() + ".jpg") })).data === "bad_photo", "photo that was never uploaded rejected");
+ok((await friend.rpc("add_contribution", { p_token: b.group_token, p_name: "Ploy", p_message: "", p_flower: { slot: 2, photo: "https://evil.example/x.jpg" } })).data === false, "no way around claim_slot");
 const { data: now } = await friend.rpc("server_now");
 ok(!!now && Math.abs(new Date(now) - Date.now()) < 60e3, "server_now for synced countdown");
 
@@ -137,7 +144,7 @@ const reporters = [liker, client(), client()];
 for (const r of reporters.slice(1)) await r.auth.signInAnonymously();
 for (const r of reporters) await r.rpc("showcase_report", { p_id: entryId });
 const { data: afterReports } = await rec.rpc("showcase_get", { p_id: entryId });
-ok(afterReports === null, "three reports hide an entry");
+ok(afterReports?.id === entryId, "reports alone do not hide an entry");
 ok((await owner.rpc("showcase_unpublish", { p_gift: ck.id })).data === true, "owner removes their entry");
 
 // ---------- บอกรัก (ask): answer stats + private reaction clip

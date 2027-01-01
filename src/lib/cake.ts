@@ -2,6 +2,7 @@
 // Everything placed on the cake is stored in shape-normalised coordinates so it survives size/shape changes:
 //   top face  → (u, v) in [-1, 1], scaled by the tier's radius (v points toward the viewer, +z)
 //   side face → (angle θ in radians, height fraction 0..1)
+import { ownMedia, ownPhotos } from "./ownMedia";
 import { CAKE_SHAPES, contourPoint, type CakeShape } from "./cakeShapes";
 import { isScene, type SceneKey } from "./skies";
 
@@ -459,7 +460,8 @@ export function normalizeCake(p: Partial<CakeDoc> | null | undefined): CakeDoc {
     cookie: { ...base.cookie, ...p.cookie },
     candles: { ...base.candles, ...p.candles },
     card: { ...base.card, ...p.card },
-    media: { ...base.media, ...p.media },
+    photo: ownMedia(p.photo),
+    media: { ...base.media, ...p.media, photos: ownPhotos(p.media?.photos, 4), voice: ownMedia(p.media?.voice) },
     piping: p.piping ?? [],
     sprinkles: p.sprinkles ?? [],
     toppers: (p.toppers ?? []).filter((t) => Object.hasOwn(TOPPER_BY_ID, t.kind)),

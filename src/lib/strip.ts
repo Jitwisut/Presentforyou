@@ -1,3 +1,4 @@
+import { ownMedia } from "./ownMedia";
 import type { SceneKey } from "./skies";
 
 // Photobooth strip document: one JSON doc drives the editor preview, every export, and the 3D booth texture.
@@ -459,13 +460,20 @@ export function mergeShots(doc: StripDoc, shots: { name: string; flower: Record<
   const slots = doc.slots.map((s) => ({ ...s }));
   for (const c of shots) {
     const i = Number(c.flower?.slot);
-    const photo = c.flower?.photo;
-    if (Number.isInteger(i) && slots[i] && !slots[i].photo && typeof photo === "string") {
+    const photo = ownMedia(c.flower?.photo);
+    if (Number.isInteger(i) && slots[i] && !slots[i].photo && photo) {
       slots[i] = { photo, zoom: 1, panX: 0, panY: 0, by: c.name };
     }
   }
   return { ...doc, slots };
 }
+
+/** The strip as the recipient may load it: only photos and voice from our own storage. (The editor also holds local blob: photos.) */
+export const sentStrip = (doc: StripDoc): StripDoc => ({
+  ...doc,
+  slots: doc.slots.map((s) => ({ ...s, photo: ownMedia(s.photo) })),
+  media: { ...doc.media, voice: ownMedia(doc.media?.voice) },
+});
 
 /** Switching layout keeps photos in order (extra photos beyond the new slot count are dropped). */
 export function applyLayout(doc: StripDoc, layout: LayoutId): StripDoc {

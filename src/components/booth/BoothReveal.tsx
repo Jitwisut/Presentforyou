@@ -5,7 +5,7 @@ import BoothPreview, { PRINT_MS } from "./BoothPreview";
 import { useEffect, useMemo, useState } from "react";
 import ReplyPanel, { useFloaters } from "../ReplyPanel";
 import type { Opened } from "../GiftView";
-import { BOOTH_BY_ID, mergeShots, type StripDoc } from "@/lib/strip";
+import { BOOTH_BY_ID, mergeShots, sentStrip, type StripDoc } from "@/lib/strip";
 import { readyDoc, renderStrip } from "@/lib/stripRender";
 import { exportPNG, exportStory, exportVideo, exportWallpaper } from "@/lib/stripExport";
 import { shareOrDownload } from "@/lib/media";
@@ -16,7 +16,7 @@ const SKY_PAD: [number, number] = [80, 96];
 
 export default function BoothReveal({ slug, gift }: { slug: string; gift: Opened<StripDoc> }) {
   const doc = useMemo(() => {
-    const strip = mergeShots(gift.payload, gift.contributions);
+    const strip = mergeShots(sentStrip(gift.payload), gift.contributions);
     return isScene(strip.scene) ? strip : { ...strip, scene: undefined };
   }, [gift]);
   const booth = BOOTH_BY_ID[doc.booth] ?? BOOTH_BY_ID.candy;

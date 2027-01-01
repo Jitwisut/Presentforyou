@@ -16,8 +16,8 @@ import { isDollPlan } from "@/lib/dollPlans";
 import type { GiftRow } from "@/lib/gifts";
 import DollSend from "./DollSend";
 import {
-  ANIMAL_BY_ID, BACKS, BASES, HEAD_GROUPS, HOLD_GROUPS, MARKS, PATTERNED, PATTERNS, POSES, SHOES, TOP_GROUPS, CHEEK_COLORS, DOLL_BGS, EYES, EYE_COLORS, GLASSES, HEADS, HOLDS, MOUTHS, NECKS, STUFFINGS, TEMPLATES, TOPS, YARN,
-  newDoll, normalizeDoll, randomDoll, withAnimal,
+  BACKS, BASES, HEAD_GROUPS, HOLD_GROUPS, MARKS, PATTERNED, PATTERNS, POSES, SHOES, TOP_GROUPS, CHEEK_COLORS, DOLL_BGS, EYES, EYE_COLORS, GLASSES, HEADS, HOLDS, MOUTHS, NECKS, STUFFINGS, TEMPLATES, TOPS, YARN,
+  allowedDoll, newDoll, randomDoll,
   type BaseKind, type DollDoc, type ItemDef, type ItemGroups, type MarkKind, type PatternKind, type ShoeKind,
 } from "@/lib/doll";
 import { uploadMedia } from "@/lib/supabase";
@@ -42,12 +42,7 @@ const HINT: Record<Tab, string> = {
   scene: "ที่นั่ง แสง และพื้นหลัง",
 };
 
-function restoreDoll(payload: DollDoc, row: GiftRow<DollDoc> | null) {
-  const doc = normalizeDoll(payload);
-  if (row?.doll_plan !== "duo") doc.partner = null;
-  if (!isDollPlan(row?.doll_plan) && ANIMAL_BY_ID[doc.animal].feature) return withAnimal(doc, "bear");
-  return doc;
-}
+const restoreDoll = (payload: DollDoc, row: GiftRow<DollDoc> | null) => allowedDoll(payload, row?.doll_plan);
 
 export default function DollBuilder({ editId }: { editId?: string | null }) {
   const [preview, setPreview] = useState(false);
@@ -101,6 +96,17 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
     key: DRAFT_KEY, type: "crochet", path: "/crochet", editId, doc, step, sentStep: 2, restore: setLive, setStep,
     normalize: restoreDoll,
   });
+
+  /** A free package can end while this page is open. The doll on screen then follows the row, or the next save would be refused. */
+  const keepRow = (row: GiftRow<DollDoc>) => {
+    setGift(row);
+    const now = docRef.current, allowed = allowedDoll(now, row.doll_plan);
+    if (allowed.animal === now.animal && allowed.partner === now.partner) return;
+    past.current = []; // going back to a special animal would be refused too
+    future.current = [];
+    syncHist();
+    setLive(allowed);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -324,7 +330,7 @@ export default function DollBuilder({ editId }: { editId?: string | null }) {
             {step === 1 && (
               <StepButtons back={() => goStep(0)} next={() => goStep(2)} label="ต่อไป: ส่ง" />
             )}
-            {step === 2 && <DollSend preview={preview} setPreview={setPreview} doc={doc} gift={gift} setGift={setGift} persist={persist} reset={reset} scene={scene} />}
+            {step === 2 && <DollSend preview={preview} setPreview={setPreview} doc={doc} gift={gift} setGift={keepRow} persist={persist} reset={reset} scene={scene} />}
           </div>
         </aside>
       </div>

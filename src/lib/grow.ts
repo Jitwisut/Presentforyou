@@ -1,3 +1,4 @@
+import { ownMedia } from "./ownMedia";
 import { choice } from "./ornaments";
 import { newNook, normalizeNook, type Nook } from "./nook";
 import { scenes } from "./scenes";
@@ -95,10 +96,6 @@ export const growSets: { name: string; look: Partial<GrowLook> }[] = [
 export const dress = (look: Partial<GrowLook>): GrowLook => ({ species: 0, pot: 0, scene: 0, ...newLook(), ...look });
 
 const str = (s: unknown, n: number) => (typeof s === "string" ? s.slice(0, n) : "");
-const ownMedia = (v: unknown) => {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return typeof v === "string" && !!base && v.startsWith(base + "/storage/v1/object/public/gift-media/") && v.length < 400 ? v : "";
-};
 
 export function normalizeGrow(raw: Partial<GrowDoc> | null | undefined): GrowDoc {
   return {
@@ -109,7 +106,7 @@ export function normalizeGrow(raw: Partial<GrowDoc> | null | undefined): GrowDoc
     from: str(raw?.from, 60),
     to: str(raw?.to, 60),
     message: str(raw?.message, MESSAGE_MAX),
-    photo: ownMedia(raw?.photo),
+    photo: ownMedia(raw?.photo) ?? "",
     potShape: choice(raw?.potShape, potShapes.length),
     potArt: choice(raw?.potArt, potArts.length),
     soil: choice(raw?.soil, soils.length),
