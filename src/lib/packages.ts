@@ -93,5 +93,5 @@ export const unlockedWord = (p: { free?: boolean } | null | undefined) => (p?.fr
 export function deleteWarning(g: Pick<Buyer, "status" | "package" | "tier" | "free_unlocked_at" | "expires_at">, now = Date.now()) {
   const paid = paidPackage(g);
   if (!paid || paid.free || (g.status === "sent" && g.expires_at && Date.parse(g.expires_at) <= now)) return null;
-  return `ชิ้นนี้จ่ายเงินแล้ว (${paid.name}) ถ้าลบจะไม่ได้เงินคืน ย้ายสิทธิ์ไปชิ้นอื่นไม่ได้ และลิงก์จะใช้ไม่ได้อีก ยังอยากลบไหม?`;
+  return `ชิ้นนี้จ่ายเงินแล้ว (${paid.name}) ถ้าลบจะไม่ได้เงินคืน ย้ายสิทธิ์ไปชิ้นอื่นไม่ได้ ลิงก์จะใช้ไม่ได้อีก และรูปกับเสียงจะถูกลบตามไปด้วย ยังอยากลบไหม?`;
 }

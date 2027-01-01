@@ -23,7 +23,7 @@ export type Gift = {
 
 /** In reading order at every width: the rows are filled from this list, never re-ordered in CSS. */
 export const GIFTS: Gift[] = [
-  { href: "/countdown", look: "countdown", title: ["นับถอยหลัง", "ด้วยกัน"], desc: "เปิดห้องเคาต์ดาวน์ปีใหม่ 2027 ชวนเพื่อนเขียนคำอวยพร แล้วดูทุกข้อความกลายเป็นพลุพร้อมกัน", price: "เริ่มฟรี", scene: <Fireworks /> },
+  { href: "/countdown", look: "countdown", title: ["นับถอยหลัง", "ด้วยกัน"], desc: "เปิดห้องเคาต์ดาวน์ปีใหม่หรือวันเกิด ชวนเพื่อนเขียนคำอวยพร แล้วดูทุกข้อความกลายเป็นพลุพร้อมกัน", price: "เริ่มฟรี", scene: <Fireworks /> },
   { href: "/grow", look: "grow", title: ["ต้นไม้ที่โต", "ทุกวัน"], desc: "ปลูกต้นไม้ด้วยกันสองคน ต้องรดน้ำในวันเดียวกันถึงจะโต ครบ 7 วันออกดอกและเปิดข้อความ", price: "ส่งด้วย Lover หรือ Forever", scene: <Plant /> },
   { href: "/card", look: "card", title: ["การ์ดอวยพร", " 3D"], desc: "การ์ดคริสต์มาส วันเกิด ปีใหม่ วาเลนไทน์ ตกแต่งปก เขียนเอง ใส่เพลง แล้วเปิดดูเป็นการ์ดพับ 3D", price: "ฟรี", scene: <OpenCard /> },
   { href: "/jar", look: "jar", title: ["ขวดโหล", ' "เปิดเมื่อ…"'], desc: "เขียนจดหมายใส่ขวดโหล เปิดเมื่อเหนื่อย เปิดเมื่อคิดถึง ตั้งเวลาปลดล็อกทีละใบได้", price: "แต่งฟรี ส่งฟรี", scene: <LetterJar /> },

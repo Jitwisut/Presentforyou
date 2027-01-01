@@ -3,6 +3,7 @@
 import { clearSchedule, draftTime, scheduleAccount, scheduleScope } from "./useSchedule";
 import { extrasPatch, extrasSaved, forgetExtras } from "./forever";
 import { trackGiftCreated } from "./analytics";
+import { allowedDoll, type DollDoc } from "./doll";
 import { musicTrack } from "./music";
 import { ensureUser, supabase } from "./supabase";
 import { FLOWER_BY_KIND, SIZE_LIMIT, makeStem, slotFor, type BouquetPayload, type FlowerKind, type Stem } from "./bouquet";
@@ -53,10 +54,16 @@ export class GiftLockedError extends Error {}
 export class FreePackageEndedError extends Error {
   row: GiftRow<unknown>;
   constructor(row: GiftRow<unknown>) {
-    super("แพ็กฟรีของชิ้นนี้หมดเวลาแล้ว ของขวัญที่แต่งไว้ยังอยู่ครบ เลือกแพ็กใหม่แล้วส่งได้เลย");
+    super(row.type === "crochet"
+      ? "แพ็กฟรีของชิ้นนี้หมดเวลาแล้ว ชุดและข้อความยังอยู่ แต่ตัวพิเศษกับตัวคู่เปลี่ยนกลับเป็นแบบฟรี ตรวจตุ๊กตาแล้วเลือกแพ็กใหม่ก่อนส่ง"
+      : "แพ็กฟรีของชิ้นนี้หมดเวลาแล้ว ของขวัญที่แต่งไว้ยังอยู่ครบ เลือกแพ็กใหม่แล้วส่งได้เลย");
     this.row = row;
   }
 }
+
+/** The database refuses a new gift from an account that made very many (see 20270101000000_audit_fixes.sql). */
+const insertError = (error: { message: string }) => error.message === "gift_limit"
+  ? new Error("สร้างของขวัญถี่เกินไปหรือมีของขวัญเยอะเกินไปแล้ว รอ 1 ชั่วโมงแล้วลองใหม่ หรือลบชิ้นที่ไม่ใช้ในของขวัญของฉัน") : error;
 
 /** What a builder shows when a save / send fails. */
 export const saveErrorText = (e: unknown) =>
@@ -104,18 +111,22 @@ export async function saveGift<P = BouquetPayload>(
     .insert({ owner_id: user.id, type, payload, ...extra, ...timing })
     .select()
     .single();
-  if (error) throw error;
+  if (error) throw insertError(error);
   extrasSaved(data);
   return data as GiftRow<P>;
 }
 
-/** The same gift again as a new draft, for somebody else. The package stays with the first one, and so do friends' additions and replies. */
+/**
+ * The same gift again as a new draft, for somebody else. The package stays with the first one, and so do friends' additions and
+ * replies. A doll goes back to a free animal without a partner, because the copy starts without a package.
+ */
 export async function copyGift(g: GiftRow<unknown>): Promise<string> {
   const user = await ensureUser();
+  const payload = g.type === "crochet" ? allowedDoll(g.payload as Partial<DollDoc>, null) : g.payload;
   const { data, error } = await supabase().from("gifts")
-    .insert({ owner_id: user.id, type: g.type, payload: g.payload, sender_name: g.sender_name, recipient_name: "", group_mode: g.group_mode, extras: g.extras ?? {} })
+    .insert({ owner_id: user.id, type: g.type, payload, sender_name: g.sender_name, recipient_name: "", group_mode: g.group_mode, extras: g.extras ?? {} })
     .select("id").single();
-  if (error) throw error;
+  if (error) throw insertError(error);
   return data.id;
 }
 

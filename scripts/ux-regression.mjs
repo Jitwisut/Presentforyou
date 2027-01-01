@@ -95,6 +95,14 @@ const origin = "http://127.0.0.1:3218";
       await go("/auth/callback?error=access_denied&next=%2Fjar%3Fedit%3Ddemo");
       await p.waitForURL(/login\?error=callback/);
       assert.equal(new URL(p.url()).searchParams.get("next"), "/jar?edit=demo");
+      // a sign-in token inside a link may belong to somebody else, so it is never used
+      const verifies = [];
+      const watch = r => { if (r.url().includes("/auth/v1/verify")) verifies.push(r.url()); };
+      p.on("request", watch);
+      await go("/auth/callback?token_hash=abcdef&type=magiclink&next=%2Fmy");
+      await p.waitForURL(/login\?error=callback/);
+      p.off("request", watch);
+      assert.deepEqual(verifies, []);
       for (const path of ["/bouquet", "/cake", "/photobooth", "/crochet", "/ask"]) {
         await go(path);
         const active = p.locator('button[aria-current="step"]').first();

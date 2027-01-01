@@ -1,5 +1,6 @@
 import "server-only";
 import { authDb } from "./authServer";
+import type { GiftPeek } from "./supabase-server";
 
 const SLUG = /^[\w-]{4,80}$/;
 
@@ -22,8 +23,10 @@ async function ownerFiles(slug: string, prefix: string) {
 /**
  * Public URL of the newest real picture the sender captured for this gift (see lib/lineCover), or null.
  * Only files inside the gift owner's own storage folder count, so nobody can point a card at someone else's image.
+ * A scheduled gift stays a surprise, so there is no picture before it opens. A countdown room has nothing to give away.
  */
-export async function giftCoverUrl(slug: string): Promise<string | null> {
+export async function giftCoverUrl(slug: string, peek: Pick<GiftPeek, "type" | "locked">): Promise<string | null> {
+  if (peek.locked && peek.type !== "countdown") return null;
   try {
     const prefix = `cover-${slug}-`;
     const found = await ownerFiles(slug, prefix);

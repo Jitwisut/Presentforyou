@@ -2,6 +2,8 @@
 // A doll is assembled from parts (animal + yarn colours + face + clothes + accessories), so every
 // combination stays cute; nothing is free-drawn.
 
+import { isDollPlan } from "./dollPlans";
+import { ownMedia, ownPhotos } from "./ownMedia";
 import { isScene, type SceneKey } from "./skies";
 
 export type AnimalId = "bear" | "bunny" | "cat" | "puppy" | "frog" | "chick" | "piggy" | "penguin" | "dino" | "sheep"
@@ -360,7 +362,6 @@ const pick = <T extends string>(list: readonly { id: T }[] | readonly T[], v: un
   return ids.includes(v as T) ? (v as T) : d;
 };
 const str = (v: unknown, max: number, d = "") => (typeof v === "string" ? v.slice(0, max) : d);
-const url = (v: unknown) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
 
 /**
  * Fill in missing keys and whitelist every id and colour: the payload (and friends' minis) can be
@@ -403,8 +404,8 @@ export function normalizeDoll(p: Partial<DollDoc> | null | undefined): DollDoc {
     background: col(o.background, b.background),
     card: { to: str(card.to, 60), text: str(card.text, 500), from: str(card.from, 60) },
     media: {
-      photos: Array.isArray(media.photos) ? (media.photos as unknown[]).map(url).filter((x): x is string => !!x).slice(0, 4) : [],
-      voice: url(media.voice),
+      photos: ownPhotos(media.photos, 4),
+      voice: ownMedia(media.voice),
       music: typeof media.music === "string" ? media.music.slice(0, 200) : null,
     },
     floating: str(o.floating, 28),
@@ -415,6 +416,13 @@ export function normalizeDoll(p: Partial<DollDoc> | null | undefined): DollDoc {
 export function withAnimal(d: DollDoc, animal: AnimalId): DollDoc {
   const a = ANIMAL_BY_ID[animal];
   return { ...d, animal, color: a.color, accent: a.accent };
+}
+
+/** The doll this package may send (the database refuses anything else): without one, a free animal and no partner. */
+export function allowedDoll(payload: Partial<DollDoc> | null | undefined, plan: unknown): DollDoc {
+  const doc = normalizeDoll(payload);
+  if (plan !== "duo") doc.partner = null;
+  return !isDollPlan(plan) && ANIMAL_BY_ID[doc.animal].feature ? withAnimal(doc, "bear") : doc;
 }
 
 /** Starter designs (original). */

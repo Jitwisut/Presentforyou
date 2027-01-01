@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import "./ts-imports.mjs";
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.test"; // photos only count from our own storage
 const A = await import("../src/lib/ask.ts"), { STAGE_ART } = await import("../src/components/ask/stages.ts"), { CUTOUTS } = await import("../src/components/ask/cutouts.ts");
 const { doodle } = await import("../src/lib/doodles.ts");
 
@@ -20,7 +21,7 @@ for (const c of A.COVERS.slice(0, 8)) assert.equal(A.tintOf(c), c.id === "cream"
 const page = (kind, more) => ({ id: "p1", kind, title: "หัวเรื่อง", body: "ข้อความ", photos: [], props: [], quiz: null, since: null, ...more });
 const old = {
   v: 1, template: "partner", cover: { title: "เรื่องของเรา", color: "cream", pattern: "gingham" }, paper: "#FFFBF4", font: "itim", background: "#FDE8EF",
-  pages: [page("words", { props: ["heart", "bear", "camera"] }), page("photo", { photos: ["https://x.test/a.jpg"], props: ["ring", "cake"] }), page("count", { since: "2020-02-14" }),
+  pages: [page("words", { props: ["heart", "bear", "camera"] }), page("photo", { photos: ["https://db.test/storage/v1/object/public/gift-media/a.jpg"], props: ["ring", "cake"] }), page("count", { since: "2020-02-14" }),
     page("quiz", { quiz: { choices: ["ก", "ข"], answer: 1, right: "ใช่", wrong: "ผิด" } })],
   question: { text: "เป็นแฟนกันนะ?", yes: "ตกลง", no: "ไม่", pleas: ["แน่ใจเหรอ?"], props: ["heart", "flower"] }, done: { title: "เย้!", body: "" },
   ticket: { on: true, title: "เดท", date: "2026-02-14", time: "18:00", at: "2026-02-14T11:00:00.000Z", place: "", note: "" }, card: { to: "ก", from: "ข" }, media: { voice: null, music: null }, clip: false,

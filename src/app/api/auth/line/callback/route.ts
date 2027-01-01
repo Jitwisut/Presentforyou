@@ -1,20 +1,24 @@
 import { timingSafeEqual } from "node:crypto";
-import { cookieOf, safeNext, siteOrigin } from "@/lib/authServer";
+import { cookieOf, lineSessionCookie, safeNext, siteOrigin } from "@/lib/authServer";
 import { lineSessionHash, verifyLineIdToken } from "@/lib/lineAuth";
 
 const COOKIE = "pfy_line";
 const clear = `${COOKIE}=; Path=/api/auth/line; HttpOnly; SameSite=Lax; Max-Age=0`;
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+function same(a: string, b: string) {
+  const [x, y] = [Buffer.from(a), Buffer.from(b)];
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
-function back(origin: string, to: string) {
+function back(origin: string, to: string, session?: string) {
   const res = new Response(null, { status: 302, headers: { Location: origin + to, "Cache-Control": "no-store" } });
   res.headers.append("Set-Cookie", clear);
+  if (session) res.headers.append("Set-Cookie", lineSessionCookie(session));
   return res;
 }
 
 /**
  * Step 2: LINE sends the visitor back with a code. The server swaps it for an id_token, checks it with LINE,
- * finds or creates the matching user and hands the browser a one-time token_hash to turn into a session.
+ * finds or creates the matching user and leaves a one-time token in a cookie, which /auth/callback turns into a session.
  */
 export async function GET(req: Request) {
   const origin = siteOrigin(req);
@@ -46,7 +50,7 @@ export async function GET(req: Request) {
     const profile = await verifyLineIdToken(tokens.id_token, saved.nonce);
     const hash = profile && (await lineSessionHash(profile));
     if (!hash) return fail("line_failed");
-    return back(origin, `/auth/callback?token_hash=${encodeURIComponent(hash)}&type=magiclink&next=${encodeURIComponent(safeNext(saved.next))}`);
+    return back(origin, `/auth/callback?line=1&next=${encodeURIComponent(safeNext(saved.next))}`, hash);
   } catch {
     return fail("line_failed");
   }

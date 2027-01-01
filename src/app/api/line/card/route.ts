@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     if (!peek) return reply({ error: "not_found" }, 404);
     if (peek.expired) return reply({ error: "expired" }, 410);
     // the sender's own 3D gift when they captured one, otherwise the stock picture for its type
-    const cover = await giftCoverUrl(slug);
+    const cover = await giftCoverUrl(slug, peek);
     const card = buildGiftCard({
       kind: "gift",
       type: peek.type,
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
 
   const origin = siteOrigin(req);
   const liffId = process.env.NEXT_PUBLIC_LIFF_ID;
-  const cover = await giftCoverUrl(slug);
+  const cover = await giftCoverUrl(slug, peek);
   const card = buildReplyCard({
     kind,
     type: peek.type,

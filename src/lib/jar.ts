@@ -1,3 +1,4 @@
+import { ownMedia } from "./ownMedia";
 import { choice } from "./ornaments";
 import { newNook, normalizeNook, type Nook } from "./nook";
 import { scenes } from "./scenes";
@@ -109,11 +110,6 @@ export type JarLook = Pick<JarDoc, "glass" | "lid" | "ribbon" | "scene"> & Retur
 /** A ready-made look with everything it does not name back to plain. */
 export const dress = (look: Partial<JarLook>): JarLook => ({ glass: 0, lid: 0, ribbon: 0, scene: 0, ...newLook(), ...look });
 
-const mediaBase = () => process.env.NEXT_PUBLIC_SUPABASE_URL;
-const ownMedia = (v: unknown) => {
-  const base = mediaBase();
-  return typeof v === "string" && !!base && v.startsWith(base + "/storage/v1/object/public/gift-media/") && v.length < 400 ? v : "";
-};
 const str = (s: unknown, n: number) => (typeof s === "string" ? s.slice(0, n) : "");
 const isoOrEmpty = (s: unknown) => {
   if (typeof s !== "string" || !s) return "";
@@ -134,8 +130,8 @@ export function normalizeJar(raw: Partial<JarDoc> | null | undefined): JarDoc {
       label: str(l?.label, LABEL_MAX),
       color: choice(l?.color, letterColors.length),
       text: locked ? "" : str(l?.text, TEXT_MAX),
-      photo: locked ? "" : ownMedia(l?.photo),
-      voice: locked ? "" : ownMedia(l?.voice),
+      photo: locked ? "" : ownMedia(l?.photo) ?? "",
+      voice: locked ? "" : ownMedia(l?.voice) ?? "",
       unlockAt: isoOrEmpty(l?.unlockAt),
       ...(locked ? { locked: true } : {}),
     };

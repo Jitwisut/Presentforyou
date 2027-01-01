@@ -41,15 +41,15 @@ const EDIT_PATH: Record<string, string> = { countdown: "countdown", grow: "grow"
 async function deleteQuestion(g: Row) {
   const paid = deleteWarning(g);
   if (paid) return paid;
-  const plain = "ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้อีก และกู้คืนไม่ได้";
+  const plain = "ลบของขวัญชิ้นนี้? ลิงก์จะใช้ไม่ได้ทันทีและกู้คืนไม่ได้ รูปและเสียงจะถูกลบตามในรอบประจำวัน";
   if (!movesUp(g).length) return plain; // nothing can be waiting for a slip
   try {
     const order = await latestOrder(g.id);
     if (!order || order.paid_at || orderEnds(order) <= Date.now()) return plain;
-    return `มี QR ของ ${orderName(order.plan)} ${order.baht} บาทที่ยังไม่ยืนยัน ถ้าโอนไปแล้ว อย่าเพิ่งลบ เพราะลบแล้วจะแนบสลิปไม่ได้ ยังอยากลบไหม?`;
+    return `มี QR ของ ${orderName(order.plan)} ${order.baht} บาทที่ยังไม่ยืนยัน ถ้าโอนไปแล้ว อย่าเพิ่งลบ เพราะลบแล้วจะแนบสลิปไม่ได้ และรูปกับเสียงจะถูกลบตามไปด้วย ยังอยากลบไหม?`;
   } catch (e) {
     if (e instanceof SignedOutError) return plain; // the delete itself will be refused
-    return "ตรวจรายการชำระเงินไม่ได้ ถ้าเคยโอนเงินให้ชิ้นนี้ อย่าเพิ่งลบ ยังอยากลบไหม?";
+    return "ตรวจรายการชำระเงินไม่ได้ ถ้าเคยโอนเงินให้ชิ้นนี้ อย่าเพิ่งลบ เพราะรูปกับเสียงจะถูกลบตามไปด้วย ยังอยากลบไหม?";
   }
 }
 
@@ -90,7 +90,7 @@ export default function MyGifts() {
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const [copying, setCopying] = useState<string | null>(null);
-  const [copyFailed, setCopyFailed] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState<{ id: string; text: string } | null>(null);
   const account = useAccount();
 
   const load = useCallback(async () => {
@@ -141,8 +141,8 @@ export default function MyGifts() {
     try {
       const id = await copyGift(g);
       router.push(`/${EDIT_PATH[g.type] ?? "bouquet"}?edit=${id}`);
-    } catch {
-      setCopyFailed(g.id);
+    } catch (e) {
+      setCopyFailed({ id: g.id, text: /[ก-๙]/.test((e as Error)?.message ?? "") ? (e as Error).message : "" });
       setCopying(null);
     }
   };
@@ -300,7 +300,7 @@ export default function MyGifts() {
                   <button className="chip btn-danger text-sm" disabled={!!copying || !!removing || !!checking} aria-busy={removing === g.id || checking === g.id} onClick={() => void remove(g)}>
                     {removing === g.id ? "กำลังลบ…" : checking === g.id ? "กำลังตรวจ…" : "ลบของขวัญ"}
                   </button>
-                  {copyFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ทำสำเนาไม่สำเร็จ ลองอีกครั้ง</p>}
+                  {copyFailed?.id === g.id && <p role="alert" className="alert-error w-full text-sm">{copyFailed.text || "ทำสำเนาไม่สำเร็จ ลองอีกครั้ง"}</p>}
                   {removeFailed === g.id && <p role="alert" className="alert-error w-full text-sm">ลบไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ</p>}
                 </div>
                 {g.status === "draft" && <div className="mt-3"><FreeDraftNote gift={g} /></div>}

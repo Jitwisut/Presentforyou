@@ -1,6 +1,7 @@
 // Greeting card gift: a folded card with a cover, an inside-left page and an inside-right page.
 // Every face is a list of free-placed layers (text / sticker / photo) plus handwriting strokes.
 // Positions are percentages of the face, so the editor, the 3D card and exports all match at any size.
+import { isGiftMediaUrl } from "./ownMedia";
 import { musicTrack } from "./music";
 import { FONTS, FRAMES, PATTERNS as TILES, type FontId, type FrameId, type PatternId, type ShapeId } from "./strip";
 import { PAGE_FRAMES, PROP_BY_ID, SKINS, STAGES, TIES, type PageFrame, type PropId, type SkinId, type StageId, type TieId } from "./ask";
@@ -332,15 +333,7 @@ const num = (v: unknown, min: number, max: number, fallback: number) =>
 const hex = (v: unknown, fallback: string) => (typeof v === "string" && HEX.test(v) ? v : fallback);
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-const SUPABASE_PUBLIC = () => {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return base ? base + "/storage/v1/object/public/gift-media/" : null;
-};
 /** Only our own storage (or, in the editor, a local data: image) may be drawn or played. */
-export function isGiftMediaUrl(u: unknown): u is string {
-  const prefix = SUPABASE_PUBLIC();
-  return typeof u === "string" && !!prefix && u.startsWith(prefix) && u.length < 400 && !/[\s"'<>]/.test(u);
-}
 const isPhoto = (u: unknown): u is string =>
   isGiftMediaUrl(u) || (typeof u === "string" && u.startsWith("data:image/jpeg;base64,") && u.length < 900_000);
 

@@ -100,4 +100,31 @@ try {
   await page.goto(origin + "/my");
   await page.getByText(/เมื่อกดส่งจะให้เลือกแพ็กใหม่/).waitFor();
   console.log("PASS free package deadline");
+
+  // a free doll with a special animal and a partner: after the package ran out the screen follows, so a package can be bought
+  order = null;
+  orderFails = false;
+  checkouts.length = 0;
+  const pair = { v: 1, animal: "fox", partner: "lion", name: "ส้มจี๊ด", card: { to: "มายด์", text: "", from: "ต้น" } };
+  const doll = () => ({ ...row, type: "crochet", payload: pair, package: "forever", tier: "year", doll_plan: "duo", free_unlocked_at: hours(-200), group_mode: false, draft_unlock_at: null, extras: {} });
+  row = doll();
+  await page.goto(origin + "/crochet?edit=" + id);
+  await btn(/ขั้น 3/).click();
+  await btn(/สร้างลิงก์ของขวัญ/).click();
+  await page.getByText(/ตัวพิเศษกับตัวคู่เปลี่ยนกลับเป็นแบบฟรี/).first().waitFor();
+  await btn(/^Lover/).click();
+  await pay.click();
+  await dialog.getByText(/QR ของ Forever 59 บาทค้างอยู่/).first().waitFor();
+  assert.deepEqual([row.payload.animal, row.payload.partner, row.payload.name], ["bear", null, "ส้มจี๊ด"], "the save before paying would be refused");
+  assert.deepEqual(checkouts.map(c => c.plan), ["pkg_lover"]);
+  await dialog.getByRole("button", { name: "ยกเลิก" }).click();
+
+  // and a copy of such a doll starts without a package, so it is a free animal too
+  row = doll();
+  await page.goto(origin + "/my");
+  await btn("ทำสำเนา").click();
+  await dialog.getByRole("button", { name: "ยืนยัน" }).click();
+  await page.waitForURL(/\/crochet\?edit=/);
+  assert.deepEqual([row.payload.animal, row.payload.partner, row.payload.name], ["bear", null, "ส้มจี๊ด"]);
+  console.log("PASS a special doll after its free package, and its copy");
 } finally { await browser.close(); }

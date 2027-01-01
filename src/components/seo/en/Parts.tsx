@@ -28,7 +28,7 @@ export function Byline() {
   return (
     <div className="text-sm text-ink-soft">
       By <Link href="/en/about" rel="author" className="author underline">presentmellow team</Link>
-      {" · Updated "}<time dateTime={enModified}>December 30, 2026</time>
+      {" · Updated "}<time dateTime={enModified}>January 1, 2027</time>
     </div>
   );
 }

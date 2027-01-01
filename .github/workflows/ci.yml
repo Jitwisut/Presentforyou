@@ -41,6 +41,7 @@ jobs:
           node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics,install,push,kitchen-rules,windows-rules}-test.mjs
           node scripts/release-recovery-test.mjs
           node scripts/line-notify-test.mjs
+          node --conditions=react-server scripts/audit-fixes-test.mjs
       - name: Browser dependencies
         run: npx playwright install --with-deps chromium webkit
       - name: Check public pages, pricing and gift journeys
