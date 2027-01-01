@@ -15,6 +15,7 @@ import { ideas } from "@/lib/seo/ideas";
 import { occasionSources, toolNotes } from "@/lib/seo/notes";
 import { wishCount } from "@/lib/seo/wishes";
 import { metadataFor } from "@/lib/seo/site";
+import { startHref } from "@/lib/start";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => occasions.map(slug => ({ slug }));
@@ -66,7 +67,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
             />
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {idea.choice.map((tool, i) => (
-                <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={`/${tool}`}>
+                <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={startHref(tool, idea.start ?? null)}>
                   {slug === "group-card"
                     ? (tool === "card" ? "ชวนเพื่อนเซ็นการ์ด" : "ชวนเพื่อนถ่ายรูปร่วมกัน")
                     : slug === "long-distance"
@@ -82,7 +83,26 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
           </header>
 
           <Facts tools={idea.choice} />
-          <Contents items={[...(idea.demo ? [["try", "ลองเล่น"] as const] : []), ...(idea.guide ? [["guide", "เขียนอะไรดี"] as const] : []), ...(idea.picks ? [["picks", "เลือกตามคนรับ"] as const] : []), ["compare", "เปรียบเทียบ"], ["steps", "ขั้นตอน"], ["notes", "ตัวอย่างข้อความ"], ["price", "ราคา"], ["faq", "คำถามที่พบบ่อย"]]} />
+          <Contents items={[...(idea.designs ? [["designs", "แบบพร้อมใช้"] as const] : []), ...(idea.demo ? [["try", "ลองเล่น"] as const] : []), ...(idea.guide ? [["guide", "เขียนอะไรดี"] as const] : []), ...(idea.picks ? [["picks", "เลือกตามคนรับ"] as const] : []), ["compare", "เปรียบเทียบ"], ["steps", "ขั้นตอน"], ["notes", "ตัวอย่างข้อความ"], ["price", "ราคา"], ["faq", "คำถามที่พบบ่อย"]]} />
+
+          {idea.designs && (
+            <section id="designs" className="scroll-mt-20">
+              <h2 className="font-display text-2xl font-bold"><Thai>{idea.designs.title}</Thai></h2>
+              <p className="mt-2 leading-7"><Thai>{idea.designs.text}</Thai></p>
+              <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+                {idea.designs.items.map(d => (
+                  <li key={d.tool} className="sticker-sm relative flex items-center gap-4 overflow-hidden bg-white p-3 sm:flex-col sm:items-stretch sm:p-4">
+                    <Image src={d.image} width={480} height={480} alt={d.alt} unoptimized className="size-28 shrink-0 rounded-2xl object-cover sm:size-auto sm:w-full" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <h3 className="font-display text-lg font-bold"><Thai>{d.name}</Thai></h3>
+                      <p className="text-sm leading-6 text-ink-soft"><Thai>{d.text}</Thai></p>
+                      <Link prefetch={false} href={startHref(d.tool, idea.start ?? null)} className="mt-auto inline-flex min-h-11 items-center font-bold underline after:absolute after:inset-0">ใช้แบบนี้{" →"}<span className="sr-only"> {d.name}</span></Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {idea.demo && (
             <section id="try" className="sticker scroll-mt-20 space-y-3 bg-butter p-5 sm:p-7">
@@ -104,7 +124,7 @@ export default async function Guide({ params }: PageProps<"/gifts/[slug]">) {
                     <p className="leading-7 text-ink-soft"><Thai>{pick.text}</Thai></p>
                     <div className="mt-auto flex flex-wrap gap-x-5 pt-1 text-sm font-semibold">
                       {pick.tools.map(tool => (
-                        <Link key={tool} prefetch={false} href={`/${tool}`} className="inline-flex min-h-11 items-center underline">
+                        <Link key={tool} prefetch={false} href={startHref(tool, idea.start ?? null)} className="inline-flex min-h-11 items-center underline">
                           ทำ{catalog[`/${tool}`].name} →
                         </Link>
                       ))}

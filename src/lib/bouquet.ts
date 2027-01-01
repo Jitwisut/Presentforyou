@@ -1,4 +1,5 @@
 // Bouquet data model + flower catalog. The payload stored in `gifts.payload` for type = 'bouquet'.
+import type { StartDesign } from "./start";
 import { ownMedia, ownPhotos } from "./ownMedia";
 import { isScene, type SceneKey } from "./skies";
 
@@ -302,3 +303,26 @@ export function normalizeBouquet(raw: Partial<BouquetPayload> | null | undefined
     media: { ...base.media, ...raw?.media, photos: ownPhotos(raw?.media?.photos, 3), voice: ownMedia(raw?.media?.voice) },
   };
 }
+
+/** Red and pink roses in a heart, for 14 February. Every colour is one the editor offers. */
+const VALENTINE_FLOWERS = [
+  ["rose", "#B3173A"], ["rose", "#E5566F"], ["rose", "#E5566F"], ["rose", "#B3173A"], ["rose", "#F48FB1"],
+  ["rose", "#F48FB1"], ["peony", "#FFB7C9"], ["peony", "#FFB7C9"], ["rose", "#E5566F"], ["rose", "#FFD1DC"],
+  ["rose", "#FFD1DC"], ["babysbreath", "#FFFFFF"], ["babysbreath", "#FFFFFF"], ["rose", "#F48FB1"], ["babysbreath", "#FFE3EE"],
+  ["heart", "#F2557E"],
+] as const;
+const VALENTINE_ID = "valentine-";
+
+/** The Valentine flowers and wrapping around whatever the sender already wrote, recorded or added. */
+export const withValentine = (p: BouquetPayload): BouquetPayload => ({
+  ...p,
+  wrap: { ...p.wrap, style: "heart", paper: "#F7B2C4", pattern: "hearts", ribbon: "#E04360", size: "m" },
+  background: "#FFEFF4",
+  stems: autoArrange(VALENTINE_FLOWERS.map(([kind, color], i) => ({ id: VALENTINE_ID + i, kind, color, theta: 0, r: 0, lift: 0, scale: 1 })), "heart"),
+});
+
+export const valentineBouquet: StartDesign<BouquetPayload> = {
+  make: () => withValentine(emptyBouquet()),
+  is: (p) => p.stems.some((s) => s.id.startsWith(VALENTINE_ID)),
+  untouched: (p) => JSON.stringify(normalizeBouquet(p)) === JSON.stringify(normalizeBouquet(emptyBouquet())),
+};

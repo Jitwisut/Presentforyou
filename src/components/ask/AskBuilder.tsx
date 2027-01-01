@@ -10,21 +10,23 @@ import AskSend from "./AskSend";
 import { Scene as BookScene, preload } from "./LazyAsk";
 import {
   KIND_TH, LIMITS, TEMPLATES,
-  newAsk, newPage, normalizeAsk, ticketAt, withTemplate,
+  newAsk, newPage, normalizeAsk, ticketAt, valentineAsk, withTemplate,
   type AskDoc, type AskPage, type PageKind,
 } from "@/lib/ask";
 import { uploadMedia } from "@/lib/supabase";
 import { settleMedia, trackMedia } from "@/lib/mediaBusy";
 import { useGiftDraft } from "@/lib/useGiftDraft";
 import { GiftEditorPending } from "../GiftSendControls";
+import StartOffer from "../StartOffer";
 import StepButtons from "../StepButtons";
+import type { Start } from "@/lib/start";
 import { resizeImage } from "@/lib/media";
 
 
 const DRAFT_KEY = "pfy:ask-draft";
 const STEPS = ["เรื่อง", "หน้าตา", "ฉาก", "คำถาม", "เพลง", "ส่ง"] as const;
 
-export default function AskBuilder({ editId }: { editId?: string | null }) {
+export default function AskBuilder({ editId, start }: { editId?: string | null; start?: Start | null }) {
   const scene = useRef<BookHandle | null>(null);
   const [preview, setPreview] = useState<"book" | "extras" | null>(null);
   const [simple, setSimple] = useState(false);
@@ -78,9 +80,9 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
   /** typing: one undo step per field focus, live updates while typing */
   const live = (fn: (d: AskDoc) => AskDoc) => setLive(fn(docRef.current));
 
-  const { gift, setGift, ready, loadError, save, startNew } = useGiftDraft({
+  const { gift, setGift, ready, loadError, save, startNew, startOffer, closeStartOffer } = useGiftDraft({
     key: DRAFT_KEY, type: "ask", path: "/ask", editId, doc, step, sentStep: 5, restore: setLive, setStep,
-    normalize: normalizeAsk,
+    normalize: normalizeAsk, start: start && valentineAsk,
   });
 
   useEffect(() => {
@@ -159,6 +161,12 @@ export default function AskBuilder({ editId }: { editId?: string | null }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {startOffer && <StartOffer onKeep={closeStartOffer} onUse={() => {
+        commit(withTemplate(docRef.current, "valentine"));
+        setSel(0);
+        goStep(0);
+        closeStartOffer();
+      }} />}
       <div className="grid min-w-0 flex-1 grid-cols-1 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="relative h-[54dvh] min-h-[360px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]" style={{ background: doc.background }}>
           {ready && !(step === 5 && preview) && (

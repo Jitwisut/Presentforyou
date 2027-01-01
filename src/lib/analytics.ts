@@ -14,7 +14,7 @@ export const isPrivate = (path: string) => PRIVATE.test(path);
 export const BUILDERS = /^\/(bouquet|cake|card|photobooth|crochet|ask|countdown|grow|jar|snowglobe|christmas)$/;
 
 /** Everything else in a query is dropped, such as ?edit=<gift id>. */
-const KEEP = ["gclid", "gbraid", "wbraid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "from"];
+const KEEP = ["gclid", "gbraid", "wbraid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "from", "start"];
 
 /** The address as Analytics may see it. */
 export function cleanUrl(href: string) {

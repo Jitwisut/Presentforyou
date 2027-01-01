@@ -98,7 +98,7 @@ for (const url of routes) {
   shareImages.add(image);
 
   links.set(url, [...html.matchAll(/<a\s[^>]*>/g)].filter(m => !m[0].includes(" download=")) // a picture to save is not a page
-    .map(m => m[0].match(/\shref="(\/[^"]*)"/)).filter(Boolean).map(m => new URL(m[1], origin).href.split("#")[0]));
+    .map(m => m[0].match(/\shref="(\/[^"]*)"/)).filter(Boolean).map(m => new URL(m[1], origin).href.split("#")[0].replace(/\?start=valentine$/, "")));
   const scripts = [...body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1, path);
   const graph = JSON.parse(scripts[0][1])["@graph"];

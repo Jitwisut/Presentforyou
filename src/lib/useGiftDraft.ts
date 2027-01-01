@@ -9,6 +9,7 @@ import { bindForever, closeForever, newExtras } from "./forever";
 import { draftKey, watchDraft, writeLocalDraft } from "./draftStorage";
 import { supabase } from "./supabase";
 import { usePaidMark } from "./usePaidMark";
+import type { StartDesign } from "./start";
 
 interface Draft<P> {
   version?: string;
@@ -47,16 +48,19 @@ interface Options<P> {
   serialize?: (doc: P) => P;
   restore: (doc: P) => void;
   setStep: (step: number) => void;
+  /** a ready-made design from the address; work that is already here is kept */
+  start?: StartDesign<P> | null;
 }
 
 /** A local working copy and the corresponding server row, if one was created. */
 export function useGiftDraft<P>({
-  key, type, path, editId, doc, step, sentStep, editStep = 0, normalize, serialize, restore, setStep,
+  key, type, path, editId, doc, step, sentStep, editStep = 0, normalize, serialize, restore, setStep, start,
 }: Options<P>) {
   const router = useRouter();
   const [gift, setGiftState] = useState<GiftRow<P> | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [startOffer, setStartOffer] = useState(false);
   const giftRef = useRef<GiftRow<P> | null>(null);
   const giftId = useRef<string | null>(null);
   const saving = useRef(false);
@@ -104,29 +108,36 @@ export function useGiftDraft<P>({
       bindSchedule(scoped, account, row, keepLocal ? row?.updated_at : draft?.version);
       bindForever(type, scoped, row, keepLocal ? row?.updated_at : draft?.version);
 
+      const design = editId ? null : start;
+
       if ((editId || changed) && row) {
         const local = !row.opened_at && draft?.giftId === row.id && (keepLocal || draft.version === row.updated_at) ? draft : null;
         const source = local?.doc ?? row.payload;
         restore(normalize ? normalize(source, row) : source);
+        setStartOffer(!!design && row.status === "draft" && !design.is(source));
         setGift(row);
         setStep(row.status === "sent" ? sentStep : local?.step ?? editStep);
       } else if (editId) {
         setLoadError(failed ? "โหลดของขวัญไม่สำเร็จ ลองรีโหลดหน้าอีกครั้ง" : "ไม่พบของขวัญชิ้นนี้ในของขวัญของฉัน");
       } else if (row?.status === "sent") {
         clearSentDraft(storage.current, row.id);
-      } else if (draft?.doc && (!id || row || failed)) {
+        if (design) restore(design.make());
+      } else if (draft?.doc && (!id || row || failed) && !(design && !id && design.untouched(draft.doc))) {
         restore(normalize ? normalize(draft.doc, row) : draft.doc);
+        setStartOffer(!!design && !design.is(draft.doc));
         setStep(Math.min(draft.step ?? 0, sentStep - 1));
         setGift(row);
         // Retain the server identity if the lookup failed temporarily.
         if (failed) giftId.current = draft.giftId;
+      } else if (design) {
+        restore(design.make());
       }
       setReady(true);
     })().catch(() => {
       if (active) setLoadError("เปิดแบบร่างไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     });
     return () => { active = false; };
-  }, [resolve, editId, editStep, key, normalize, restore, sentStep, setGift, setStep, type]);
+  }, [resolve, editId, editStep, key, normalize, restore, sentStep, setGift, setStep, start, type]);
 
   useEffect(() => {
     if (!ready || loadError || conflict.current || !storage.current) return;
@@ -167,5 +178,5 @@ export function useGiftDraft<P>({
     }
   };
 
-  return { gift, setGift, ready, loadError: pending ?? loadError, save, startNew };
+  return { gift, setGift, ready, loadError: pending ?? loadError, save, startNew, startOffer, closeStartOffer: () => setStartOffer(false) };
 }

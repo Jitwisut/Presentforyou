@@ -12,6 +12,7 @@ import LineCardButton from "./line/LineCardButton";
 import { LIFF_ID } from "@/lib/liff";
 
 import { useSchedule } from "@/lib/useSchedule";
+import { valentineMorning } from "@/lib/season";
 
 export function useGiftSend<P>(persist: () => Promise<GiftRow<P>>, setGift: (row: GiftRow<P>) => void) {
   const schedule = useSchedule();
@@ -61,16 +62,19 @@ export function GiftSchedule({ schedule, groupHint, disabled }: {
     const d = new Date(Date.now() + 60_000);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
+  const [valentine] = useState(() => valentineMorning(new Date()));
   return (
     <section>
       <h2 className="mb-2 text-sm font-bold">ส่งเมื่อไหร่</h2>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button className="chip" disabled={disabled} aria-pressed={when === "now"} onClick={() => setWhen("now")}>ส่งเลย</button>
         <button className="chip" disabled={disabled} aria-pressed={when === "later"} onClick={() => setWhen("later")}>ตั้งเวลาเปิด</button>
+        {valentine && <button className="chip" disabled={disabled} aria-pressed={when === "later" && value === valentine} onClick={() => setTime(valentine)}>14 ก.พ. 9 โมงเช้า</button>}
       </div>
       <div className="mt-2" hidden={when !== "later"}>
         <input value={value} onChange={e => setTime(e.target.value)} ref={unlockField} type="datetime-local" aria-label="วันและเวลาเปิดของขวัญ" className="field" min={minLocal} disabled={disabled} />
         {value && <p role="status" className="mt-2 font-bold">เปิด {new Date(value).toLocaleString("th-TH", { dateStyle: "long", timeStyle: "short" })} ({Intl.DateTimeFormat().resolvedOptions().timeZone})</p>}
+        {valentine && value === valentine && <p className="mt-1 text-xs text-ink-soft">อายุลิงก์เริ่มนับจากเวลานี้ แพ็ก Starter เปิดได้ 1 ชั่วโมง จึงควรเลือกเวลาที่เขาว่างเปิดดู</p>}
         <p className="mt-1 text-xs text-ink-soft">ผู้รับเปิดก่อนเวลาจะเห็นนับถอยหลัง{groupHint ? ` · ${groupHint}` : ""}</p>
       </div>
       {failed && <p role="alert" className="alert-error">บันทึกเวลาในเครื่องไม่ได้ กรุณาตรวจเวลาอีกครั้งก่อนส่ง</p>}
