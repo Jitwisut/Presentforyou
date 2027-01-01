@@ -12,6 +12,7 @@ import { catalog, wishCategories } from "@/lib/seo/catalog";
 import { wishCount, wishes } from "@/lib/seo/wishes";
 import { occasionSources } from "@/lib/seo/notes";
 import { metadataFor } from "@/lib/seo/site";
+import { readStart, startHref } from "@/lib/start";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => wishCategories.map(slug => ({ slug }));
@@ -54,7 +55,7 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             />
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {item.tools.map((tool, i) => (
-                <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={`/${tool}`}>
+                <Link key={tool} prefetch={false} className={i ? "btn btn-ghost" : "btn btn-primary"} href={startHref(tool, readStart(slug))}>
                   นำข้อความไปใส่{catalog[`/${tool}`].name}
                 </Link>
               ))}

@@ -1,6 +1,7 @@
 // Greeting card gift: a folded card with a cover, an inside-left page and an inside-right page.
 // Every face is a list of free-placed layers (text / sticker / photo) plus handwriting strokes.
 // Positions are percentages of the face, so the editor, the 3D card and exports all match at any size.
+import type { StartDesign } from "./start";
 import { isGiftMediaUrl } from "./ownMedia";
 import { musicTrack } from "./music";
 import { FONTS, FRAMES, PATTERNS as TILES, type FontId, type FrameId, type PatternId, type ShapeId } from "./strip";
@@ -285,6 +286,10 @@ function cardLook(raw: Partial<CardDoc> | undefined): Pick<CardDoc, "cut" | "tie
   };
 }
 
+/** The design each season opens with. By name, because numbers say nothing when they are wrong. */
+const OPENERS = { christmas: "หมู่บ้านหิมะ", newyear: "เมืองข้ามปี", valentine: "ซุ้มกุหลาบ", birthday: "ปาร์ตี้หมี" } as const;
+export const openerOf = (occasion: keyof typeof OPENERS) => TEMPLATES.findIndex((t) => t.occasion === occasion && t.name === OPENERS[occasion]);
+
 /** A fresh card from a template: title + decorations on the cover, the suggested wish inside on the right. */
 export function newCard(index = 0): CardDoc {
   const tpl = TEMPLATES[index] ?? TEMPLATES[0];
@@ -434,3 +439,9 @@ export function normalizeSignature(raw: unknown): Signature {
   const s = raw as Partial<Signature> | null;
   return { kind: "sign", color: hex(s?.color, "#3B2F4A"), font: FONTS.some((f) => f.id === s?.font) ? s!.font! : "mali" };
 }
+
+export const valentineCard: StartDesign<CardDoc> = {
+  make: () => newCard(openerOf("valentine")),
+  is: (doc) => doc.occasion === "valentine",
+  untouched: (doc) => JSON.stringify(normalizeCard(doc)) === JSON.stringify(normalizeCard(newCard(doc.template))),
+};

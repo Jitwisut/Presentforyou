@@ -38,7 +38,7 @@ jobs:
         run: npm run build
       - name: Unit and API regression tests
         run: |
-          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics,install,push,kitchen-rules,windows-rules}-test.mjs
+          node --test scripts/{ask-payment,ask,card,bouquet,cake,christmas-decor,doll-catalog,strip,jar,grow,packages,analytics,install,push,kitchen-rules,windows-rules,valentine}-test.mjs
           node scripts/release-recovery-test.mjs
           node scripts/line-notify-test.mjs
           node --conditions=react-server scripts/audit-fixes-test.mjs
@@ -53,6 +53,7 @@ jobs:
           node scripts/seo-check.mjs http://127.0.0.1:3218
           node scripts/pricing-journey.mjs
           node scripts/draft-journey.mjs
+          node scripts/valentine-journey.mjs
           node scripts/payment-gaps-journey.mjs
           node scripts/darling-journey.mjs
           node scripts/accessibility-journey.mjs

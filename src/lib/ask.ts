@@ -2,6 +2,7 @@
 // a flat "floor" page with paper pop-ups), and the last spread asks the big question with a Yes button
 // and a No button that can never be pressed. One JSON payload drives the builder, the recipient's book and exports.
 
+import type { StartDesign } from "./start";
 import { ownMedia, ownPhotos } from "./ownMedia";
 import { isScene, type SceneKey } from "./skies";
 import { PATTERNS as TILES, TRIMS, type PatternId as TileId, type TrimId } from "./strip";
@@ -721,3 +722,12 @@ export type Spread =
 export function spreadsOf(doc: AskDoc): Spread[] {
   return [...doc.pages.map((page, index) => ({ kind: "page" as const, page, index })), { kind: "question" as const }, { kind: "done" as const }];
 }
+
+/** The book without its page ids, which are new every time a template is made. */
+const words = (doc: AskDoc) => JSON.stringify(normalizeAsk({ ...doc, pages: doc.pages.map((p) => ({ ...p, id: "" })) }), (key, value) => (key === "id" ? undefined : value));
+
+export const valentineAsk: StartDesign<AskDoc> = {
+  make: () => TEMPLATE_BY_ID.valentine.make(),
+  is: (doc) => doc.template === "valentine",
+  untouched: (doc) => words(doc) === words(TEMPLATE_BY_ID[doc.template]?.make() ?? newAsk()),
+};

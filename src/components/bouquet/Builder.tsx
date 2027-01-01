@@ -7,6 +7,8 @@ import { GiftSchedule, GiftLinkField, GiftShare } from "../GiftSendControls";
 import { ChooseDraft, useDraftConflict } from "@/components/DraftConflict";
 import { bindSchedule } from "@/lib/useSchedule";
 import { bindForever, closeForever, newExtras } from "@/lib/forever";
+import StartOffer from "../StartOffer";
+import { readStart } from "@/lib/start";
 import { usePaidMark } from "@/lib/usePaidMark";
 import { draftKey, watchDraft, writeLocalDraft } from "@/lib/draftStorage";
 import { useSchedule } from "@/lib/useSchedule";
@@ -24,7 +26,7 @@ import { MusicPicker, VoiceRecorder } from "../MediaFields";
 import {
   BG_COLORS, BOUQUET_SHAPES, COMBOS, FLOWERS, FLOWER_BY_KIND, FLOWER_GROUPS, PAPER_COLORS, PAPER_PATTERNS, PICK_LIMIT,
   RIBBON_COLORS, RIBBON_STYLES, SIZE_LABEL, SIZE_LIMIT,
-  autoArrange, bouquetSample, emptyBouquet, flowerCount, isPick, makeStem, normalizeBouquet, pickSlot, randomBouquet, slotFor,
+  autoArrange, bouquetSample, emptyBouquet, flowerCount, isPick, makeStem, normalizeBouquet, pickSlot, randomBouquet, valentineBouquet, withValentine, slotFor,
   type BouquetPayload, type BouquetSize, type FlowerGroup, type FlowerKind, type PaperPattern, type RibbonStyle,
   type Stem, type WrapStyle,
 } from "@/lib/bouquet";
@@ -70,10 +72,11 @@ export default function Builder() {
   const params = useSearchParams();
   const editId = params.get("edit");
   const startGroup = params.get("group") === "1";
-  return <BouquetBuilder key={`${editId ?? "new"}:${startGroup}`} editId={editId} startGroup={startGroup} />;
+  const design = !editId && readStart(params.get("start")) ? valentineBouquet : null;
+  return <BouquetBuilder key={`${editId ?? "new"}:${startGroup}`} editId={editId} startGroup={startGroup} design={design} />;
 }
 
-function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGroup: boolean }) {
+function BouquetBuilder({ editId, startGroup, design }: { editId: string | null; startGroup: boolean; design: typeof valentineBouquet | null }) {
   const router = useRouter();
   const scene = useRef<SceneHandle | null>(null);
   // Fetch the 3D code while the draft is still loading instead of after it.
@@ -100,6 +103,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [startOffer, setStartOffer] = useState(false);
 
   const { pending, resolve } = useDraftConflict();
   const storage = useRef("");
@@ -141,6 +145,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       if (row && (editId || changed)) {
         const local = !row.opened_at && (keepLocal || draft?.version === row.updated_at) && draft?.giftId === row.id ? draft : null;
         setPayload(normalizeBouquet(local?.payload ?? row.payload));
+        setStartOffer(!!design && row.status === "draft" && !design.is(payloadRef.current));
         setGiftId(row.id);
         setGift(row);
         setGroupMode(local?.groupMode ?? row.group_mode);
@@ -149,12 +154,16 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
         setError(lookupFailed ? "โหลดช่อดอกไม้ไม่สำเร็จ ลองรีโหลดหน้าอีกครั้ง" : "ไม่พบช่อดอกไม้นี้ในของขวัญของฉัน");
       } else if (row?.status === "sent") {
         removeSentDraft(storage.current, row.id);
-      } else if (draft && (!id || row || lookupFailed)) {
+        if (design) setPayload(design.make());
+      } else if (draft && (!id || row || lookupFailed) && !(design && !id && design.untouched(draft.payload))) {
         setStep(draft.step ?? 0);
         setPayload(normalizeBouquet(draft.payload));
+        setStartOffer(!!design && !design.is(payloadRef.current));
         setGiftId(row?.id ?? (lookupFailed ? draft.giftId : null));
         setGift(row);
         setGroupMode(startGroup || draft.groupMode);
+      } else if (design) {
+        setPayload(design.make());
       }
 
       setReady(true);
@@ -162,7 +171,7 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
       if (active) setError("เปิดแบบร่างไม่ได้ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง");
     });
     return () => { active = false; };
-  }, [editId, startGroup, setPayload, resolve]);
+  }, [editId, startGroup, design, setPayload, resolve]);
 
   // ---- autosave draft locally
   useEffect(() => {
@@ -293,6 +302,14 @@ function BouquetBuilder({ editId, startGroup }: { editId: string | null; startGr
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {startOffer && <StartOffer onKeep={() => setStartOffer(false)} onUse={async () => {
+        // no undo here, so ask before somebody's own flowers go
+        if (payload.stems.length && !await confirmAction("เปลี่ยนดอกไม้และกระดาษห่อเป็นแบบวาเลนไทน์? ข้อความ รูป และเสียงยังอยู่ครบ")) return;
+        setPayload(withValentine(payloadRef.current));
+        setSelected(null);
+        goStep(0);
+        setStartOffer(false);
+      }} />}
       <div className="grid min-w-0 flex-1 grid-cols-1 gap-0 overflow-x-hidden lg:grid-cols-[minmax(0,1fr)_440px]">
         {/* ---------- 3D stage */}
         <section className="relative h-[52vh] min-h-[340px] lg:sticky lg:top-0 lg:h-[calc(100dvh-56px)]">

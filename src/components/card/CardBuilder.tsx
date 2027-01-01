@@ -10,9 +10,11 @@ import { giftUrl, joinUrl } from "@/lib/gifts";
 import { uploadMedia } from "@/lib/supabase";
 import { resizeImage } from "@/lib/media";
 import {
-  CARD_FONTS, FACE_KEYS, FACE_TH, LAYER_LIMIT, OCCASIONS, PEN_COLORS, PHOTO_LIMIT, STICKER_COLORS, applyTemplate, newCard, normalizeCard,
+  CARD_FONTS, FACE_KEYS, FACE_TH, LAYER_LIMIT, OCCASIONS, PEN_COLORS, PHOTO_LIMIT, STICKER_COLORS, applyTemplate, newCard, normalizeCard, openerOf, valentineCard,
   type CardDoc, type Face, type FaceKey, type Layer,
 } from "@/lib/card";
+import StartOffer from "../StartOffer";
+import type { Start } from "@/lib/start";
 import FaceEditor, { SIZE_RANGE } from "./FaceEditor";
 import CardReveal from "./CardReveal";
 import { preload } from "./LazyCard";
@@ -28,8 +30,6 @@ const PhotoLook = dynamic(() => import("./CardLook").then((m) => m.PhotoLook), {
 
 const TABS = ["เทมเพลต", "ข้อความ", "สติกเกอร์", "รูป", "วาด", "พื้นหลัง", "ทั้งใบ", "เพลง/เสียง", "ส่ง"] as const;
 type Tab = (typeof TABS)[number];
-/** The design a new card opens with: "เมืองข้ามปี" for New Year (14 is the Christmas village). Its occasion is the one the picker opens on. */
-const FIRST = 18;
 const MAX_SONG = 5_000_000;
 
 const readAsDataUrl = (blob: Blob) =>
@@ -51,8 +51,9 @@ function Swatches({ colors, value, onPick, label }: { colors: string[]; value?: 
   );
 }
 
-export default function CardBuilder({ editId }: { editId: string | null }) {
-  const [doc, setDoc] = useState<CardDoc>(() => newCard(FIRST));
+/** first: the design a new card opens with, chosen by the calendar on the server. Its occasion is the one the picker opens on. */
+export default function CardBuilder({ editId, start, first }: { editId: string | null; start: Start | null; first: number }) {
+  const [doc, setDoc] = useState<CardDoc>(() => newCard(first));
   const [hist, setHist] = useState<CardDoc[]>([]);
   const [faceKey, setFaceKey] = useState<FaceKey>("cover");
   const [selected, select] = useState(-1);
@@ -72,9 +73,9 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
 
   // must be stable: useGiftDraft reloads the draft whenever it changes
   const restore = useCallback((d: CardDoc) => { setDoc(d); setOccasion(d.occasion); }, []);
-  const { ready, gift, setGift, loadError, save, startNew } = useGiftDraft<CardDoc>({
+  const { ready, gift, setGift, loadError, save, startNew, startOffer, closeStartOffer } = useGiftDraft<CardDoc>({
     type: "card", key: "pfy:card", path: "/card", editId, doc, step, setStep, sentStep: 1,
-    restore, normalize: normalizeCard,
+    restore, normalize: normalizeCard, start: start && valentineCard,
   });
   const group = groupLocal ?? gift?.group_mode ?? false;
   const sent = gift?.status === "sent";
@@ -152,6 +153,16 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
 
   return (
     <>
+      {startOffer && <StartOffer onKeep={closeStartOffer} onUse={() => {
+        checkpoint();
+        setDoc(applyTemplate(doc, openerOf("valentine")));
+        setOccasion("valentine");
+        setStep(0);
+        setTab("เทมเพลต");
+        setFaceKey("cover");
+        select(-1);
+        closeStartOffer();
+      }} />}
       <section className="mx-auto max-w-5xl px-4 pb-16 pt-4">
         <p className="mb-5 mt-2 text-center text-sm">แต่งฟรี ส่งฟรี · ผู้รับเปิดดูได้ 1 ชั่วโมง หรือเลือกแพ็กเกจเพื่อให้เปิดได้นานขึ้น</p>
         <div className="grid items-start gap-5 md:grid-cols-[minmax(0,380px)_1fr]">
@@ -347,7 +358,7 @@ export default function CardBuilder({ editId }: { editId: string | null }) {
                   </div>
                 )}
                 {gift.expires_at && <p className="text-sm">เปิดได้ถึง {new Date(gift.expires_at).toLocaleString("th-TH")}</p>}
-                <button disabled={locked} className="underline" onClick={() => startNew(() => { setDoc(newCard(FIRST)); setHist([]); setGroup(null); setWhen("now"); setStep(0); select(-1); })}>ทำการ์ดใบใหม่</button>
+                <button disabled={locked} className="underline" onClick={() => startNew(() => { const fresh = newCard(first); setDoc(fresh); setOccasion(fresh.occasion); setHist([]); setGroup(null); setWhen("now"); setStep(0); select(-1); })}>ทำการ์ดใบใหม่</button>
               </>
             )}
           </section>

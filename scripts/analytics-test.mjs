@@ -35,6 +35,7 @@ const site = "https://www.presentmellow.com";
 assert.equal(A.cleanUrl(site + "/g/secret?gclid=1#x"), site + "/private");
 assert.equal(A.cleanUrl(site + "/card?edit=1234&gclid=abc&utm_source=line&from=gift&liff.state=%2Fg%2Fsecret#step-2"), site + "/card?gclid=abc&utm_source=line&from=gift");
 assert.equal(A.cleanUrl(site + "/"), site + "/");
+assert.equal(A.cleanUrl(site + "/card?start=valentine&edit=1"), site + "/card?start=valentine");
 assert.equal(A.cleanUrl(site + "/en/bouquet?utm_source=line"), site + "/en/bouquet?utm_source=line");
 
 const sent = [];

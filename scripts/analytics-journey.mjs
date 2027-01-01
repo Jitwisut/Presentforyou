@@ -5,6 +5,8 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const off = process.argv[2] === "off";
+await import("./ts-imports.mjs");
+const { cardOccasion } = await import("../src/lib/season.ts");
 const origin = "http://127.0.0.1:3218";
 const id = "10000000-0000-0000-0000-000000000009";
 const slug = "secret-slug", names = ["ชื่อลับหนึ่ง", "ชื่อลับสอง"];
@@ -48,13 +50,15 @@ async function visitor(width = 390) {
 const events = (list, name) => list.filter((a) => a[0] === "event" && a[1] === name).map((a) => a[2]);
 const configs = (list) => list.filter((a) => a[0] === "config").map((a) => a[2]);
 
-/** The ad's landing page: a new card opens on New Year, and Christmas is one tap away. */
+/** The ad's landing page: a new card opens on the season's design, and every other occasion is one tap away. */
 async function cardCovers(page) {
   const chip = (name) => page.getByRole("button", { name, exact: true });
-  await chip("ปีใหม่").waitFor();
-  assert.equal(await chip("ปีใหม่").getAttribute("aria-pressed"), "true");
+  const [name, words] = { christmas: ["คริสต์มาส", /Christmas/], newyear: ["ปีใหม่", /New Year/], valentine: ["วาเลนไทน์", /You/], birthday: ["วันเกิด", /HBD/] }[cardOccasion(new Date())];
+  await chip(name).waitFor();
+  assert.equal(await chip(name).getAttribute("aria-pressed"), "true");
   const parts = page.getByLabel("เลือกชิ้นบนการ์ด");
-  assert.match(await parts.innerText(), /New Year/);
+  assert.match(await parts.innerText(), words);
+  await chip("ปีใหม่").click();
   await page.getByRole("button", { name: "เมืองข้ามปี" }).waitFor();
   await page.waitForTimeout(1500); // covers are drawn one by one
   await page.screenshot({ path: `${shots}/card-${off ? "off" : "on"}.png` });
