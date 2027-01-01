@@ -36,6 +36,8 @@ export interface WishCollection {
   card?: { image: string; alt: string; caption: string };
   groups: readonly WishGroup[];
   guide?: WishGuide;
+  /** The pages people are likely to want after this one, near the top while the visit is still fresh. */
+  next?: { title: string; text: string; links: readonly { href: Path; label: string }[] };
   faq: readonly (readonly [string, string])[];
   relatedWishes: readonly [WishCategory, WishCategory];
 }
@@ -151,6 +153,15 @@ export const wishes: Record<WishCategory, WishCollection> = {
     color: "bg-sky",
     tools: ["card", "countdown"],
     occasion: "new-year",
+    next: {
+      title: "ส่งคำอวยพรปีใหม่แล้ว เตรียมข้อความวันต่อไปไว้เลยไหม?",
+      text: "มีข้อความสำหรับวันครบรอบ วาเลนไทน์ 14 กุมภาพันธ์ และคนที่กำลังจะขอเป็นแฟน คัดลอกไปใช้ได้ฟรีเหมือนกัน",
+      links: [
+        { href: "/wishes/anniversary", label: "คำอวยพรวันครบรอบแฟน 1 เดือน 1 ปี" },
+        { href: "/wishes/valentine", label: "ข้อความวาเลนไทน์ให้แฟน" },
+        { href: "/gifts/confession", label: "ทำเว็บขอเป็นแฟน" },
+      ],
+    },
     groups: [
       {
         title: "คำอวยพรปีใหม่ให้แฟนสั้น ๆ",

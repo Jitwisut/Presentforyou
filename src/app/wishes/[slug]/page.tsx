@@ -79,6 +79,18 @@ export default async function WishPage({ params }: PageProps<"/wishes/[slug]">) 
             </section>
           )}
 
+          {item.next && (
+            <section id="next" className="sticker-sm space-y-3 bg-pink/40 p-5">
+              <h2 className="font-display text-xl font-bold">{item.next.title}</h2>
+              <p className="leading-7">{item.next.text}</p>
+              <div className="flex flex-wrap gap-3">
+                {item.next.links.map(({ href, label }) => (
+                  <Link key={href} prefetch={false} href={href} className="btn btn-ghost text-sm">{label}</Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {item.groups.length > 1 && (
             <nav id="toc" aria-label="หมวดข้อความในหน้านี้" className="table-of-contents sticker-sm bg-white p-5">
               <ul className="grid gap-x-3 sm:grid-cols-2">
