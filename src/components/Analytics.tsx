@@ -79,7 +79,6 @@ function sendPage(path: string) {
     page_location: cleanUrl(first ? landing : location.href),
     page_title: first ? new URL(landing).pathname : path, // real titles are for people; the path is enough
     page_referrer: first ? referrer() : previous,
-    send_page_view: false,
   };
   previous = page.page_location;
   if (first) {
@@ -90,13 +89,15 @@ function sendPage(path: string) {
       layer.push(arguments);
     };
     window.gtag("js", new Date());
-    window.gtag("config", GA_ID, { ...page, allow_google_signals: false, allow_ad_personalization_signals: false });
+    // "set", not "config": Google's tag for this ID configures itself and sends the raw address for anything given to config
+    window.gtag("set", { ...page, allow_google_signals: false, allow_ad_personalization_signals: false });
+    window.gtag("config", GA_ID, { send_page_view: false });
     const script = document.createElement("script");
     script.async = true;
     script.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
     document.head.append(script);
   } else {
-    window.gtag!("config", GA_ID, { ...page, update: true });
+    window.gtag!("set", page);
   }
   track("page_view");
 }
